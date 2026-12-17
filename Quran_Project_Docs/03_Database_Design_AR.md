@@ -1,0 +1,892 @@
+# تصميم قاعدة البيانات — Database Design
+
+**تحديث التسليم النهائي — 2026-12-16:** اكتمل التصميم العام حتى DEP-02 والمراجعة النهائية في [15_Final_Review_AR.md](15_Final_Review_AR.md). إشارات «التالي» في سجلات المراحل السابقة تاريخية؛ نقطة البداية الحالية M-00 Foundation بعد موافقة صاحب المشروع، والقرارات التنفيذية المفتوحة في 09 تُحسم عند الحاجة. لا كود أو اختبارات تشغيل في هذه الحزمة.
+
+**الإصدار 1.1 | 2026-12-14 | PostgreSQL / EF Core**
+
+38 جدولاً (7 Identity + 31 خاصاً بالمشروع). التصميم منطقي ولم ينشأ SQL أو migrations بعد. حقول ومفاتيح الجداول القياسية لـ Identity تبقى خاضعة للإصدار والإعدادات المعتمدة عند التنفيذ. جميع المعرفات UUID إلا EducationLevels (integer)، AuditLogs (bigint)، وبعض مفاتيح Identity القياسية. `?` يعني يقبل NULL، والبقية إلزامية ما لم يذكر خلاف ذلك. `PK` مفتاح أساسي، `UQ` فريد. مفاتيح FK في القسم التالي. الأعمدة الزمنية المطلقة UTC وتخزن timestamptz؛ date/time للجلسة المحلية. `xmin` عمود PostgreSQL نظامي يستخدم كرمز تزامن، وليس عموداً تجارياً جديداً.
+
+حقول MosqueId وCircleId وRecipientUserId المكررة عمداً في المفاتيح المركبة تفصيل تنفيذي لقرار REV-02. لا تضيف جداول جديدة. أطوال الحقول غير المحسومة في Identity تعتمد أثناء mapping. لم نفترض أسماء فعلية أو نسخة مصحف أو سياسة احتفاظ.
+
+## 1. قاموس الجداول والحقول
+
+
+### Identity
+
+
+#### `AspNetUsers`
+
+حقول Identity القياسية + حالة الحساب والتواريخ؛ الأنواع النهائية القياسية وفق mapping الإصدار المثبت. اسم المستخدم المطبّع فريد.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserName` | `varchar(256)` | required |
+| `NormalizedUserName` | `varchar(256)` | required UQ |
+| `Email` | `varchar(256)` | اختياري |
+| `NormalizedEmail` | `varchar(256)` | اختياري |
+| `EmailConfirmed` | `boolean` | required |
+| `PasswordHash` | `text` | required for local accounts |
+| `SecurityStamp` | `text` | اختياري |
+| `ConcurrencyStamp` | `text` | اختياري |
+| `PhoneNumber` | `text` | اختياري |
+| `PhoneNumberConfirmed` | `boolean` | required |
+| `TwoFactorEnabled` | `boolean` | required |
+| `LockoutEnd` | `timestamptz` | اختياري |
+| `LockoutEnabled` | `boolean` | required |
+| `AccessFailedCount` | `integer` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `AspNetRoles`
+
+Seed: SuperAdmin, MosqueAdmin, Teacher, Guardian, Student.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `Name` | `varchar(256)` | required |
+| `NormalizedName` | `varchar(256)` | required UQ |
+| `ConcurrencyStamp` | `text` | اختياري |
+
+
+#### `AspNetUserRoles`
+
+PK مركب؛ UNIQUE(UserId) لدور واحد كحد أقصى، الخدمة تضمن وجود دور واحد.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `UserId` | `uuid` | PK جزء UQ |
+| `RoleId` | `uuid` | PK جزء |
+
+
+#### `AspNetUserClaims`
+
+جدول Identity القياسي؛ لا صلاحيات مخصصة حالياً.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `integer` | PK |
+| `UserId` | `uuid` | required |
+| `ClaimType` | `text` | اختياري |
+| `ClaimValue` | `text` | اختياري |
+
+
+#### `AspNetRoleClaims`
+
+جدول Identity القياسي.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `integer` | PK |
+| `RoleId` | `uuid` | required |
+| `ClaimType` | `text` | اختياري |
+| `ClaimValue` | `text` | اختياري |
+
+
+#### `AspNetUserLogins`
+
+لا دخول خارجي في MVP؛ أطوال مفاتيح Identity حسب الإعدادات.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `LoginProvider` | `text` | PK جزء |
+| `ProviderKey` | `text` | PK جزء |
+| `ProviderDisplayName` | `text` | اختياري |
+| `UserId` | `uuid` | required |
+
+
+#### `AspNetUserTokens`
+
+ليس مخزن Refresh Tokens الخاص بالمنصة.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `UserId` | `uuid` | PK جزء |
+| `LoginProvider` | `text` | PK جزء |
+| `Name` | `text` | PK جزء |
+| `Value` | `text` | اختياري |
+
+
+#### `UserSessions`
+
+جلسة لكل دخول/جهاز. ExpiresAt حد مطلق 90 يوماً؛ LastUsedAt لخمول الجلسة. Platform: Web=1، Android=2، iOS=3 (مؤجل). تحقق حي لكل طلب.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | required |
+| `DeviceName` | `varchar(200)` | اختياري |
+| `Platform` | `smallint` | required |
+| `IpAddress` | `inet` | اختياري |
+| `UserAgent` | `varchar(500)` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `ExpiresAt` | `timestamptz` | required |
+| `LastUsedAt` | `timestamptz` | required |
+| `RevokedAt` | `timestamptz` | اختياري |
+| `RevocationReason` | `varchar(200)` | اختياري |
+
+
+#### `RefreshTokens`
+
+جدول مستقل لتدوير refresh وكشف إعادة الاستخدام. TokenHash SHA-256 hex، خمول 30 يوماً ضمن حد الجلسة المطلق، UsedAt وReplacedByTokenId يحفظان تاريخ الدوران. إعادة الاستخدام تلغي الجلسة. تحقق من انتماء الرمز البديل لنفس الجلسة داخل المعاملة.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `SessionId` | `uuid` | required |
+| `TokenHash` | `varchar(64)` | required UQ |
+| `CreatedAt` | `timestamptz` | required |
+| `ExpiresAt` | `timestamptz` | required |
+| `UsedAt` | `timestamptz` | اختياري |
+| `RevokedAt` | `timestamptz` | اختياري |
+| `ReplacedByTokenId` | `uuid` | اختياري |
+
+
+### Organization
+
+
+#### `Mosques`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `Name` | `varchar(200)` | required |
+| `Description` | `text` | اختياري |
+| `Address` | `varchar(500)` | اختياري |
+| `PhoneNumber` | `varchar(20)` | اختياري |
+| `LogoPath` | `varchar(500)` | اختياري |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+
+
+#### `MosqueAdmins`
+
+إنهاء التعيين موثق في AuditLogs.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `MosqueId` | `uuid` | required |
+| `UserId` | `uuid` | required |
+| `AssignedAt` | `timestamptz` | required |
+| `AssignedByUserId` | `uuid` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+
+
+#### `Teachers`
+
+صورة الذكر اختيارية؛ الأنثى بلا صورة.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | required UQ |
+| `FullName` | `varchar(200)` | required |
+| `Gender` | `smallint` | required |
+| `ProfileImagePath` | `varchar(500)` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `TeacherMosques`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `TeacherId` | `uuid` | required |
+| `MosqueId` | `uuid` | required |
+| `JoinedAt` | `timestamptz` | required |
+| `JoinedByUserId` | `uuid` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+| `EndedByUserId` | `uuid` | اختياري |
+
+
+#### `EducationLevels`
+
+قاموس تحصيل دراسي عام؛ Seed دون تعليم، محو أمية، ابتدائي، إعدادي، ثانوي، جامعي.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `integer` | PK |
+| `Name` | `varchar(100)` | required UQ |
+| `DisplayOrder` | `integer` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `Students`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | required UQ |
+| `FullName` | `varchar(200)` | required |
+| `FatherName` | `varchar(100)` | required |
+| `MotherName` | `varchar(100)` | required |
+| `Gender` | `smallint` | required |
+| `BirthYear` | `smallint` | required |
+| `EducationLevelId` | `integer` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `StudentMosques`
+
+حالة العضوية منفصلة عن الحساب؛ قيم Status وإعادة التفعيل تحتاج تثبيتاً. EndedAt معيار العضوية النشطة؛ لا تناقض مع Status.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentId` | `uuid` | required |
+| `MosqueId` | `uuid` | required |
+| `Status` | `smallint` | required |
+| `JoinedAt` | `timestamptz` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+| `CreatedByUserId` | `uuid` | required |
+
+
+#### `Guardians`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | required UQ |
+| `FullName` | `varchar(200)` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `StudentGuardians`
+
+الربط المباشر بعد تحقق المدير؛ ولي نشط واحد لكل طالب؛ لا كود تفعيل.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentId` | `uuid` | required |
+| `GuardianId` | `uuid` | required |
+| `LinkedAt` | `timestamptz` | required |
+| `LinkedByUserId` | `uuid` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+
+
+### Circles
+
+
+#### `CircleLevels`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `MosqueId` | `uuid` | required |
+| `Name` | `varchar(100)` | required |
+| `Description` | `text` | اختياري |
+| `DisplayOrder` | `integer` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `Circles`
+
+LevelId اختياري؛ تغيير المستوى مسموح، لا snapshot.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `MosqueId` | `uuid` | required |
+| `LevelId` | `uuid` | اختياري |
+| `Name` | `varchar(150)` | required |
+| `Description` | `text` | اختياري |
+| `Gender` | `smallint` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+
+
+#### `CircleTeachers`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `CircleId` | `uuid` | required |
+| `TeacherMosqueId` | `uuid` | required |
+| `MosqueId` | `uuid` | required |
+| `AssignedAt` | `timestamptz` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+| `AssignedByUserId` | `uuid` | required |
+
+
+#### `CircleSchedules`
+
+ترميز اليوم يثبت عند التنفيذ؛ مقترح 0 الأحد إلى 6 السبت. توقيت محلي للجامع.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `CircleId` | `uuid` | required |
+| `DayOfWeek` | `smallint` | required |
+| `StartTime` | `time` | required |
+| `EndTime` | `time` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `StudentEnrollments`
+
+الطالب ضمن جامع نشط واحد وحلقة نشطة واحدة. إنهاء العضوية بالجامع يجب أن يغلق التسجيل النشط في المعاملة نفسها.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentMosqueId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `MosqueId` | `uuid` | required |
+| `EnrolledAt` | `timestamptz` | required |
+| `EndedAt` | `timestamptz` | اختياري |
+| `EnrolledByUserId` | `uuid` | required |
+| `EndedByUserId` | `uuid` | اختياري |
+
+
+### Education
+
+
+#### `RecitationRecords`
+
+عدة سجلات يومياً؛ نطاق متصل ضمن جزء واحد.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentEnrollmentId` | `uuid` | required |
+| `CircleTeacherId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `RecitationAt` | `timestamptz` | required |
+| `JuzNumber` | `smallint` | required |
+| `FromPage` | `smallint` | required |
+| `ToPage` | `smallint` | required |
+| `MemorizationText` | `text` | اختياري |
+| `RecitationText` | `text` | اختياري |
+| `Notes` | `text` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+| `DeletedAt` | `timestamptz` | اختياري |
+| `DeletedByUserId` | `uuid` | اختياري |
+
+
+#### `RevisionRecords`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentEnrollmentId` | `uuid` | required |
+| `CircleTeacherId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `RevisionAt` | `timestamptz` | required |
+| `JuzNumber` | `smallint` | required |
+| `FromPage` | `smallint` | required |
+| `ToPage` | `smallint` | required |
+| `RevisionText` | `text` | اختياري |
+| `Notes` | `text` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+| `DeletedAt` | `timestamptz` | اختياري |
+| `DeletedByUserId` | `uuid` | اختياري |
+
+
+#### `HomeworkRecords`
+
+لا حالة إنجاز.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentEnrollmentId` | `uuid` | required |
+| `CircleTeacherId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `JuzNumber` | `smallint` | required |
+| `FromPage` | `smallint` | required |
+| `ToPage` | `smallint` | required |
+| `Description` | `text` | اختياري |
+| `DueDate` | `date` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+| `DeletedAt` | `timestamptz` | اختياري |
+| `DeletedByUserId` | `uuid` | اختياري |
+
+
+#### `CircleSessions`
+
+جلسة واحدة لكل حلقة/تاريخ محلي؛ تحفظ المواعيد الفعلية.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `CircleId` | `uuid` | required |
+| `CircleTeacherId` | `uuid` | required |
+| `SessionDate` | `date` | required |
+| `StartTime` | `time` | required |
+| `EndTime` | `time` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+
+
+#### `AttendanceRecords`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `CircleSessionId` | `uuid` | required |
+| `StudentEnrollmentId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `Status` | `smallint` | required |
+| `Notes` | `text` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+| `DeletedAt` | `timestamptz` | اختياري |
+| `DeletedByUserId` | `uuid` | اختياري |
+
+
+#### `Examinations`
+
+ناجح/راسب يدوي، لا حد آلي.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `StudentEnrollmentId` | `uuid` | required |
+| `CircleTeacherId` | `uuid` | required |
+| `CircleId` | `uuid` | required |
+| `Title` | `varchar(200)` | required |
+| `ExaminationAt` | `timestamptz` | required |
+| `Result` | `smallint` | required |
+| `Notes` | `text` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+| `DeletedAt` | `timestamptz` | اختياري |
+| `DeletedByUserId` | `uuid` | اختياري |
+
+
+#### `ExaminationQuestions`
+
+جزء من aggregate الاختبار؛ حذف الاختبار منطقياً يحجب أسئلته أيضاً.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `ExaminationId` | `uuid` | required |
+| `QuestionNumber` | `smallint` | required |
+| `QuestionText` | `text` | اختياري |
+| `MaxScore` | `numeric(8,2)` | اختياري |
+| `ObtainedScore` | `numeric(8,2)` | اختياري |
+| `Notes` | `text` | اختياري |
+
+
+### Operations
+
+
+#### `Notifications`
+
+EntityId مرجع متعدد الأنواع؛ النوع يحدد الكيان، لا FK عام. StudentGuardianId مرجع لفترة الارتباط الأصلية؛ إلزامي للإشعار التعليمي، وتتحقق BS من تطابق StudentId وRecipientUserId مع StudentGuardians.StudentId وGuardians.UserId. حجب الإشعارات عند انتهاء الارتباط الأصلي معتمد في NOT-03.C.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `RecipientUserId` | `uuid` | required |
+| `StudentId` | `uuid` | اختياري؛ مطلوب للإشعار التعليمي |
+| `StudentGuardianId` | `uuid` | اختياري في الجدول العام؛ مطلوب للإشعار التعليمي؛ FK |
+| `MosqueId` | `uuid` | اختياري |
+| `Type` | `smallint` | required |
+| `Title` | `varchar(200)` | required |
+| `Body` | `text` | required |
+| `EntityId` | `uuid` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+| `ReadAt` | `timestamptz` | اختياري |
+
+
+#### `UserDevices`
+
+الجهاز مرتبط بالجلسة؛ logout/revoke يعطل الأجهزة المرتبطة. FK مركب SessionId,UserId يفرض تطابق صاحب الجلسة (تفصيل اتساق مستنبط من قرار AUTH). تسجيل Guardian فقط؛ UserId وSessionId ثابتان للسجل؛ عند انتقال FID أو تغيره يعطل التسجيل القديم ويزال FID وتلغى مهامه غير المكتملة وينشأ تسجيل جديد ضمن المعاملة (NOT-05).
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | required |
+| `SessionId` | `uuid` | required |
+| `FirebaseInstallationId` | `text` | nullable UQ؛ إلزامي عند IsActive=true، NULL عند التعطيل |
+| `DeviceName` | `varchar(200)` | اختياري |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `LastSeenAt` | `timestamptz` | required |
+
+
+#### `NotificationOutbox`
+
+مهمة لكل جهاز؛ RecipientUserId يفرض تطابق المستلم بمرجع مركب. حالات Pending, Processing, Accepted, Failed, Cancelled معتمدة في NOT-03.B؛ أرقام enum مؤجلة. ClaimToken جديد لكل حجز، وLeaseUntil لانتهاء الحجز؛ الحقلان موجودان فقط في Processing. تحديث النتيجة مشروط بالحجز الحالي الساري.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `NotificationId` | `uuid` | required |
+| `UserDeviceId` | `uuid` | required |
+| `RecipientUserId` | `uuid` | required |
+| `Status` | `smallint` | required |
+| `AttemptCount` | `integer` | required؛ يبدأ 0، زيادة ذرية قبل الإرسال |
+| `NextAttemptAt` | `timestamptz` | مطلوب في Pending فقط؛ يساوي CreatedAt أولاً |
+| `LeaseUntil` | `timestamptz` | اختياري؛ مطلوب في Processing فقط |
+| `ClaimToken` | `uuid` | اختياري؛ مطلوب في Processing فقط |
+| `ProcessedAt` | `timestamptz` | مطلوب في Accepted/Failed/Cancelled فقط |
+| `LastError` | `text` | اختياري؛ رمز آمن مختصر؛ NULL عند النجاح |
+| `CreatedAt` | `timestamptz` | required |
+
+
+#### `AuditLogs`
+
+Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغيرة فقط. EntityId مرجع عام وليس FK. نطاق IP وتقليل البيانات وسياسة الاحتفاظ قبل التشغيل.
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `bigint` | PK |
+| `UserId` | `uuid` | required |
+| `MosqueId` | `uuid` | اختياري |
+| `Action` | `smallint` | required |
+| `EntityType` | `varchar(100)` | required |
+| `EntityId` | `varchar(100)` | required |
+| `OldValues` | `jsonb` | اختياري |
+| `NewValues` | `jsonb` | اختياري |
+| `IpAddress` | `inet` | اختياري |
+| `CreatedAt` | `timestamptz` | required |
+
+
+### Library
+
+
+#### `EducationalCategories`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `Name` | `varchar(150)` | required |
+| `Description` | `text` | اختياري |
+| `ImagePath` | `varchar(500)` | اختياري |
+| `DisplayOrder` | `integer` | required |
+| `IsActive` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `EducationalContents`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `CategoryId` | `uuid` | required |
+| `Title` | `varchar(200)` | required |
+| `Description` | `text` | اختياري |
+| `CoverImagePath` | `varchar(500)` | اختياري |
+| `DisplayOrder` | `integer` | required |
+| `IsPublished` | `boolean` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `CreatedByUserId` | `uuid` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+| `UpdatedByUserId` | `uuid` | اختياري |
+
+
+#### `EducationalSections`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `ContentId` | `uuid` | required |
+| `Title` | `varchar(200)` | required |
+| `Body` | `text` | اختياري |
+| `DisplayOrder` | `integer` | required |
+| `CreatedAt` | `timestamptz` | required |
+| `UpdatedAt` | `timestamptz` | اختياري |
+
+
+#### `EducationalAttachments`
+
+
+| الحقل | نوع PostgreSQL | القيد/الإلزام |
+|---|---|---|
+| `Id` | `uuid` | PK |
+| `SectionId` | `uuid` | required |
+| `FileType` | `smallint` | required |
+| `FilePath` | `varchar(500)` | required |
+| `FileSizeBytes` | `bigint` | required |
+| `DisplayOrder` | `integer` | required |
+| `CreatedAt` | `timestamptz` | required |
+
+
+## 2. المفاتيح الخارجية (FK)
+
+كل سطر يعني مرجعاً من الجدول التابع إلى المفتاح المذكور. العلاقة N:1 ما لم يوجد قيد فريد. مفتاح ذو حقول متعددة مرجع مركب واحد. حقول المراجع الاختيارية تتبع NULL؛ مستوى الحلقة اختياري مع MosqueId غير قابل لـ NULL.
+
+| الجدول التابع | الحقول | المرجع |
+|---|---|---|
+| `AspNetUserRoles` | `UserId` | `AspNetUsers(Id)` |
+| `AspNetUserRoles` | `RoleId` | `AspNetRoles(Id)` |
+| `AspNetUserClaims` | `UserId` | `AspNetUsers(Id)` |
+| `AspNetRoleClaims` | `RoleId` | `AspNetRoles(Id)` |
+| `AspNetUserLogins` | `UserId` | `AspNetUsers(Id)` |
+| `AspNetUserTokens` | `UserId` | `AspNetUsers(Id)` |
+| `UserSessions` | `UserId` | `AspNetUsers(Id)` |
+| `RefreshTokens` | `SessionId` | `UserSessions(Id)` |
+| `RefreshTokens` | `ReplacedByTokenId` | `RefreshTokens(Id)` |
+| `UserDevices` | `SessionId,UserId` | `UserSessions(Id,UserId)` |
+| `MosqueAdmins` | `MosqueId` | `Mosques(Id)` |
+| `MosqueAdmins` | `UserId` | `AspNetUsers(Id)` |
+| `Teachers` | `UserId` | `AspNetUsers(Id)` |
+| `TeacherMosques` | `TeacherId` | `Teachers(Id)` |
+| `TeacherMosques` | `MosqueId` | `Mosques(Id)` |
+| `Students` | `UserId` | `AspNetUsers(Id)` |
+| `Students` | `EducationLevelId` | `EducationLevels(Id)` |
+| `StudentMosques` | `StudentId` | `Students(Id)` |
+| `StudentMosques` | `MosqueId` | `Mosques(Id)` |
+| `Guardians` | `UserId` | `AspNetUsers(Id)` |
+| `StudentGuardians` | `StudentId` | `Students(Id)` |
+| `StudentGuardians` | `GuardianId` | `Guardians(Id)` |
+| `CircleLevels` | `MosqueId` | `Mosques(Id)` |
+| `Circles` | `MosqueId` | `Mosques(Id)` |
+| `Circles` | `LevelId,MosqueId` | `CircleLevels(Id,MosqueId)` |
+| `CircleTeachers` | `CircleId,MosqueId` | `Circles(Id,MosqueId)` |
+| `CircleTeachers` | `TeacherMosqueId,MosqueId` | `TeacherMosques(Id,MosqueId)` |
+| `CircleSchedules` | `CircleId` | `Circles(Id)` |
+| `StudentEnrollments` | `StudentMosqueId,MosqueId` | `StudentMosques(Id,MosqueId)` |
+| `StudentEnrollments` | `CircleId,MosqueId` | `Circles(Id,MosqueId)` |
+| `CircleSessions` | `CircleId` | `Circles(Id)` |
+| `CircleSessions` | `CircleTeacherId,CircleId` | `CircleTeachers(Id,CircleId)` |
+| `AttendanceRecords` | `CircleSessionId,CircleId` | `CircleSessions(Id,CircleId)` |
+| `AttendanceRecords` | `StudentEnrollmentId,CircleId` | `StudentEnrollments(Id,CircleId)` |
+| `ExaminationQuestions` | `ExaminationId` | `Examinations(Id)` |
+| `Notifications` | `RecipientUserId` | `AspNetUsers(Id)` |
+| `Notifications` | `StudentId` | `Students(Id)` |
+| `Notifications` | `StudentGuardianId` | `StudentGuardians(Id)` |
+| `Notifications` | `MosqueId` | `Mosques(Id)` |
+| `UserDevices` | `UserId` | `AspNetUsers(Id)` |
+| `NotificationOutbox` | `NotificationId,RecipientUserId` | `Notifications(Id,RecipientUserId)` |
+| `NotificationOutbox` | `UserDeviceId,RecipientUserId` | `UserDevices(Id,UserId)` |
+| `AuditLogs` | `UserId` | `AspNetUsers(Id)` |
+| `AuditLogs` | `MosqueId` | `Mosques(Id)` |
+| `EducationalContents` | `CategoryId` | `EducationalCategories(Id)` |
+| `EducationalSections` | `ContentId` | `EducationalContents(Id)` |
+| `EducationalAttachments` | `SectionId` | `EducationalSections(Id)` |
+| `RecitationRecords` | `StudentEnrollmentId,CircleId` | `StudentEnrollments(Id,CircleId)` |
+| `RecitationRecords` | `CircleTeacherId,CircleId` | `CircleTeachers(Id,CircleId)` |
+| `RevisionRecords` | `StudentEnrollmentId,CircleId` | `StudentEnrollments(Id,CircleId)` |
+| `RevisionRecords` | `CircleTeacherId,CircleId` | `CircleTeachers(Id,CircleId)` |
+| `HomeworkRecords` | `StudentEnrollmentId,CircleId` | `StudentEnrollments(Id,CircleId)` |
+| `HomeworkRecords` | `CircleTeacherId,CircleId` | `CircleTeachers(Id,CircleId)` |
+| `Examinations` | `StudentEnrollmentId,CircleId` | `StudentEnrollments(Id,CircleId)` |
+| `Examinations` | `CircleTeacherId,CircleId` | `CircleTeachers(Id,CircleId)` |
+| `Mosques` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `Mosques` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `MosqueAdmins` | `AssignedByUserId` | `AspNetUsers(Id)` |
+| `TeacherMosques` | `JoinedByUserId` | `AspNetUsers(Id)` |
+| `TeacherMosques` | `EndedByUserId` | `AspNetUsers(Id)` |
+| `StudentMosques` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `StudentGuardians` | `LinkedByUserId` | `AspNetUsers(Id)` |
+| `Circles` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `Circles` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `CircleTeachers` | `AssignedByUserId` | `AspNetUsers(Id)` |
+| `StudentEnrollments` | `EnrolledByUserId` | `AspNetUsers(Id)` |
+| `StudentEnrollments` | `EndedByUserId` | `AspNetUsers(Id)` |
+| `RecitationRecords` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `RecitationRecords` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `RecitationRecords` | `DeletedByUserId` | `AspNetUsers(Id)` |
+| `RevisionRecords` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `RevisionRecords` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `RevisionRecords` | `DeletedByUserId` | `AspNetUsers(Id)` |
+| `HomeworkRecords` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `HomeworkRecords` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `HomeworkRecords` | `DeletedByUserId` | `AspNetUsers(Id)` |
+| `CircleSessions` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `AttendanceRecords` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `AttendanceRecords` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `AttendanceRecords` | `DeletedByUserId` | `AspNetUsers(Id)` |
+| `Examinations` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `Examinations` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+| `Examinations` | `DeletedByUserId` | `AspNetUsers(Id)` |
+| `EducationalContents` | `CreatedByUserId` | `AspNetUsers(Id)` |
+| `EducationalContents` | `UpdatedByUserId` | `AspNetUsers(Id)` |
+
+## 3. المفاتيح الفريدة والقيود
+
+### Unique / alternate keys
+
+| الجدول | المفتاح |
+|---|---|
+| AspNetUsers | NormalizedUserName؛ فريد عالمي |
+| AspNetRoles | NormalizedName |
+| AspNetUserRoles | UserId بالإضافة إلى PK المركب |
+| Teachers / Students / Guardians | UserId لكل جدول؛ الخدمة تمنع عدم توافق الدور أو إنشاء ملفات عبر أدوار مختلفة |
+| EducationLevels | Name بعد تطبيع متفق عليه |
+| CircleLevels / Circles | (MosqueId, Name) بعد تطبيع الاسم؛ لا تكرار داخل الجامع |
+| CircleSessions | (CircleId, SessionDate) |
+| ExaminationQuestions | (ExaminationId, QuestionNumber) |
+| UserDevices | FirebaseInstallationId (nullable؛ القيم غير NULL فريدة) |
+| RefreshTokens | TokenHash |
+| NotificationOutbox | (NotificationId, UserDeviceId) |
+
+المفاتيح البديلة المركبة المطلوبة للمراجع: CircleLevels(Id,MosqueId)، Circles(Id,MosqueId)، TeacherMosques(Id,MosqueId)، StudentMosques(Id,MosqueId)، CircleTeachers(Id,CircleId)، StudentEnrollments(Id,CircleId)، CircleSessions(Id,CircleId)، Notifications(Id,RecipientUserId)، UserDevices(Id,UserId)، UserSessions(Id,UserId) (تفصيل اتساق مستنبط). تعرف كـ UNIQUE/alternate keys وفق EF Core. لا تكفي FK منفصلة على كل عمود.
+
+### Partial Unique Indexes
+
+| الجدول | الأعمدة | الشرط |
+|---|---|---|
+| MosqueAdmins | MosqueId, UserId | EndedAt IS NULL |
+| TeacherMosques | MosqueId, TeacherId | EndedAt IS NULL |
+| StudentMosques | StudentId | EndedAt IS NULL |
+| StudentEnrollments | StudentMosqueId | EndedAt IS NULL |
+| StudentGuardians | StudentId | EndedAt IS NULL |
+| CircleTeachers | CircleId | EndedAt IS NULL |
+| AttendanceRecords | CircleSessionId, StudentEnrollmentId | DeletedAt IS NULL |
+| UserDevices | SessionId | IsActive = true |
+
+لا unique يومي للتسميع أو المراجعة أو الاختبار. قيد StudentEnrollments وحده لا يمنع التسجيل تحت عضوية جامع منتهية؛ يجب إغلاق التسجيل عند إنهاء العضوية والتحقق من العضوية النشطة مع قفل متسق.
+
+### Check Constraints
+
+| مجال | القاعدة |
+|---|---|
+| Gender | 1 Male، 2 Female |
+| JuzNumber | 1..30 |
+| FromPage, ToPage | FromPage >= 1 وToPage >= FromPage؛ الحد الأعلى وتوافق الجزء بعد اعتماد المصحف |
+| Attendance Status | 1 Present، 2 Absent، 3 Excused |
+| Examination Result | 1 Passed، 2 Failed |
+| Marks | كلا القيمتين NULL أو كلتاهما موجودة؛ MaxScore > 0 و0 <= ObtainedScore <= MaxScore (اقتران القيم تفصيل مقترح للتنفيذ) |
+| QuestionNumber | >= 1، سؤال واحد على الأقل تتحقق منه الخدمة |
+| DayOfWeek | 0..6، السبت 0 والجمعة 6 |
+| Schedule/Session | EndTime > StartTime ضمن اليوم |
+| Membership/Assignment | EndedAt IS NULL أو >= تاريخ البداية |
+| UserSessions | ExpiresAt > CreatedAt، RevokedAt/LastUsedAt لا تسبق CreatedAt عند وجودها |
+| UserDevices | (IsActive = true وFirebaseInstallationId IS NOT NULL) أو (IsActive = false وFirebaseInstallationId IS NULL) |
+| Outbox | AttemptCount >= 0؛ الحالات الخمس في NOT-03.B؛ LeaseUntil وClaimToken موجودان معاً في Processing فقط |
+| FileType / FileSizeBytes | 1 Image، 2 Audio؛ حجم موجب |
+| Deletion metadata | DeletedAt وDeletedByUserId كلاهما موجود أو كلاهما NULL (تفصيل تنفيذ مقترح) |
+
+قيم StudentMosques.Status وNotifications.Type وOutbox.Status وAuditLogs.Action لم تعتمد رقمياً؛ لا تُختلق أرقام نهائية. يجب منع إدخال enum غير معرف. قواعد العمل العابرة للصفوف: الدور، الجنس، العضوية النشطة، زمن التعيين، السجل المغلق، صاحب الارتباط، معلم واحد لكل حلقة نشطة (الفهرس يضمن **على الأكثر** واحداً، الخدمة تضمن وجوده)، وعدم تعديل معلم جديد لسجلات السابق. لا triggers لمنطق العمل الاعتيادي؛ معاملات وأقفال وتحقق BS.
+
+## 4. فهارس القراءة المقترحة
+
+| الجدول | المفتاح المقترح |
+|---|---|
+| MosqueAdmins | UserId, MosqueId (نشط) |
+| TeacherMosques | TeacherId, MosqueId (نشط) |
+| StudentMosques | MosqueId, StudentId (نشط) |
+| StudentEnrollments | CircleId, EndedAt (أو partial نشط) |
+| StudentGuardians | GuardianId, EndedAt (أو partial نشط) |
+| CircleTeachers | TeacherMosqueId, EndedAt (أو partial نشط) |
+| RecitationRecords | StudentEnrollmentId, RecitationAt, Id |
+| RevisionRecords | StudentEnrollmentId, RevisionAt, Id |
+| HomeworkRecords | StudentEnrollmentId, CreatedAt, Id |
+| AttendanceRecords | StudentEnrollmentId, CircleSessionId |
+| Examinations | StudentEnrollmentId, ExaminationAt, Id |
+| Notifications | RecipientUserId, CreatedAt, Id؛ partial غير مقروء؛ StudentGuardianId (NOT-03.C)؛ CreatedAt, Id للتنظيف (NOT-06) |
+| NotificationOutbox | Partial Index (NextAttemptAt, Id) للمهام Pending؛ Partial Index (LeaseUntil, Id) للمهام Processing — معتمدان NOT-03.B |
+| AuditLogs | MosqueId, CreatedAt, Id؛ UserId/EntityType+EntityId حسب الاستعلام |
+| UserSessions | UserId, RevokedAt |
+| RefreshTokens | TokenHash unique؛ SessionId لتتبع الجلسة |
+| UserDevices | UserId, IsActive؛ SessionId |
+
+افحص فهارس FK من EF وPK وUnique قبل إضافة فهرس مكرر. PostgreSQL لا ينشئ فهرساً على كل عمود FK تلقائياً. الفهارس المرشحة تقاس باستعلامات واقعية وEXPLAIN ANALYZE. ترتيب مستقر للترقيم (التاريخ ثم Id)، 30 افتراضياً و100 حداً أقصى.
+
+## 5. الحذف والتاريخ
+
+- Restrict/NoAction للعلاقات التجارية والتاريخية، لا cascade من الجامع أو الطالب أو الحلقة. سلوك Identity القياسي يُراجع منفصلاً كي لا يحذف تاريخاً تجارياً. حذف الحساب المرتبط بتدقيق أو تاريخ مرفوض؛ إيقاف الحساب بدلاً منه.
+- الحذف النهائي للطالب/المعلم/الحلقة التي أنشئت بالخطأ فقط إذا لم ترتبط بتاريخ أو علاقات مانعة. إنشاء الطالب عادة ينشئ عضوية؛ حذفها مع الحساب يحتاج تعريفاً صريحاً للعضوية الابتدائية غير التاريخية، وإلا يرفض الحذف ويستخدم الإيقاف. لا حذف نهائي لحساب مشترك من مدير جامع.
+- إغلاق التسجيل يمنع تعديل/حذف جميع سجلاته حتى للمدير. Soft Delete للعمليات التعليمية المفتوحة بما فيها الحضور والاختبارات؛ استبعاد المحذوف من القراءة والإحصاءات، وتسجيل التدقيق. أسئلة الاختبار تُدار داخل aggregate؛ لا تظهر عند حذف الجذر.
+- لا حذف للسجلات التاريخية عند تغيير المعلم أو الجدول الأسبوعي أو المستوى. تغيير المستوى مسموح ويعرض مستواه الحالي في التقارير. القاموس المرتبط بطلاب/حلقات يوقف ولا يحذف.
+- محتوى المكتبة يمكن إلغاء نشره أو حذفه بواسطة SuperAdmin، وتنظيف الملفات المرتبطة بأمان. الجلسات الملغاة ومهام Outbox تحتاج سياسة تنظيف. سجل التدقيق لا يحذف عبر التطبيق.
+
+## 6. المعاملات والتزامن
+
+معاملة واحدة لإنشاء الحساب والملف والعضوية، النقل، تعيين المعلم، الحضور الجماعي، حفظ الاختبار وأسئلته، حفظ السجل والإشعار والمهام والتدقيق، وإعادة كلمة المرور وإلغاء الجلسات. لا FCM داخل المعاملة. Scoped DbContext واحد؛ تنسيق UserManager مع UoW.
+
+Read Committed افتراضياً. في النقل وتعديل السجل تستخدم العمليات المتنافسة نفس قفل التسجيل/الطالب ثم تعيد التحقق من الحالة؛ Partial Unique يمنع التسجيل المزدوج لكن لا يغني عن هذا القفل. عمليات تغيير المعلم تستخدم قفل الحلقة نفسه الذي يعتمد عليه تحقق الكتابة عند الحاجة. Optimistic Concurrency باستخدام xmin ونسخة العميل؛ 409 عند التعارض، ورفض تعديل السجل المغلق. اختبار rollback وأقفال متزامنة على PostgreSQL حقيقي.
+
+## 7. نقاط تنفيذية مفتوحة يجب ألا تتحول إلى قرارات ضمنية
+
+- كشف refresh token reuse وربط الجهاز بالجلسة معتمدان في AUTH؛ يبقى تنظيف تاريخ رموز المصادقة؛ انتقال FID بين الحسابات والجلسات معتمد في NOT-05.
+- Claim/lease وحالات Outbox واحتمال تكرار FCM معتمدة في NOT-03.B؛ سحب الربط والتزامن في NOT-03.C معتمدان؛ retry/backoff معتمدة (NOT-04)، وتقليل التكرار والتنظيف (NOT-06) معتمدان.
+- نسخة المصحف ومرجع الجزء/الصفحات؛ حقول Status وType وAction وأطوال/قيود الأسماء؛ وقت الجامع المحلي (تحديد المنطقة الزمنية عند الحاجة)، قواعد إعادة التفعيل، جنس الحلقة، والحذف النهائي؛ صلاحيات الإنشاء والحذف المنطقي موثقة في 07.
+- تطابق MosqueId/StudentId في Notifications يثبت عبر سياق الحدث والعضوية الموثوقة في BS؛ FK مستقل لا يثبت أن الطالب ينتمي للجامع. Audit EntityId وNotification EntityId مراجع متعددة الأنواع لا FK عامة.
+- حماية حسابات الأطفال وملفاتهم، الاحتفاظ والتدقيق والنسخ الاحتياطي. المخطط لا يعد SQL معتمداً أو اختباراً لسلامة قاعدة البيانات قبل migrations والاختبارات.
+
+## 8. تحديثات معتمدة بعد AUTH وAPI-14
+
+- RefreshTokens هو الجدول رقم 38؛ لا RefreshTokenHash داخل UserSessions. UserDevices.SessionId إلزامي. قيد FK المركب مع UserId موضح هنا كتفصيل تنفيذ منطقي، يحتاج اختباراً.
+- منع تكرار مواعيد اليوم الواحد للحلقة: unique نشط على CircleId,DayOfWeek (تنفيذ مقترح لتطبيق قاعدة API-05)، مع حفظ التاريخ حسب الحاجة. الحلقة النشطة تتطلب تعيين معلم واحد وموعداً واحداً على الأقل.
+- حفظ الحضور الجزئي PATCH؛ السجل غير المرسل لا يتغير؛ لا حالة رابعة. version على السجلات المعدلة.
+- الإشعارات تنظف بعد 3 أشهر تقويمية UTC من CreatedAt مع المهام التابعة، يومياً وعند بدء التطبيق على دفعات حتى 500، وتستبعد من API عند الانتهاء حتى قبل الحذف؛ لا حذف آلي Audit في MVP، سياسة خصوصية قبل الإنتاج.
+- راجع 06/07/08/09 لبقية العقود والقرارات؛ لم يكتب SQL أو migrations.
+
+
+## تحديث NOT-01 (معتمد)
+
+NOT-01: يلزم تمييز فترة ارتباط ولي الأمر التي نشأ فيها الإشعار لمنع إحيائه عند إعادة الربط. آلية الحقول والقيود اعتمدت لاحقاً في NOT-03.C.
+
+## تحديث NOT-02 (معتمد)
+Title وBody في Notifications بصيغة Snapshot لا يتغيران بتصحيح السجل؛ ReadAt عند فتح التفاصيل بنجاح. لا جدول Templates. لا تغيير بنيوي.
+
+## تحديث NOT-03.A (معتمد)
+لا حقول أو جداول جديدة في هذه الخطوة. معاملة واحدة للحدث والتدقيق والإشعار ومهام Outbox المطلوبة لكل جهاز مؤهل، لا commit مستقل للإشعارات، مع Batch Queries للأولياء والأجهزة في العمليات الجماعية. لم تتغير بنية ERD أو schema.json في NOT-03.A؛ حجز المهام وفترة الارتباط اعتمدا لاحقاً في NOT-03.B/C.
+
+## تحديث NOT-03.B (معتمد)
+أضيف الحقلان LeaseUntil وClaimToken إلى قاموس NotificationOutbox وschema.json ومخطط ERD_05_Operations؛ لا جدول أو FK جديد. الحجز الذري عبر FOR UPDATE SKIP LOCKED ومعاملة قصيرة، والاستعادة بعد انتهاء الحجز وتحديث النتائج المشروط به. اعتمدت الفهارس الجزئية والحالات المنطقية؛ أرقام enum مفتوحة؛ سياسة المحاولات اعتمدت في NOT-04. Polling 10s، Lease 60s، FCM Timeout 15s في Configuration. آلية ربط الإشعار بفترة StudentGuardians اعتمدت لاحقاً في NOT-03.C. لا migration منفذة.
+
+## تحديث NOT-03.C (معتمد)
+StudentGuardianId في Notifications (uuid nullable في الجدول العام، إلزامي للتعليمي)، FK إلى StudentGuardians.Id وفهرس على الحقل. BS يضمن تطابق الطالب والمستلم مع فترة الارتباط (GuardianId يشير إلى Guardians.Id وليس UserId)، ويمنع قراءة/إرسال إشعار تعليمي بلا مرجع صحيح. حفظ تاريخ الارتباط، سجل جديد عند إعادة الربط. قفل صف Students في معاملات الإنشاء والربط وفكه، وترتيب ثابت في الجماعي وإعادة تحقق بعد القفل. انتهاء الارتباط وإلغاء Pending/Processing جماعياً ومسح بيانات الحجز وAudit ضمن معاملة واحدة. حجب القراءة بالاستعلام، لا IsHidden/IsDeleted. لا جدول جديد؛ 38 جدولاً و85 FK. تفاصيل القيود التنفيذية للأنواع وأرقام enum مؤجلة، لا migration منفذة.
+
+## تحديث NOT-04 (معتمد)
+لا تغيير في أعمدة أو أنواع أو علاقات schema/ERD. دلالة AttemptCount وNextAttemptAt وProcessedAt وLastError مبينة في القاموس و10؛ لا حقل ExpiresAt. خمسة محاولات وعمر 60 دقيقة من CreatedAt، وحدود الإرسال من Configuration. تحديث عداد المحاولات قبل FCM ذري ومشروط بالحجز والأهلية، واستعادة المهام المنتهية مع إنهائها Failed عند نفاد الحدود. جميع انتقالات الحالة تلتزم بمسح حقول الحجز والموعد خارج Pending/Processing حسب دلالتها. عند إلغاء المهام جماعياً تعبئة ProcessedAt. تعطيل تسجيل غير صالح مشروط بمعرف التسجيل والجلسة ووجهة الإرسال الأصلية؛ تفاصيل التسجيل معتمدة في NOT-05. اختبار القيود وخطط الاستعلام وأرقام enum عند التنفيذ؛ لا migration منفذة.
+
+## تحديث NOT-05 (معتمد)
+استبدال FcmToken بـ FirebaseInstallationId nullable unique؛ فهرس فريد جزئي على SessionId للتسجيلات الفعالة وقيد اتساق النشاط/وجود FID. ملكية سجل الجهاز ثابتة؛ تعطيل وإلغاء مهام وإنشاء تسجيل جديد عند تغير الوجهة أو الجلسة، مع الحفاظ على المراجع التاريخية. تحديث schema.json وERD_05_Operations؛ 38 جدولاً و85 FK دون تغيير. تفاصيل القيود في القاموس و10؛ لا migration أو اختبار منفذ.
+
+## تحديث NOT-06 (معتمد)
+فهرس Notifications(CreatedAt, Id) لخدمة التنظيف؛ فهرس Outbox الفريد الحالي يخدم حذف المهام التابعة. لا تغيير لحقول أو أنواع أو FK أو سياسة Cascade؛ schema.json والمخططات تصف الحقول والعلاقات ولا يلزم تعديلها لفهرس موثق في هذا القاموس. حذف Outbox ثم Notifications داخل معاملة لكل دفعة حتى 500، مع أقفال الصفوف وSKIP LOCKED وتجاوز الحجز الساري؛ لا حذف للسجلات التعليمية أو AuditLogs. مدة الاحتفاظ ثلاثة أشهر تقويمية UTC من الإنشاء، ونفس معيار الانتهاء في القراءة والتنظيف. خطة الاستعلام وحدود الأشهر والتزامن مؤجلة للاختبار. 38 جدولاً و85 FK؛ لا migration منفذة.
+
+## تحديث NOT-07 (معتمد)
+لا تغيير للحقول أو العلاقات أو الفهارس؛ 38 جدولاً و85 FK. اعتماد تنسيق أقفال تسجيلات الأجهزة المختارة مع تعطيلها عند إنشاء Outbox، والتحقق من النشاط تحت القفل وترتيب ثابت مع الأقفال الأخرى. اختبار التزامن والفهارس ودلالة CreatedAt في UTC + ثلاثة أشهر تقويمية (لا 90 يوماً ولا طرح أشهر من الآن دون تكافؤ). لا migration منفذة.
+
+## تحديث FS-01 (معتمد)
+LogoPath وProfileImagePath وImagePath وCoverImagePath وFilePath تحفظ Relative Storage Keys يولدها الخادم، لا absolute path أو مسار يختاره العميل. EducationalAttachments يحتفظ بـ FileType وFileSizeBytes؛ لا bytes في DB ولا حقول metadata إضافية للصور المفردة. لا جدول Files/GeneratedReports، ولا تعديل للحقول أو القيود أو schema.json أو ERD. الإجمالي 38 جدولاً و85 FK. راجع 11.
+
+## تحديث FS-02 (معتمد)
+مراجع الصور النهائية storage keys بامتداد .webp، المرفقات الصوتية .mp3؛ FileType للمرفق يعبر عن نوعه الفعلي، FileSizeBytes عن الحجم المحفوظ الفعلي بالـ bytes بعد المعالجة (لا multipart). الحدود والتحقق في 11 منطق BS/API؛ لا حقل جديد أو تعديل Schema/ERD. 38 جدولاً و85 FK.
+
+## تحديث FS-03 المبسطة (معتمد)
+لا تعديل Schema/ERD. تبقى مفاتيح الملفات النسبية الحالية؛ كل ملف بديل يحصل على UUID جديد، لا إعادة استخدام مفتاح قديم. حفظ مرجع الملف وAudit وتحقق Version ضمن معاملة قصيرة؛ الملف الجديد مكتمل قبل commit. لا جدول عام للملفات أو queue حذف أو أعمدة حالات تخزين. 38 جدولاً و85 FK.

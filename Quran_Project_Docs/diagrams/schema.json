@@ -1,0 +1,2729 @@
+{
+  "tables": {
+    "AspNetUsers": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserName",
+          "type": "varchar(256)",
+          "rule": "required"
+        },
+        {
+          "name": "NormalizedUserName",
+          "type": "varchar(256)",
+          "rule": "required UQ"
+        },
+        {
+          "name": "Email",
+          "type": "varchar(256)",
+          "rule": "?"
+        },
+        {
+          "name": "NormalizedEmail",
+          "type": "varchar(256)",
+          "rule": "?"
+        },
+        {
+          "name": "EmailConfirmed",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "PasswordHash",
+          "type": "text",
+          "rule": "required for local accounts"
+        },
+        {
+          "name": "SecurityStamp",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "ConcurrencyStamp",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "PhoneNumber",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "PhoneNumberConfirmed",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "TwoFactorEnabled",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "LockoutEnd",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "LockoutEnabled",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "AccessFailedCount",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "AspNetRoles": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(256)",
+          "rule": "required"
+        },
+        {
+          "name": "NormalizedName",
+          "type": "varchar(256)",
+          "rule": "required UQ"
+        },
+        {
+          "name": "ConcurrencyStamp",
+          "type": "text",
+          "rule": "?"
+        }
+      ]
+    },
+    "AspNetUserRoles": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "PK جزء UQ"
+        },
+        {
+          "name": "RoleId",
+          "type": "uuid",
+          "rule": "PK جزء"
+        }
+      ]
+    },
+    "AspNetUserClaims": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "integer",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "ClaimType",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "ClaimValue",
+          "type": "text",
+          "rule": "?"
+        }
+      ]
+    },
+    "AspNetRoleClaims": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "integer",
+          "rule": "PK"
+        },
+        {
+          "name": "RoleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "ClaimType",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "ClaimValue",
+          "type": "text",
+          "rule": "?"
+        }
+      ]
+    },
+    "AspNetUserLogins": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "LoginProvider",
+          "type": "text",
+          "rule": "PK جزء"
+        },
+        {
+          "name": "ProviderKey",
+          "type": "text",
+          "rule": "PK جزء"
+        },
+        {
+          "name": "ProviderDisplayName",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        }
+      ]
+    },
+    "AspNetUserTokens": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "PK جزء"
+        },
+        {
+          "name": "LoginProvider",
+          "type": "text",
+          "rule": "PK جزء"
+        },
+        {
+          "name": "Name",
+          "type": "text",
+          "rule": "PK جزء"
+        },
+        {
+          "name": "Value",
+          "type": "text",
+          "rule": "?"
+        }
+      ]
+    },
+    "UserSessions": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "DeviceName",
+          "type": "varchar(200)",
+          "rule": "?"
+        },
+        {
+          "name": "Platform",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "IpAddress",
+          "type": "inet",
+          "rule": "?"
+        },
+        {
+          "name": "UserAgent",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "LastUsedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "RevokedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "RevocationReason",
+          "type": "varchar(200)",
+          "rule": "?"
+        }
+      ]
+    },
+    "Mosques": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "Address",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "PhoneNumber",
+          "type": "varchar(20)",
+          "rule": "?"
+        },
+        {
+          "name": "LogoPath",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "MosqueAdmins": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "AssignedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "AssignedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "Teachers": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required UQ"
+        },
+        {
+          "name": "FullName",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "Gender",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "ProfileImagePath",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "TeacherMosques": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "TeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "JoinedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "JoinedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "EndedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "EducationLevels": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "integer",
+          "rule": "PK"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(100)",
+          "rule": "required UQ"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "Students": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required UQ"
+        },
+        {
+          "name": "FullName",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "FatherName",
+          "type": "varchar(100)",
+          "rule": "required"
+        },
+        {
+          "name": "MotherName",
+          "type": "varchar(100)",
+          "rule": "required"
+        },
+        {
+          "name": "Gender",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "BirthYear",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "EducationLevelId",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "StudentMosques": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Status",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "JoinedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        }
+      ]
+    },
+    "Guardians": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required UQ"
+        },
+        {
+          "name": "FullName",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "StudentGuardians": {
+      "group": "Organization",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "GuardianId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "LinkedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "LinkedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "CircleLevels": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(100)",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "Circles": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "LevelId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(150)",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "Gender",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "CircleTeachers": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "TeacherMosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "AssignedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "AssignedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        }
+      ]
+    },
+    "CircleSchedules": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "DayOfWeek",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "StartTime",
+          "type": "time",
+          "rule": "required"
+        },
+        {
+          "name": "EndTime",
+          "type": "time",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "StudentEnrollments": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentMosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "EnrolledAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "EnrolledByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "EndedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "RecitationRecords": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentEnrollmentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleTeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "RecitationAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "JuzNumber",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "FromPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "ToPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "MemorizationText",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "RecitationText",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "Notes",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "RevisionRecords": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentEnrollmentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleTeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "RevisionAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "JuzNumber",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "FromPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "ToPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "RevisionText",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "Notes",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "HomeworkRecords": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentEnrollmentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleTeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "JuzNumber",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "FromPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "ToPage",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "DueDate",
+          "type": "date",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "CircleSessions": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleTeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "SessionDate",
+          "type": "date",
+          "rule": "required"
+        },
+        {
+          "name": "StartTime",
+          "type": "time",
+          "rule": "required"
+        },
+        {
+          "name": "EndTime",
+          "type": "time",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        }
+      ]
+    },
+    "AttendanceRecords": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CircleSessionId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "StudentEnrollmentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Status",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "Notes",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "Examinations": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "StudentEnrollmentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleTeacherId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Title",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "ExaminationAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "Result",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "Notes",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "DeletedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "ExaminationQuestions": {
+      "group": "Education",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "ExaminationId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "QuestionNumber",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "QuestionText",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "MaxScore",
+          "type": "numeric(8,2)",
+          "rule": "?"
+        },
+        {
+          "name": "ObtainedScore",
+          "type": "numeric(8,2)",
+          "rule": "?"
+        },
+        {
+          "name": "Notes",
+          "type": "text",
+          "rule": "?"
+        }
+      ]
+    },
+    "Notifications": {
+      "group": "Operations",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "RecipientUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "StudentId",
+          "type": "uuid",
+          "rule": "?; required for educational notifications"
+        },
+        {
+          "name": "StudentGuardianId",
+          "type": "uuid",
+          "rule": "?; required for educational notifications (FK)"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "Type",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "Title",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "Body",
+          "type": "text",
+          "rule": "required"
+        },
+        {
+          "name": "EntityId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "ReadAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "UserDevices": {
+      "group": "Operations",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "SessionId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "FirebaseInstallationId",
+          "type": "text",
+          "rule": "? UQ"
+        },
+        {
+          "name": "DeviceName",
+          "type": "varchar(200)",
+          "rule": "?"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "LastSeenAt",
+          "type": "timestamptz",
+          "rule": "required"
+        }
+      ]
+    },
+    "NotificationOutbox": {
+      "group": "Operations",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "NotificationId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UserDeviceId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "RecipientUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Status",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "AttemptCount",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "NextAttemptAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "LeaseUntil",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "ClaimToken",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "ProcessedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "LastError",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        }
+      ]
+    },
+    "AuditLogs": {
+      "group": "Operations",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "bigint",
+          "rule": "PK"
+        },
+        {
+          "name": "UserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "MosqueId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "Action",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "EntityType",
+          "type": "varchar(100)",
+          "rule": "required"
+        },
+        {
+          "name": "EntityId",
+          "type": "varchar(100)",
+          "rule": "required"
+        },
+        {
+          "name": "OldValues",
+          "type": "jsonb",
+          "rule": "?"
+        },
+        {
+          "name": "NewValues",
+          "type": "jsonb",
+          "rule": "?"
+        },
+        {
+          "name": "IpAddress",
+          "type": "inet",
+          "rule": "?"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        }
+      ]
+    },
+    "EducationalCategories": {
+      "group": "Library",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "Name",
+          "type": "varchar(150)",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "ImagePath",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "IsActive",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "EducationalContents": {
+      "group": "Library",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CategoryId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Title",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "Description",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "CoverImagePath",
+          "type": "varchar(500)",
+          "rule": "?"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "IsPublished",
+          "type": "boolean",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedByUserId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "UpdatedByUserId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    },
+    "EducationalSections": {
+      "group": "Library",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "ContentId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "Title",
+          "type": "varchar(200)",
+          "rule": "required"
+        },
+        {
+          "name": "Body",
+          "type": "text",
+          "rule": "?"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "EducationalAttachments": {
+      "group": "Library",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "SectionId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "FileType",
+          "type": "smallint",
+          "rule": "required"
+        },
+        {
+          "name": "FilePath",
+          "type": "varchar(500)",
+          "rule": "required"
+        },
+        {
+          "name": "FileSizeBytes",
+          "type": "bigint",
+          "rule": "required"
+        },
+        {
+          "name": "DisplayOrder",
+          "type": "integer",
+          "rule": "required"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        }
+      ]
+    },
+    "RefreshTokens": {
+      "group": "Identity",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "SessionId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "TokenHash",
+          "type": "varchar(64)",
+          "rule": "required UQ"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "UsedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "RevokedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
+          "name": "ReplacedByTokenId",
+          "type": "uuid",
+          "rule": "?"
+        }
+      ]
+    }
+  },
+  "foreignKeys": [
+    {
+      "child": "AspNetUserRoles",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AspNetUserRoles",
+      "fields": [
+        "RoleId"
+      ],
+      "parent": "AspNetRoles",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AspNetUserClaims",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AspNetRoleClaims",
+      "fields": [
+        "RoleId"
+      ],
+      "parent": "AspNetRoles",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AspNetUserLogins",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AspNetUserTokens",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "UserSessions",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "MosqueAdmins",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "MosqueAdmins",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Teachers",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "TeacherMosques",
+      "fields": [
+        "TeacherId"
+      ],
+      "parent": "Teachers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "TeacherMosques",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Students",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Students",
+      "fields": [
+        "EducationLevelId"
+      ],
+      "parent": "EducationLevels",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentMosques",
+      "fields": [
+        "StudentId"
+      ],
+      "parent": "Students",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentMosques",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Guardians",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentGuardians",
+      "fields": [
+        "StudentId"
+      ],
+      "parent": "Students",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentGuardians",
+      "fields": [
+        "GuardianId"
+      ],
+      "parent": "Guardians",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "CircleLevels",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Circles",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Circles",
+      "fields": [
+        "LevelId",
+        "MosqueId"
+      ],
+      "parent": "CircleLevels",
+      "target": [
+        "Id",
+        "MosqueId"
+      ]
+    },
+    {
+      "child": "CircleTeachers",
+      "fields": [
+        "CircleId",
+        "MosqueId"
+      ],
+      "parent": "Circles",
+      "target": [
+        "Id",
+        "MosqueId"
+      ]
+    },
+    {
+      "child": "CircleTeachers",
+      "fields": [
+        "TeacherMosqueId",
+        "MosqueId"
+      ],
+      "parent": "TeacherMosques",
+      "target": [
+        "Id",
+        "MosqueId"
+      ]
+    },
+    {
+      "child": "CircleSchedules",
+      "fields": [
+        "CircleId"
+      ],
+      "parent": "Circles",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentEnrollments",
+      "fields": [
+        "StudentMosqueId",
+        "MosqueId"
+      ],
+      "parent": "StudentMosques",
+      "target": [
+        "Id",
+        "MosqueId"
+      ]
+    },
+    {
+      "child": "StudentEnrollments",
+      "fields": [
+        "CircleId",
+        "MosqueId"
+      ],
+      "parent": "Circles",
+      "target": [
+        "Id",
+        "MosqueId"
+      ]
+    },
+    {
+      "child": "CircleSessions",
+      "fields": [
+        "CircleId"
+      ],
+      "parent": "Circles",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "CircleSessions",
+      "fields": [
+        "CircleTeacherId",
+        "CircleId"
+      ],
+      "parent": "CircleTeachers",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "AttendanceRecords",
+      "fields": [
+        "CircleSessionId",
+        "CircleId"
+      ],
+      "parent": "CircleSessions",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "AttendanceRecords",
+      "fields": [
+        "StudentEnrollmentId",
+        "CircleId"
+      ],
+      "parent": "StudentEnrollments",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "ExaminationQuestions",
+      "fields": [
+        "ExaminationId"
+      ],
+      "parent": "Examinations",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Notifications",
+      "fields": [
+        "RecipientUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Notifications",
+      "fields": [
+        "StudentId"
+      ],
+      "parent": "Students",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Notifications",
+      "fields": [
+        "StudentGuardianId"
+      ],
+      "parent": "StudentGuardians",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Notifications",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "UserDevices",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "NotificationOutbox",
+      "fields": [
+        "NotificationId",
+        "RecipientUserId"
+      ],
+      "parent": "Notifications",
+      "target": [
+        "Id",
+        "RecipientUserId"
+      ]
+    },
+    {
+      "child": "NotificationOutbox",
+      "fields": [
+        "UserDeviceId",
+        "RecipientUserId"
+      ],
+      "parent": "UserDevices",
+      "target": [
+        "Id",
+        "UserId"
+      ]
+    },
+    {
+      "child": "AuditLogs",
+      "fields": [
+        "UserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AuditLogs",
+      "fields": [
+        "MosqueId"
+      ],
+      "parent": "Mosques",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "EducationalContents",
+      "fields": [
+        "CategoryId"
+      ],
+      "parent": "EducationalCategories",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "EducationalSections",
+      "fields": [
+        "ContentId"
+      ],
+      "parent": "EducationalContents",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "EducationalAttachments",
+      "fields": [
+        "SectionId"
+      ],
+      "parent": "EducationalSections",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RecitationRecords",
+      "fields": [
+        "StudentEnrollmentId",
+        "CircleId"
+      ],
+      "parent": "StudentEnrollments",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "RecitationRecords",
+      "fields": [
+        "CircleTeacherId",
+        "CircleId"
+      ],
+      "parent": "CircleTeachers",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "RevisionRecords",
+      "fields": [
+        "StudentEnrollmentId",
+        "CircleId"
+      ],
+      "parent": "StudentEnrollments",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "RevisionRecords",
+      "fields": [
+        "CircleTeacherId",
+        "CircleId"
+      ],
+      "parent": "CircleTeachers",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "HomeworkRecords",
+      "fields": [
+        "StudentEnrollmentId",
+        "CircleId"
+      ],
+      "parent": "StudentEnrollments",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "HomeworkRecords",
+      "fields": [
+        "CircleTeacherId",
+        "CircleId"
+      ],
+      "parent": "CircleTeachers",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "Examinations",
+      "fields": [
+        "StudentEnrollmentId",
+        "CircleId"
+      ],
+      "parent": "StudentEnrollments",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "Examinations",
+      "fields": [
+        "CircleTeacherId",
+        "CircleId"
+      ],
+      "parent": "CircleTeachers",
+      "target": [
+        "Id",
+        "CircleId"
+      ]
+    },
+    {
+      "child": "Mosques",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Mosques",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "MosqueAdmins",
+      "fields": [
+        "AssignedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "TeacherMosques",
+      "fields": [
+        "JoinedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "TeacherMosques",
+      "fields": [
+        "EndedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentMosques",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentGuardians",
+      "fields": [
+        "LinkedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Circles",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Circles",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "CircleTeachers",
+      "fields": [
+        "AssignedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentEnrollments",
+      "fields": [
+        "EnrolledByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "StudentEnrollments",
+      "fields": [
+        "EndedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RecitationRecords",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RecitationRecords",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RecitationRecords",
+      "fields": [
+        "DeletedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RevisionRecords",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RevisionRecords",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RevisionRecords",
+      "fields": [
+        "DeletedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "HomeworkRecords",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "HomeworkRecords",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "HomeworkRecords",
+      "fields": [
+        "DeletedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "CircleSessions",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AttendanceRecords",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AttendanceRecords",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "AttendanceRecords",
+      "fields": [
+        "DeletedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Examinations",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Examinations",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "Examinations",
+      "fields": [
+        "DeletedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "EducationalContents",
+      "fields": [
+        "CreatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "EducationalContents",
+      "fields": [
+        "UpdatedByUserId"
+      ],
+      "parent": "AspNetUsers",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RefreshTokens",
+      "fields": [
+        "SessionId"
+      ],
+      "parent": "UserSessions",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "RefreshTokens",
+      "fields": [
+        "ReplacedByTokenId"
+      ],
+      "parent": "RefreshTokens",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "UserDevices",
+      "fields": [
+        "SessionId",
+        "UserId"
+      ],
+      "parent": "UserSessions",
+      "target": [
+        "Id",
+        "UserId"
+      ]
+    }
+  ]
+}

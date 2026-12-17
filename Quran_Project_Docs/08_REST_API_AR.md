@@ -1,0 +1,256 @@
+# REST API Design — API-01..14 (معتمد 2026-12-14)
+
+**تحديث التسليم النهائي — 2026-12-16:** اكتمل التصميم العام حتى DEP-02 والمراجعة النهائية في [15_Final_Review_AR.md](15_Final_Review_AR.md). إشارات «التالي» في سجلات المراحل السابقة تاريخية؛ نقطة البداية الحالية M-00 Foundation بعد موافقة صاحب المشروع، والقرارات التنفيذية المفتوحة في 09 تُحسم عند الحاجة. لا كود أو اختبارات تشغيل في هذه الحزمة.
+
+وثيقة العقود المنطقية، ليست OpenAPI تنفيذياً كاملاً. كل المسارات أدناه تبدأ `/api/v1` ما لم يذكر غير ذلك. معرفات UUID إلا EducationLevels integer وAuditLogs bigint. أمثلة `uuid` رمزية. راجع 06 و07 للمصادقة والنطاق. أسماء DTO التفصيلية والحدود غير المعتمدة تستكمل قبل التنفيذ، ولا تُفترض كوداً موجوداً.
+
+## API-01 — المعايير
+
+- REST: GET قراءة، POST إنشاء/أمر، PUT استبدال، PATCH تعديل جزئي، DELETE إزالة/إنهاء حسب الكيان. نجاح 200، إنشاء 201، حذف/عملية بلا body 204؛ 400 validation، 401 authentication، 403 authorization، 404 not found/خارج النطاق، 409 conflict، 413 size، 415 media type، 429 rate limit، 500 unexpected. لا كشف stack trace.
+- نجاح DTO مباشرة بلا wrapper عام. قوائم كبيرة `items,page,pageSize,totalCount,totalPages,hasNextPage,hasPreviousPage`؛ pageSize افتراضياً 30 وأقصاه 100؛ قوائم lookup الصغيرة بلا paging؛ ترتيب ثابت مع Id tie breaker. فلترة `page,pageSize,search,sortBy,sortDirection,fromDate,toDate,isActive` حسب whitelist لكل مورد، وفلترة تخصصية عند الحاجة. لا dynamic SQL غير آمن.
+- ProblemDetails بأخطاء عربية مفهومة و`code` ثابت و`traceId` و`errors` للحقول. camelCase، UTC ISO8601 للتاريخ المطلق؛ التاريخ المحلي للجلسة ISO yyyy-MM-dd مع timezone الجامع المعتمدة. لا قبول entity مباشرة أو mass assignment. OpenAPI/Swagger في dev، DTOs صريحة.
+- Version (xmin) للسجلات القابلة للتعديل، يرسل العميل النسخة التي قرأها عند التعديل. 409 عند تعارض؛ لا overwrite صامت. التزامن للجذر مع أسئلة الاختبار، ولكل سجل حضور معدّل. لا permission caching. حدود النطاق قبل قراءة أو كتابة.
+
+### تطبيق المعايير في M-00 — 2026-12-17
+
+تحمل استجابات الأخطاء `application/problem+json` مع `status` و`title` بالعربية و`code` و`traceId`. يضاف `errors` عند فشل التحقق، بمصفوفة رسائل لكل حقل أو بالمفتاح `body` عند تعذر قراءة الجسم. يعتمد العميل على الرمز الثابت، ويُستخدم معرّف التتبع لمتابعة الخطأ دون عرض تفاصيل الاستثناء.
+
+| HTTP | code | الحالة |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | فشل التحقق من المدخلات |
+| 400 | `BAD_REQUEST` | طلب غير صالح |
+| 401 | `UNAUTHORIZED` | يلزم تسجيل الدخول |
+| 403 | `FORBIDDEN` | الصلاحية غير كافية |
+| 404 | `NOT_FOUND` | المورد غير متاح ضمن النطاق |
+| 409 | `CONFLICT` | تعارض مع الحالة الحالية |
+| 413 | `PAYLOAD_TOO_LARGE` | تجاوز الحجم المسموح |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | نوع محتوى غير مدعوم |
+| 429 | `TOO_MANY_REQUESTS` | تجاوز معدل الطلبات |
+| 500 | `INTERNAL_SERVER_ERROR` | خطأ غير متوقع |
+| 503 | `SERVICE_UNAVAILABLE` | الخدمة غير متاحة مؤقتاً |
+
+للحالات الأخرى التي يعيدها إطار العمل دون جسم، يُستخدم رقم الحالة مع السابقة `HTTP_` مثل `HTTP_405`. توحيد الصيغة لا يعني تنفيذ المصادقة أو محددات الطلبات بعد. يتاح `/swagger` و`/openapi/v1.json` خارج بادئة مسارات الأعمال في Development فقط.
+
+## API-02 — الجوامع والمديرون
+
+| Method | Route | المعنى |
+|---|---|---|
+| GET/POST | /mosques | قائمة ضمن النطاق / إنشاء SuperAdmin |
+| GET/PATCH | /mosques/{mosqueId} | تفاصيل / تعديل ضمن النطاق |
+| POST | /mosques/{mosqueId}/activate, /mosques/{mosqueId}/deactivate | SuperAdmin |
+| PUT/DELETE | /mosques/{mosqueId}/logo | شعار ضمن صلاحية الإدارة |
+| GET/POST | /mosque-admins | قائمة / إنشاء مدير، SuperAdmin |
+| GET/PATCH | /mosque-admins/{adminId} | إدارة حساب المدير، SuperAdmin |
+| GET/POST | /mosques/{mosqueId}/admins | المدراء / تعيين مدير موجود body: userId |
+| DELETE | /mosques/{mosqueId}/admins/{adminId} | إنهاء تعيين، SuperAdmin |
+
+عدة مديرين بنفس الصلاحية ومدير عدة جوامع؛ يجوز جامع بلا مدير في البداية. إيقاف الجامع يمنع العمل الاعتيادي فيه ولا يوقف الحسابات عالمياً. لا صلاحية لمدير الجامع لتعيين مدير آخر أو إيقاف الجامع. ملفات الشعار وفق File Storage لاحقاً.
+
+## API-03 — المعلمون
+
+Base `/mosques/{mosqueId}/teachers`.
+
+| Method | Suffix | المعنى |
+|---|---|---|
+| GET/POST | (base) | قائمة / حساب معلم وعضوية ضمن معاملة |
+| GET/PATCH/DELETE | /{teacherId} | تفاصيل / تعديل / إنهاء عضوية محلية |
+| POST | /link | ربط معلم موجود بعد تحقق exact username |
+| GET | /{teacherId}/circles, /{teacherId}/history | التعيينات الحالية والتاريخ |
+| PUT/DELETE | /{teacherId}/photo | رفع/حذف صورة المعلم الذكر (API-14) |
+
+إنهاء TeacherMosques ينهي CircleTeachers الخاصة بالجامع ويوقف الحلقات المتأثرة مؤقتاً، يبقى الطلاب والتاريخ؛ تعيين معلم بديل وإعادة التفعيل، لا تأثير على بقية الجوامع؛ transaction. الصورة اختيارية للذكر، المعلمة بلا صورة، حماية الوصول والحساب المشترك. الفلاتر وفق النطاق والاسم والحالة والحلقة والجنس عند الحاجة.
+
+Personal GET: `/teacher/profile`, `/teacher/mosques`, `/teacher/circles`, `/teacher/schedules`, `/teacher/circles/{id}/students`, `/teacher/circle-history`. التاريخ حسب 07.
+
+## API-04 — الطلاب والأولياء
+
+Base `/mosques/{mosqueId}/students`.
+
+| Method | Suffix | المعنى |
+|---|---|---|
+| GET/POST | (base) | قائمة / إنشاء الطالب وحسابه وعضويته وتسجيله الاختياري transaction |
+| GET/PATCH/DELETE | /{studentId} | تفاصيل / تعديل / إنهاء عضوية الجامع (لا محو التاريخ) |
+| GET | /{studentId}/history, /{studentId}/guardian, /{studentId}/summary | تاريخ / ولي / ملخص |
+| POST/DELETE | /{studentId}/guardian | ربط / إنهاء ربط الولي |
+
+Create body: fullName, fatherName, motherName, birthYear, gender, educationLevelId, username, password, phoneNumber nullable, circleId nullable. يمكن دون حلقة وولي وهاتف. list filters search/circle/gender/level/status/education، pagination. لا تسجيل بأكثر من حلقة.
+
+Base `/mosques/{mosqueId}/guardians`: GET/POST قائمة المخولين / إنشاء حساب؛ GET/PATCH `/{guardianId}`؛ GET `/{guardianId}/children` ضمن الجامع. إنشاء ولي وربطه أو ربط موجود بعد تحقق exact username، لا كشف حسابات أخرى، لا self-link. حالة حساب جديد بلا أبناء تحتاج سياسة نطاق (09)، لا تسمح بإنشاء حساب يتيم بلا صلاحية إدارة واضحة.
+
+Personal GET `/student/profile`, `/student/circle`, `/student/summary`, `/student/enrollments`, `/guardian/profile`, `/guardian/children`, `/guardian/children/{id}`, `/guardian/children/{id}/summary`. PATCH `/users/me/phone`.
+
+EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. الإدارة SuperAdmin، القراءة للمستخدم المخول عند الحاجة، حذف غير مستخدم فقط. CircleLevels مستقل لكل جامع.
+
+## API-05 — الحلقات والمستويات والمواعيد
+
+Base `/mosques/{mosqueId}`.
+
+| Method | Suffix |
+|---|---|
+| GET/POST | /circle-levels |
+| GET/PATCH/DELETE | /circle-levels/{id} |
+| POST | /circle-levels/{id}/activate, /circle-levels/{id}/deactivate |
+| GET/POST | /circles |
+| GET/PATCH/DELETE | /circles/{id} |
+| POST | /circles/{id}/activate, /circles/{id}/deactivate |
+| GET | /circles/{id}/students, /circles/{id}/summary |
+| GET/PUT/DELETE | /circles/{id}/teacher |
+| GET | /circles/{id}/teacher-history |
+| GET/PUT | /circles/{id}/schedules |
+
+Create circle example: `{name,description,gender,levelId,teacherId,schedules:[{dayOfWeek,startTime,endTime}]}`؛ المستوى والمعلم والجدول يمكن تأجيلها. الحلقة غير المكتملة غير نشطة، التفعيل يتطلب تعيين معلم واحد نشط وموعد أسبوعي واحد على الأقل. تعيين/استبدال المعلم يسجل تعيين جديد ولا يعدل التاريخ، الجنس والجامع متوافقان. اسم فريد ضمن الجامع. إيقاف المستوى يمنع اختياره مستقبلاً ولا يغير الحلقات الحالية. حذف غير مستخدم فقط. PUT schedules يستبدل الجدول كاملاً بطلب واحد؛ السبت 0 حتى الجمعة 6 (ليس C# DayOfWeek)، موعد واحد لكل يوم، نهاية بعد بداية، لا تغير الجلسات التاريخية. إنشاء حلقة مع المعلم والجدول transaction. لا تبق حلقة نشطة دون معلم أو موعد. تغيير المستوى مدقق ولا يغلق تسجيل الطلاب.
+
+## API-06 — التسجيل والنقل
+
+Base `/mosques/{mosqueId}/students/{studentId}`.
+
+| Method | Suffix |
+|---|---|
+| GET/POST | /enrollments |
+| GET/DELETE | /enrollments/current |
+| POST | /transfer |
+
+POST enrollment body `{circleId}`؛ تحقق من عضوية جامع وحساب نشطين، حلقة نشطة بنفس الجامع والجنس، لا تسجيل نشط آخر. Transfer `{targetCircleId,reason}` (reason اختياري في Audit)، يرسل أيضاً معرف التسجيل المتوقع (اسم الحقل النهائي عند DTO) لتجنب stale transfer. قفل/معاملة: تحقق، إنهاء القديم، إنشاء جديد، audit، commit. أي فشل rollback. منع النقل لنفس الحلقة الحالية، cross-mosque غير مدعوم، 409 عند تعارض/ازدواج. DELETE current ينهي تسجيل الحلقة فقط. العودة لحلقة قديمة **دائماً تسجيل جديد**؛ لا إعادة فتح سجل مغلق.
+
+## API-07 — التسميع والمراجعة والواجبات
+
+Base `/mosques/{mosqueId}/students/{studentId}`.
+
+| Method | Suffix |
+|---|---|
+| GET/POST | /recitations, /revisions, /homeworks |
+| GET/PATCH/DELETE | /recitations/{id}, /revisions/{id}, /homeworks/{id} |
+
+Recitation body مثال:
+```json
+{"juzNumber":2,"fromPage":22,"toPage":25,"memorizationText":null,"recitationText":null,"notes":"تسميع جيد"}
+```
+`recitationAt` اختياري للتاريخ الفعلي؛ الافتراضي تلقائي (الواجهة تعرض الوقت الحالي، الخادم يثبت الوقت عند غياب القيمة)، يمكن تعديله لتسجيل سابق ضمن التسجيل المفتوح وفترة التعيين المسموح بها؛ لا مستقبل. `createdAt` مستقل من الخادم. نفس الآلية للمراجعة/الاختبار (revisionAt/examinationAt). حفظ التعديلات بالتدقيق. الباك إند يحدد enrollment/assignment/actor، لا يثق بقيم العميل. المدير ينشئ أو يعدل نيابة عن المعلم المخول مع حفظ النسبة للمعلم الأصلي. المراجعة `revisionText,notes`، الواجب `description,dueDate` اختياريان؛ لا حالة إكمال. نطاق واحد متصل ضمن جزء واحد، العدد ToPage-FromPage+1، عدة سجلات يومياً حتى للنطاق نفسه (لا unique على الصفحات)، نسخة المصحف غير معتمدة بعد. DELETE soft، السجل المغلق قراءة فقط. filters date/enrollment/pagination ضمن النطاق. Audit + notification/outbox في نفس transaction.
+
+Personal GET `/student/recitations`, `/student/revisions`, `/student/homeworks`, `/guardian/children/{id}/recitations`, `/guardian/children/{id}/revisions`, `/guardian/children/{id}/homeworks`.
+
+## API-08 — الحضور
+
+Base `/mosques/{mosqueId}/circles/{circleId}`.
+
+| Method | Suffix |
+|---|---|
+| GET | /sessions |
+| GET | /attendance?date=YYYY-MM-DD |
+| PATCH | /attendance?date=YYYY-MM-DD |
+| GET | /attendance/summary |
+
+API-14 صحح PUT إلى PATCH لأن الحفظ جزئي؛ مثال body `{students:[{studentId,status,notes,version}]}`، version للسجل الموجود، آلية إدراج concurrent absent row تُختبر. ينشأ CircleSession تلقائياً عند أول حفظ (جلسة واحدة في اليوم). تحقق من التسجيل في تاريخ الجلسة والمعلم والصلاحية؛ لا حضور خارج الحلقة ولا تعديل سجل مغلق. الحالات 1 حاضر،2 غائب،3 بعذر؛ غير مسجل غياب حالة وليس enum رابعاً. يمكن إرسال بعض الطلاب فقط، لا حذف أو تعديل غير المرسلين. transaction واحدة. لا إشعار للحضور الاعتيادي، إشعار للغياب بنوعيه، عدم إعادة إرسال إذا لم تتغير الحالة. تصحيح غياب إلى حضور أو تبديل نوع الغياب يولد إشعاراً تصحيحياً؛ تعديل الملاحظات فقط لا يولد إشعاراً، وفق NOT-01. لا غياب تلقائي لغير المسجل.
+
+GET `/student/attendance`, `/student/attendance/summary`, `/guardian/children/{id}/attendance`, `/guardian/children/{id}/attendance/summary`، filter date/status.
+
+## API-09 — الاختبارات
+
+Base `/mosques/{mosqueId}/students/{studentId}`.
+
+GET/POST `/examinations`، GET/PUT/DELETE `/examinations/{id}`. اختبار مستقل لكل طالب لا bulk ولا templates. أسئلة مع الاختبار في نفس الطلب والمعاملة؛ مثال:
+```json
+{"title":"اختبار الجزء الثاني","examinationAt":"2026-12-13T14:00:00Z","result":1,"notes":"جيد","questions":[{"questionNumber":1,"questionText":null,"maxScore":30,"obtainedScore":25,"notes":null},{"questionNumber":2,"questionText":null,"maxScore":70,"obtainedScore":60,"notes":null}]}
+```
+سؤال واحد على الأقل، ترتيب فريد، العلامتان معاً أو كلتاهما null؛ max>0 و0<=obtained<=max؛ النسبة من الأسئلة ذات العلامات فقط، إذا لا علامات فلا نسبة. النتيجة 1 ناجح / 2 راسب يحددها المعلم يدوياً. وقت تلقائي قابل للتعديل حسب القواعد. عدة اختبارات يومياً. PUT يستبدل تفاصيل الاختبار والأسئلة مع version لجذر الاختبار يتغير حتى لو تغير سؤال فقط. soft delete وحماية التاريخ. GET `/student/examinations`, `/student/examinations/{id}`, `/guardian/children/{id}/examinations`, `/guardian/children/{id}/examinations/{examId}`. filters date/result.
+
+## API-10 — الإشعارات والأجهزة
+
+GET `/notifications`, `/notifications/{id}`, `/notifications/unread-count`; PATCH `/notifications/{id}/read`, `/notifications/read-all`. Filters type/student/read/date/page. DTO `{id,type,title,body,studentId,mosqueId,entityId,createdAt,readAt}`؛ type مثال recitation_created، أرقام DB النهائية غير محسومة. قراءة مشتركة بين الأجهزة، تحقق المستلم واستمرار فترة الارتباط الأصلية في كل عمليات القراءة والعداد وread-all وحتى عند فتح الرابط؛ لا إحياء عند إعادة الربط (NOT-01). لا حذف يدوي؛ retention 3 أشهر تقويمية UTC من الإنشاء بغض النظر عن القراءة؛ استبعاد المنتهي من جميع عمليات الإشعارات قبل الحذف، cleanup يومياً وعند بدء التطبيق على دفعات حتى 500 إشعار ومهامه المرتبطة دون حذف السجل التعليمي.
+
+PUT `/devices/current` `{fid}`، DELETE `/devices/current`. userId/sessionId/platform موثوقة من المصادقة/الجلسة لا من body. FCM push عام على شاشة القفل، التفاصيل من API بعد التحقق. worker + outbox لكل جهاز؛ لا SignalR أو polling زائد. claim/lease معتمدان في NOT-03.B؛ retry/backoff معتمدة في NOT-04 (5 محاولات، عمر أقصى 60 دقيقة لمحاولات push، لا تأثير على الإشعار الداخلي)؛ ملكية وجهة التسجيل معتمدة في NOT-05 (Guardian فقط، تسجيل فعال واحد لكل جلسة، PUT idempotent عند تطابق FID والجلسة، DELETE يعطل التسجيل ويلغي مهامه غير المكتملة، لا FID في response)؛ تصحيح الغياب معتمد في NOT-01.
+
+## API-11 — المكتبة
+
+Public GET `/library/categories`, `/library/categories/{id}/contents`, `/library/contents`, `/library/contents/{id}`, `/library/contents/{id}/sections`, `/library/sections/{id}`, `/library/attachments/{id}`؛ منشور فقط (category active)، search/filter، بدون تسجيل دخول.
+
+Admin base `/admin/library` حصراً SuperAdmin:
+
+| Method | Suffix |
+|---|---|
+| GET/POST | /categories |
+| PATCH/DELETE | /categories/{id} |
+| GET/POST | /contents |
+| GET/PATCH/DELETE | /contents/{id} |
+| POST | /contents/{id}/publish, /contents/{id}/unpublish |
+| GET/POST | /contents/{id}/sections |
+| PATCH/DELETE | /sections/{id} |
+| PUT | /contents/{id}/sections/order |
+| POST | /sections/{id}/attachments |
+| DELETE | /attachments/{id} |
+| PUT | /sections/{id}/attachments/order |
+
+إعادة ترتيب جماعية. التصنيف غير المستخدم فقط يحذف. نص/صوت/صورة، no video. Streaming/Range للصوت، لا تخزين bytes في DB، حماية unpublished، تشغيل داخل التطبيق دون تنزيل رسمي أو offline (ليس منعاً تقنياً لحفظ ملف عام). عقود رفع الصور وأحجامها في File Storage.
+
+## API-12 — التقارير
+
+Base `/mosques/{mosqueId}/reports`: GET `/overview`, `/students`, `/teachers`, `/circles`, `/attendance`, `/recitations`, `/revisions`, `/examinations`. GET `/{reportType}/export?format=pdf|xlsx` للتقارير المدعومة. Filters date/circle/teacher/student/level حسب التقرير؛ تقارير الطالب الفردية تشمل التاريخ والواجب والاختبارات. عقود القراءة الفردية/المعلم التفصيلية تستكمل دون تغيير الصلاحيات. SuperAdmin والمدير والمعلم تصدير ضمن النطاق، الطالب والولي عرض فقط، الزائر لا. تجميع DB SUM/COUNT/GROUP BY، exclude soft deleted، لا جداول aggregation/Redis/async export في MVP دون قياس. حدود الحجم تحدد قبل الإنتاج. حضور = الحاضر / الحالات المسجلة؛ لا احتساب غير المسجل غائباً. الصفحات المسمعة مجموع النطاقات، الفريدة distinct؛ لا استنتاج إتقان. نجاح = ناجح / إجمالي الاختبارات. المستوى الحالي للحلقة في التقارير لا snapshot تاريخي. افصل عد الطلاب أعضاء الجامع عن المسجلين بحلقات (تعريف المؤشر النهائي في 09).
+
+## API-13 — Audit
+
+GET `/audit-logs`, `/audit-logs/{id}` SuperAdmin؛ GET `/mosques/{mosqueId}/audit-logs`, `/mosques/{mosqueId}/audit-logs/{id}` للمدير ضمن النطاق. filters userId/mosqueId/action/entityType/entityId/fromDate/toDate/page/pageSize. الأحدث أولاً ثم Id. list summary فقط؛ detail JSONB OldValues/NewValues المسموحة، redact sensitive. لا POST/PATCH/DELETE ولا audit للـ GET العادي؛ security failures في Security Logs. Audit مع التعديل transaction، لا كلمات مرور/ hashes/tokens، لا حذف آلي في MVP، سياسة احتفاظ وأرشفة/خصوصية قبل الإنتاج.
+
+## API-14 — المراجعة المعتمدة
+
+1. PATCH الحضور بدلاً من PUT للحفظ الجزئي.
+2. إضافة EducationLevels endpoints وإدارة مركزية.
+3. تعطيل زر الحفظ أثناء الطلب، عدم auto-retry لإنشاء غامض، قيود DB حيث ممكن، expected enrollment للنقل، دراسة Idempotency Keys عند التنفيذ عند الحاجة. لا منع تكرار تسميع حقيقي.
+4. PUT/DELETE teacher photo مع حماية الحساب المشترك.
+5. version للتعديل، 409 للتعارض، اختبار concurrency للأسئلة والحضور. 
+
+هذه التصحيحات اعتمدها صاحب المشروع. باقي التفاصيل في 09 وليست نقصاً يجب ملؤه بافتراضات صامتة. لا يُعد هذا الملف OpenAPI schema كاملاً أو API عاملاً. الخطوة التالية Notification Design.
+
+## تحديث NOT-02 (معتمد)
+فتح تفاصيل الإشعار المخول أولاً، ثم PATCH read عند نجاح عرض التفاصيل؛ GET والقائمة ووصول push لا تغير ReadAt. الانتقال للسجل متاح فقط إن كان موجوداً وغير محذوف ومخولاً. FCM Payload وفق 10.
+
+## تحديث NOT-03.A (معتمد)
+العمليات التعليمية تحفظ التغييرات الفعلية وAudit والإشعارات والمهام المطلوبة ذرياً. لا ينتظر HTTP Request قبول FCM؛ الاستجابة بعد نجاح commit، وفشل حفظ سجل مطلوب يفشل المعاملة. لا تغيير في مسارات API أو DTOs أو صلاحياتها. Batch Queries للعمليات الجماعية، ومعالجة الإرسال في العامل المستضاف ضمن التطبيق.
+
+## تحديث NOT-03.B (معتمد)
+لا endpoints أو DTO جديدة؛ Polling 10s هو استطلاع العامل الداخلي لـ PostgreSQL عند خلو الطابور، وليس polling من Flutter أو Angular. الحالة Accepted داخل Outbox لا تعني الوصول أو القراءة. التفاصيل في 10.
+
+## تحديث NOT-03.C (معتمد)
+لا مسارات أو DTO جديدة؛ StudentGuardianId حقل داخلي لا يحتاج العميل لإرساله. يطبق شرط الارتباط الأصلي الفعال وتطابق الطالب والمستلم على GET list/detail/unread-count وPATCH read/read-all في الاستعلام نفسه. عملية unlink تلغي Pending/Processing جماعياً وتكتب Audit مع إنهاء الارتباط ذرياً؛ إعادة الربط بسجل جديد. فتح السجل التعليمي يخضع لصلاحياته الخاصة. FCM الجاري قد يصل عاماً بلا تفاصيل بعد السحب؛ API يمنع الوصول الجديد غير المخول.
+
+## تحديث NOT-05
+FID بدلاً من FCM Token؛ لا تغيير في المسارات أو مصدر الهوية. رفض تسجيل جهاز من غير Guardian؛ فشل تسجيل Push لا يفشل الدخول. تغيير الحساب أو الجلسة أو FID ينشئ تسجيل جهاز جديد دون نقل مهام قديمة. تفاصيل 10؛ حالات اختبار API للتزامن وlogout والتسجيل المتكرر والأهلية مؤجلة.
+
+## تحديث NOT-06 (معتمد)
+API مصدر قائمة الإشعارات والعداد، لا Delivery Acknowledgment أو زيادة العداد لكل Push. NotificationId ثابت للعرض، TTL المتبقي من ساعة الإرسال. عند الضغط على إشعار منتهٍ أو محذوف أو خارج النطاق، عدم العثور وفق العقد الحالي والعودة للصندوق برسالة مناسبة؛ لا تغيير للـ endpoints أو DTO. قواعد API-14 لعدم إعادة POST تلقائياً بعد نتيجة غامضة والـ version/409 باقية؛ اختبار التكرار لعمليات الإنشاء وإعادة الطلب، وIdempotency للعملية الأصلية عند الحاجة. التفاصيل في 10.
+
+## تحديث NOT-07 (معتمد)
+لا تغيير endpoints أو DTOs؛ انتهاء الإشعار عند CreatedAt UTC + ثلاثة أشهر تقويمية مع توحيد دلالة جميع endpoints والتنظيف. اختبار إعادة POST بعد commit الغامض وفق API-14 (لا auto-retry تلقائي)، وتقييم Idempotency للعملية التعليمية الأصلية عند الحاجة فقط. اختبارات إلغاء الأجهزة والجلسات وFID وscope في 10.
+
+## تحديث FS-01 (معتمد)
+حافظ على عقود شعار الجامع وصورة المعلم ومرفقات المكتبة والتقارير؛ الوصول للملف من خلال مورد مخول لا Storage Key يرسله العميل. لا كشف المسار الفيزيائي ولا static serving عام للمجلد. توليد التقارير عند الطلب للمخول دون تخزين دائم. عقود رفع الصور والملفات وحدودها في FS-02، وعقود القراءة وRange في FS-04. لا تغيير مسارات API الحالية في FS-01. راجع 11.
+
+## تحديث FS-02 (معتمد)
+رفع multipart لملف واحد، الصور JPG/JPEG/PNG/WebP (5 MiB للصور الاعتيادية و10 MiB للصورة التعليمية) والصوت MP3 (30 MiB و30 دقيقة). حد طلب 11 MiB للصورة و31 MiB للصوت، رفعان متزامنان لكل Backend مبدئياً؛ حدود الملف مستقلة عن الطلب، streaming للصوت. السيرفر يحدد النوع وstorage key ويعالج الصور إلى WebP؛ لا ثقة في MIME أو الاسم. 400 تالف/فارغ/أبعاد أو مدة غير صالحة، 413 حجم، 415 نوع غير مدعوم، 429 تجاوز حد التزامن، 503 عند تعذر الفحص مؤقتاً، 401/403/404/409 حسب العقود السابقة؛ ProblemDetails دون مسارات أو تفاصيل حساسة. تفاصيل 11؛ لا تعديل مسارات API الحالية، دورة الاتساق في FS-03، القراءة في FS-04.
+
+## تحديث FS-03 المبسطة (معتمد)
+لا تعديل endpoints. يجهز الملف ويفحص قبل معاملة حفظ مرجعه وAudit؛ Version/xmin و409 حسب العقود المعتمدة. نجاح commit شرط لحذف الملف القديم؛ فشل التنظيف لا يلغي نجاح العملية، ولا retry أعمى أو حذف للملف الجديد عند commit غير مؤكد. التخزين والصيانة وفق 11؛ التالي عقود القراءة FS-04.
+
+## تحديث FS-04 (معتمد)
+مسارات GET جديدة للقراءة (prefix /api/v1):
+
+| Route | المورد |
+|---|---|
+| /mosques/{mosqueId}/logo | الشعار |
+| /mosques/{mosqueId}/teachers/{teacherId}/photo | صورة المعلم |
+| /library/categories/{id}/image | صورة التصنيف |
+| /library/contents/{id}/cover | الغلاف |
+| /library/attachments/{id}/file | المرفق صورة/صوت |
+
+معاينة ملفات المسودات عبر /admin/library حصراً للمخول SuperAdmin، تفاصيل المسارات الإدارية تستكمل عند التنفيذ. تحقق من الصلاحيات ونطاق المورد وحالة النشر والتصنيف لكل طلب وفق 07. لا توسعة نطاق الجمهور أو كشف المسارات أو قبول Storage Key من العميل. تقديم مباشر بواسطة ASP.NET Core مع stream، Range Processing للصوت و206 للجزء المطلوب، Cache-Control: no-store للملفات والتقارير مبدئياً. لا تعديل لعقود الرفع والتقارير المعتمدة. راجع 11؛ التالي FS-05.
+
+## تحديث FS-05 (معتمد)
+لا تغيير لعقود API المعتمدة. الملفات الخاصة وملفات المعاينة تتطلب المصادقة والنطاق الموافق للمورد في كل طلب جديد، ولا ترسل رموز الوصول في روابطها. التوافق مع Angular/Flutter وRange وno-store يختبر عند التنفيذ؛ راجع 11.
+
+## تحديث ANG-02 (معتمد)
+لا تغيير لمسارات المصادقة أو DTOs أو صلاحيات API. Angular تستعمل login/refresh/me/logout وCSRF وفق 06، وتجدد عند الحاجة مرة واحدة عند 401 القابل للتجديد؛ تكرار الطلب الأصلي بعد نجاح التجديد فقط إذا كان آمناً، ولا إعادة طلب إنشاء بنتيجة مجهولة (API-14). 403 لا refresh و429 احترام Retry-After. طلبات الصور الخاصة مصادق عليها ولا tokens في URL. راجع 12؛ التالي ANG-03 للحالة والنماذج واستخدام عقود API الحالية.
+
+## تحديث ANG-03 (معتمد)
+لا تعديل endpoints أو DTOs أو العقود. Angular تستعمل ترقيم 30/100 والفلترة والترتيب في Backend، debounce 300ms وإلغاء طلبات البحث القديمة، Typed Reactive Forms دون استبدال التحقق النهائي. تعطيل الحفظ حتى انتهاء الطلب وعدم auto-retry للإنشاء بنتيجة مجهولة؛ Version/xmin و409 دون overwrite أو retry أعمى، ProblemDetails وأخطاء الحقول وفق العقد. راجع 12.
+
+## Flutter integration (FLT-01..04)
+لا endpoints أو DTOs جديدة. Dio + feature API services وtyped Dart models، pagination/filter/sort 30/100 حسب العقد وdebounce 300ms، ProblemDetails وVersion/409 وعدم إعادة إنشاء بنتيجة مجهولة، تسجيل FID وفق API-10 وقراءة التفاصيل والعداد من API. تقارير المعلم ضمن نطاقه، الصور والصوت حسب صلاحية المورد؛ راجع 13. لا تنفيذ فعلي.

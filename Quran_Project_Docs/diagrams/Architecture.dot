@@ -1,0 +1,10 @@
+digraph Architecture {
+ graph [rankdir=TB,bgcolor="white",pad=.3,nodesep=.5,ranksep=.5,labelloc=t,label="Quran Circles | System Architecture",fontsize=22,fontname="DejaVu Sans"];
+ node [shape=box,style="rounded,filled",fillcolor="#EDF4F1",color="#2B7465",fontname="DejaVu Sans",fontsize=12,margin=".2,.12"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#718096"];
+ {rank=same; Web [label="Angular\nWeb Administration"]; Mobile [label="Flutter\nAndroid"]}
+ Web -> Nginx [label="HTTPS / REST"]; Mobile -> Nginx [label="HTTPS / REST"];
+ subgraph cluster_backend {label="ASP.NET Core | Modular Monolith";color="#9ABDB4";style=rounded;API [label="API\nControllers / Auth / Middleware"]; BS [label="BS\nBusiness rules / Authorization"]; Data [label="Data\nSpecific Repositories / Unit of Work / EF Core / IFileStorage"]; Worker [label="Background Worker\nOutbox processing",fillcolor="#F7F2E7",color="#AC854C"]; API -> BS; BS -> Data; Worker -> BS;}
+ Nginx -> API; Data -> PG; Data -> Files; Worker -> FCM [label="Push outside DB transaction"];
+ PG [shape=cylinder,label="PostgreSQL\n38 logical tables"]; Files [label="Local File Storage"]; FCM [label="Firebase FCM",fillcolor="#F7F2E7",color="#AC854C"]; FCM -> Mobile [label="Push",constraint=false,style=dashed];
+}

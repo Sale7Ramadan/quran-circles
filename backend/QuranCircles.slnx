@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QuranCircles.Api/QuranCircles.Api.csproj" />
+    <Project Path="src/QuranCircles.BS/QuranCircles.BS.csproj" />
+    <Project Path="src/QuranCircles.Data/QuranCircles.Data.csproj" />
+  </Folder>
+</Solution>

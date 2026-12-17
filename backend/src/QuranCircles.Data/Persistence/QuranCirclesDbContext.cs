@@ -31,6 +31,13 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         {
             role.Property(x => x.Name).IsRequired();
             role.Property(x => x.NormalizedName).IsRequired();
+
+            role.HasData(
+                SeedRole("4a8995e0-7df1-4e2d-897d-44a487bc3fbb", "SuperAdmin"),
+                SeedRole("18420a5b-56ed-4e2e-95b9-f0f2441dde2e", "MosqueAdmin"),
+                SeedRole("81686352-6455-4eb1-ac5d-fd30dd8f969a", "Teacher"),
+                SeedRole("9a35e8a8-603e-4a2c-bfba-657fcb671bea", "Guardian"),
+                SeedRole("1c650c27-4634-4be3-8460-83dd4a760845", "Student"));
         });
 
         builder.Entity<IdentityUserRole<Guid>>()
@@ -39,4 +46,12 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new UserSessionConfiguration());
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
     }
+
+    // Identity generates a random stamp by default. Seed values must be stable across builds.
+    private static IdentityRole<Guid> SeedRole(string id, string name) => new(name)
+    {
+        Id = Guid.Parse(id),
+        NormalizedName = name.ToUpperInvariant(),
+        ConcurrencyStamp = id
+    };
 }

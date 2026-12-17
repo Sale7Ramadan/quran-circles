@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.Data;
@@ -32,6 +34,14 @@ public static class DependencyInjection
             throw new InvalidOperationException("ConnectionStrings:QuranCircles requires Host and Database.");
         }
 
-        return services.AddDbContext<QuranCirclesDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<QuranCirclesDbContext>(options => options.UseNpgsql(connectionString));
+
+        // Keep the seven Identity tables with text login keys and no passkey table.
+        services.AddIdentityCore<ApplicationUser>(options =>
+                options.Stores.SchemaVersion = IdentitySchemaVersions.Version1)
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<QuranCirclesDbContext>();
+
+        return services;
     }
 }

@@ -17,4 +17,5 @@ public interface IAccountRepository
     Task<IdentityResult> ChangePasswordAsync(ApplicationUser user, string current, string password);
     Task<IdentityResult> ResetPasswordAsync(ApplicationUser user, string password);
     Task<IdentityResult> SetActiveAsync(ApplicationUser user, bool active);
+    Task<IdentityResult> UpdateAsync(ApplicationUser user);
 }

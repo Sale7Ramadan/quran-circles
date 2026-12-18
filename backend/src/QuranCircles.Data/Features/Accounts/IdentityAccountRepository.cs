@@ -82,4 +82,6 @@ internal sealed class IdentityAccountRepository(QuranCirclesDbContext db, UserMa
         user.IsActive = active;
         return manager.UpdateAsync(user);
     }
+
+    public Task<IdentityResult> UpdateAsync(ApplicationUser user) => manager.UpdateAsync(user);
 }

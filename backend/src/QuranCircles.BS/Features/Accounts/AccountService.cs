@@ -1,5 +1,5 @@
 using System.Net;
-using Microsoft.AspNetCore.Identity;
+using static QuranCircles.BS.Features.Accounts.IdentityResultGuard;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
@@ -100,19 +100,4 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
             IpAddress = ip, OldValues = oldValues, NewValues = newValues, CreatedAt = Now
         });
 
-    private static void Ensure(IdentityResult result)
-    {
-        if (result.Succeeded) return;
-        throw result.Errors.First().Code switch
-        {
-            "PasswordCheckUnavailable" => new AccountException(AccountError.PasswordCheckUnavailable,
-                "تعذّر فحص كلمة المرور حالياً. أعد المحاولة لاحقاً."),
-            "CompromisedPassword" => new AccountException(AccountError.PasswordRejected,
-                "كلمة المرور شائعة أو ظهرت في تسريب سابق. اختر كلمة أخرى."),
-            "PasswordMismatch" => new AccountException(AccountError.PasswordRejected, "كلمة المرور الحالية غير صحيحة."),
-            "PasswordTooShort" or "PasswordLength" => new AccountException(AccountError.PasswordRejected,
-                "يجب أن يتراوح طول كلمة المرور بين 15 و128 حرفاً."),
-            _ => new AccountException(AccountError.Conflict)
-        };
-    }
 }

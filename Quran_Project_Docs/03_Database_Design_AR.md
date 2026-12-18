@@ -586,8 +586,14 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | MosqueUpdated | 7 | الحقول المتغيرة فقط قبل التعديل وبعده |
 | MosqueActivated | 8 | حالة النشاط قبل التغيير وبعده |
 | MosqueDeactivated | 9 | حالة النشاط قبل التغيير وبعده |
+| MosqueAdminCreated | 10 | اسم الدخول والهاتف والحالة والدور الثابت |
+| MosqueAdminUpdated | 11 | الحقول المتغيرة من اسم الدخول والهاتف |
+| MosqueAdminAssigned | 12 | المستخدم وتاريخ التعيين |
+| MosqueAdminAssignmentEnded | 13 | تاريخ انتهاء التعيين |
 
 يوسّع ترحيل `AddMosqueAuditActions` قيد `CK_AuditLogs_Action` لقبول أكواد الجوامع. تكون `EntityType` مساوية لـ `Mosque` ويربط `MosqueId` السجل بنطاق الجامع. تحفظ العملية وتدقيقها ضمن معاملة واحدة.
+
+يوسّع `AddMosqueAdminAuditActions` القيد لقبول القيم 10 إلى 13. تُسجّل عمليات حساب المدير بنوع `User` وعمليات تعيينه بنوع `MosqueAdminAssignment` ومعرّف التعيين ونطاق الجامع. يعتمد تعديل الحساب على `ConcurrencyStamp` القياسي في Identity. يحمل طلب التعديل النسخة التي قرأها العميل، وتبقى النسخة الفارغة `null` مقبولة للحسابات القديمة التي تحملها.
 
 | الحقل | نوع PostgreSQL | القيد/الإلزام |
 |---|---|---|

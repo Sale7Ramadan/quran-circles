@@ -14,7 +14,7 @@ namespace QuranCircles.Api.Features.Auth;
 public sealed class AuthController(AuthService auth, SessionService sessions, AccountService accounts,
     ICurrentUser current, AccessTokens tokens) : ControllerBase
 {
-    private bool Android => ClientProtection.IsAndroid(Request);
+    private RequestClient Client => RequestClient.FromRequest(Request);
 
     [AllowAnonymous, HttpGet("csrf-token"), IssueCsrf, EnableRateLimiting(AccountLimits.Csrf)]
     public CsrfResponse Csrf() => new((string)HttpContext.Items[ClientProtection.CsrfTokenItem]!);
@@ -23,7 +23,7 @@ public sealed class AuthController(AuthService auth, SessionService sessions, Ac
     public async Task<TokenResponse> Login(LoginRequest request, CancellationToken ct)
     {
         var agent = Request.Headers.UserAgent.ToString();
-        var client = new ClientInfo(Android, request.DeviceName, agent.Length <= 500 ? agent : null,
+        var client = new ClientInfo(Client.Platform, request.DeviceName, agent.Length <= 500 ? agent : null,
             HttpContext.Connection.RemoteIpAddress);
         return Respond(await auth.LoginAsync(request.UserName, request.Password, client, ct));
     }
@@ -32,10 +32,13 @@ public sealed class AuthController(AuthService auth, SessionService sessions, Ac
     public async Task<TokenResponse> Refresh([FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)]
         RefreshRequest? request, CancellationToken ct)
     {
-        if (!Android && request?.RefreshToken != null) throw new AccountException(AccountError.Forbidden);
-        var value = Android ? request?.RefreshToken : Request.Cookies[ClientProtection.RefreshCookie];
+        var client = Client;
+        if (client.TokenTransport == RefreshTokenTransport.Cookie && request?.RefreshToken != null)
+            throw new AccountException(AccountError.Forbidden);
+        var value = client.TokenTransport == RefreshTokenTransport.Body
+            ? request?.RefreshToken : Request.Cookies[ClientProtection.RefreshCookie];
         if (string.IsNullOrEmpty(value)) throw new AccountException(AccountError.Unauthorized);
-        return Respond(await auth.RefreshAsync(value, Android, ct));
+        return Respond(await auth.RefreshAsync(value, client.Platform, ct));
     }
 
     [HttpGet("me")]
@@ -70,9 +73,10 @@ public sealed class AuthController(AuthService auth, SessionService sessions, Ac
 
     private async Task<IActionResult> EndAsync(Func<Task> execute, bool clear = true)
     {
-        if (current.Session.IsAndroid != Android) throw new AccountException(AccountError.Forbidden);
+        var client = Client;
+        if (current.Session.Platform != client.Platform) throw new AccountException(AccountError.Forbidden);
         await execute();
-        if (clear && !Android)
+        if (clear && client.TokenTransport == RefreshTokenTransport.Cookie)
             Response.Cookies.Delete(ClientProtection.RefreshCookie, ClientProtection.RefreshOptions());
         return NoContent();
     }
@@ -80,13 +84,14 @@ public sealed class AuthController(AuthService auth, SessionService sessions, Ac
     private TokenResponse Respond(LoginResult result)
     {
         var access = tokens.Issue(result);
-        if (!Android)
+        var client = Client;
+        if (client.TokenTransport == RefreshTokenTransport.Cookie)
             Response.Cookies.Append(ClientProtection.RefreshCookie, result.RefreshToken,
                 ClientProtection.RefreshOptions(result.RefreshExpiresAt));
         return new TokenResponse
         {
             AccessToken = access.Value, ExpiresAt = access.ExpiresAt,
-            RefreshToken = Android ? result.RefreshToken : null
+            RefreshToken = client.TokenTransport == RefreshTokenTransport.Body ? result.RefreshToken : null
         };
     }
 }

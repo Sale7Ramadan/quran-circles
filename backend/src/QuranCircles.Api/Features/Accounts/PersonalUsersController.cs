@@ -4,7 +4,7 @@ using QuranCircles.BS.Features.Accounts;
 
 namespace QuranCircles.Api.Features.Accounts;
 
-[ApiController, Authorize(Roles = "Teacher"), Route("api/v1/users/me")]
+[ApiController, Authorize(Roles = "Teacher,Student"), Route("api/v1/users/me")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PersonalUsersController(AccountService accounts) : ControllerBase
 {

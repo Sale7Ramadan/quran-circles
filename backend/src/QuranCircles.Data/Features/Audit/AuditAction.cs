@@ -24,5 +24,9 @@ public enum AuditAction : short
     TeacherUpdated = 20,
     TeacherLinked = 21,
     TeacherMembershipEnded = 22,
-    PhoneNumberChanged = 23
+    PhoneNumberChanged = 23,
+    StudentCreated = 24,
+    StudentUpdated = 25,
+    StudentMembershipEnded = 26,
+    StudentRejoined = 27
 }

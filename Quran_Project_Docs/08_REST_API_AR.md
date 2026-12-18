@@ -153,7 +153,39 @@ Personal GET `/student/profile`, `/student/circle`, `/student/summary`, `/studen
 
 EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. الإدارة SuperAdmin، القراءة للمستخدم المخول عند الحاجة، حذف غير مستخدم فقط. CircleLevels مستقل لكل جامع.
 
+### تطبيق الطلاب في M-03.3
+
+تبدأ المسارات الإدارية من `/mosques/{mosqueId}/students`، وتتطلب SuperAdmin أو MosqueAdmin مخولاً ضمن جامع فعال. يستطيع SuperAdmin تجهيز طالب في جامع موقوف. الحساب والملف والعضوية الأولى والتدقيق معاملة واحدة.
+
+| الطلب | البيانات | النجاح |
+|---|---|---|
+| GET base | `page,pageSize,search,isActive,gender,educationLevelId,status,country,sortBy,sortDirection` | قائمة آخر فترة لكل طالب في الجامع |
+| POST base | `userName,password,fullName,fatherName,motherName,gender,birthYear,educationLevelId,country?,phoneNumber?` | 201 مع التفاصيل وLocation |
+| GET `/{studentId}` | معرّف ملف الطالب | تفاصيل آخر عضوية في الجامع |
+| PATCH `/{studentId}` | `version` والحقول المتغيرة المسموحة | التفاصيل والنسخة الحالية |
+| DELETE `/{studentId}` | `{"membershipId":"معرف الفترة"}` | 204 وإنهاء الفترة المحددة |
+| POST `/{studentId}/reactivate` | `{"membershipId":"آخر فترة منتهية"}` | 201 وفترة جديدة لنفس الجامع |
+| GET `/student/profile` | Student الحالي | بياناته وآخر عضوية له |
+
+تحتوي التفاصيل على `id,userId,userName,fullName,fatherName,motherName,gender,birthYear,country,educationLevelId,educationLevelName,isEducationLevelActive,phoneNumber,isActive,createdAt,updatedAt,version,membershipId,mosqueId,status,joinedAt,endedAt`. لا تعرض أسرار الحساب أو entities مباشرة. ينجز StudentMapping التحويل إلى DTO. لا تختار ترويسة أو query معرّف صاحب الملف الذاتي.
+
+الاسم حتى 200 محرف، واسما الأب والأم حتى 100، وكلها مطلوبة وتنظف أطرافها. سنة الميلاد من 1900 حتى السنة الحالية في UTC دون حد عمر أدنى. Country نص اختياري حتى 100 محرف، والهاتف اختياري حتى 20؛ الفراغ أو null يمسح الحقل الاختياري. Gender قيمته 1 ذكر أو 2 أنثى عند الإنشاء والفلترة، ولا يغيره PATCH الحالي.
+
+يسمح PATCH بتغيير `fullName,fatherName,motherName,birthYear,country,educationLevelId,userName,phoneNumber`. المفتاح Version مطلوب، نص ConcurrencyStamp من الحساب كما قُرئ، ويقبل null للحساب القديم ذي الختم الفارغ. يتجدد الختم عند أي تعديل فعلي للملف أو الحساب، ويرفض التعديل القديم 409. يحتفظ الحقل الغائب بقيمته، ولا يُمسح الحقل المطلوب بـ null. لا يسمح بتعيين الدور أو الحالة أو الجامع أو المعرفات أو كلمة المرور عبر PATCH.
+
+يختار الإنشاء وتغيير EducationLevelId مستوى فعالاً؛ تعاد 404 للمعرّف غير الموجود و409 للموقوف. يحافظ تعديل الحقول الأخرى على المرجع الحالي حتى لو أوقف المستوى لاحقاً، وتعرض DTO اسمه وحالته الحالية. FK يمنع حذف المستوى المستخدم. تغيير اسم الدخول يلغي الجلسات، وتغيير الهاتف يحتفظ بها. يدعم `PATCH /users/me/phone` الآن Teacher وStudent مع النسخة المقروءة.
+
+تعرض القائمة آخر فترة لكل طالب دون تكراره بعد العودة. Status للعضوية 1 فعال و2 منتهٍ، وIsActive للحساب مستقل عنه؛ غياب فلتر Status يعرض الحالتين. PageSize افتراضياً 30 وأقصاه 100، والفرز `fullName|createdAt` و`asc|desc`، والافتراضي createdAt تنازلي ثم Id. Search ضمن الاسم، وCountry مطابقة نصية بعد Trim.
+
+يحمل الإنهاء membershipId محدداً، وتكرار إنهاء الفترة نفسها 204 دون التأثير في فترة أحدث. العودة تتطلب آخر فترة منتهية في الجامع نفسه وحساباً فعالاً وعدم وجود عضوية فعالة أخرى، وتنشئ صفاً جديداً؛ تعاد 409 للطلب القديم أو العودة المتزامنة المتعارضة. لا نقل بين الجوامع. يبقى الحساب والملف الذاتي عند انتهاء العضوية.
+
+يعدل مدير الجامع الملف ويدير حساب الطالب عبر مسارات /users القائمة أثناء العضوية الفعالة في جامعه الفعال. لا تمنح العضوية المنتهية إدارة الحساب، ويبقى SuperAdmin مخولاً مركزياً. تعرض القراءة الإدارية آخر فترة منتهية ضمن الجامع، وتمنع الاستعلامات مدير الجامع السابق من بيانات الطالب الحالية إذا وجدت عضوية فعالة في جامع آخر. تقفل الكتابات حساب المنفذ والمستهدف والجامع وتعيد فحص النطاق والحالة بعد القفل. تختار تغييرات التحصيل تحت قفل المستوى نفسه لتنسيقها مع الإيقاف والحذف.
+
+الأولياء في M-03.4، والحلقات والتسجيلات والتاريخ التعليمي في M-04 وما بعدها. لا يقبل POST الحالي حقول CircleId أو الربط بولي، ولا يوفّر حذفاً نهائياً للملف والحساب.
+
 ### تطبيق EducationLevels في M-03.1
+
+تحدّث ارتباط الطلاب الفعلي بالقاموس في M-03.3، ويمنع FK حذف المستوى المستخدم.
 
 القاموس مركزي. تسمح القراءة لـ SuperAdmin وMosqueAdmin مع حساب وجلسة فعالين. جميع الكتابات SuperAdmin فقط، مع إعادة التحقق الحي تحت قفل حساب المنفذ داخل المعاملة.
 

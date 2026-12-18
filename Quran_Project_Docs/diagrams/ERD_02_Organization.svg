@@ -138,22 +138,7 @@
 <polygon fill="none" stroke="#24665a" points="564,-36 564,-169 703,-169 703,-36 564,-36"/>
 </g>
 <!-- Students -->
-<g id="node7" class="node">
-<title>Students</title>
-<polygon fill="#24665a" stroke="transparent" points="266.5,-180.5 266.5,-203.5 404.5,-203.5 404.5,-180.5 266.5,-180.5"/>
-<text text-anchor="start" x="300" y="-189.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">Students</text>
-<text text-anchor="start" x="270.5" y="-169.3" font-family="DejaVu Sans" font-size="9.00">Id : uuid PK</text>
-<text text-anchor="start" x="270.5" y="-151.3" font-family="DejaVu Sans" font-size="9.00">UserId : uuid </text>
-<text text-anchor="start" x="270.5" y="-133.3" font-family="DejaVu Sans" font-size="9.00">FullName : varchar(200) </text>
-<text text-anchor="start" x="270.5" y="-115.3" font-family="DejaVu Sans" font-size="9.00">FatherName : varchar(100) </text>
-<text text-anchor="start" x="270.5" y="-97.3" font-family="DejaVu Sans" font-size="9.00">MotherName : varchar(100) </text>
-<text text-anchor="start" x="270.5" y="-79.3" font-family="DejaVu Sans" font-size="9.00">Gender : smallint </text>
-<text text-anchor="start" x="270.5" y="-61.3" font-family="DejaVu Sans" font-size="9.00">BirthYear : smallint </text>
-<text text-anchor="start" x="270.5" y="-43.3" font-family="DejaVu Sans" font-size="9.00">EducationLevelId : integer </text>
-<text text-anchor="start" x="270.5" y="-25.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text>
-<text text-anchor="start" x="270.5" y="-7.3" font-family="DejaVu Sans" font-size="9.00">UpdatedAt : timestamptz &#160;?</text>
-<polygon fill="none" stroke="#24665a" points="265.5,0 265.5,-205 405.5,-205 405.5,0 265.5,0"/>
-</g>
+<g id="node7" class="node"><title>Students</title><polygon fill="#24665a" stroke="transparent" points="266.5,-180.5 266.5,-203.5 404.5,-203.5 404.5,-180.5 266.5,-180.5" /><text text-anchor="start" x="300" y="-189.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">Students</text><text text-anchor="start" x="270.5" y="-169.30" font-family="DejaVu Sans" font-size="9.00">Id : uuid PK</text><text text-anchor="start" x="270.5" y="-153.10" font-family="DejaVu Sans" font-size="9.00">UserId : uuid </text><text text-anchor="start" x="270.5" y="-136.90" font-family="DejaVu Sans" font-size="9.00">FullName : varchar(200) </text><text text-anchor="start" x="270.5" y="-120.70" font-family="DejaVu Sans" font-size="9.00">FatherName : varchar(100) </text><text text-anchor="start" x="270.5" y="-104.50" font-family="DejaVu Sans" font-size="9.00">MotherName : varchar(100) </text><text text-anchor="start" x="270.5" y="-88.30" font-family="DejaVu Sans" font-size="9.00">Gender : smallint </text><text text-anchor="start" x="270.5" y="-72.10" font-family="DejaVu Sans" font-size="9.00">BirthYear : smallint </text><text text-anchor="start" x="270.5" y="-55.90" font-family="DejaVu Sans" font-size="9.00">Country : varchar(100)  ?</text><text text-anchor="start" x="270.5" y="-39.70" font-family="DejaVu Sans" font-size="9.00">EducationLevelId : integer </text><text text-anchor="start" x="270.5" y="-23.50" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text><text text-anchor="start" x="270.5" y="-7.30" font-family="DejaVu Sans" font-size="9.00">UpdatedAt : timestamptz  ?</text><polygon fill="none" stroke="#24665a" points="265.5,0 265.5,-205 405.5,-205 405.5,0 265.5,0" /></g>
 <!-- Students&#45;&gt;AspNetUsers -->
 <g id="edge6" class="edge">
 <title>Students&#45;&gt;AspNetUsers</title>

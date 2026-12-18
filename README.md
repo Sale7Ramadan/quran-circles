@@ -2,11 +2,11 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · أُضيف أول ترحيل لقاعدة البيانات ضمن `M-01.3`. ينشئ تسعة جداول للحسابات والجلسات ورموز التجديد ويضيف الأدوار الخمسة. لا ينشئ حسابات، ولم تُنفّذ مسارات تسجيل الدخول بعد. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وحدود كل مرحلة.
+**الحالة الحالية** · أُضيفت المصادقة والجلسات وإدارة الحسابات وتدقيق عملياتها ضمن M-01. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
-من جذر المستودع، استخدم PowerShell 7 و.NET SDK `11.0.101` كما في [global.json](global.json). يلزم PostgreSQL 16 مع قاعدة تطوير محلية وحساب تطبيق يملك صلاحية الاتصال بها. لا يحتاج الحساب إلى صلاحيات إدارية. لتجهيز قاعدة جديدة، طبّق الترحيل أدناه بعد حفظ سلسلة الاتصال.
+من جذر المستودع، استخدم PowerShell 7.2 أو أحدث و.NET SDK `11.0.101` كما في [global.json](global.json). يلزم PostgreSQL 16 مع قاعدة تطوير محلية وحساب تطبيق يملك صلاحية الاتصال بها. لا يحتاج الحساب إلى صلاحيات إدارية.
 
 1. تأكد من وجود شهادة HTTPS محلية موثوقة واسترجع الحزم.
 
@@ -24,41 +24,48 @@
        ConvertTo-Json -Compress | dotnet user-secrets set --project $api
    ```
 
-3. ابنِ الحل وشغّل ملف التطوير.
+3. جهّز مفتاح توقيع JWT وكلمة مرور المدير المحلي. يولّد السكربت القيم المفقودة في User Secrets، ويحافظ على الموجود منها. طبّق الترحيلات الواردة أدناه عند تجهيز قاعدة جديدة أو تحديث قاعدة M-01.3.
 
    ```powershell
+   & ./backend/setup-development.ps1
    dotnet build backend/QuranCircles.slnx --no-restore
+   ```
+
+4. بعد الترحيل، شغّل الأمر الأول مرة واحدة لإنشاء `admin` في قاعدة فارغة. الأمر خاص بـ Development ويتوقف إذا كان فيها أي حساب. يحتاج تعيين كلمة مرور إلى اتصال بخدمة فحص التسريبات. يشغّل الأمر الثاني الخادم للاستخدام المعتاد.
+
+   ```powershell
+   dotnet run --project backend/src/QuranCircles.Api --no-build --launch-profile QuranCircles.Api -- bootstrap-superadmin
    dotnet run --project backend/src/QuranCircles.Api --no-build --launch-profile QuranCircles.Api
    ```
 
-افتح [Swagger UI](https://localhost:7143/swagger) أو [مستند OpenAPI](https://localhost:7143/openapi/v1.json) في بيئة `Development`. تظهر قائمة العمليات فارغة حالياً ويعيد الجذر `/` الحالة `404` لعدم وجود مسارات أعمال بعد. لا ينشئ التشغيل قاعدة بيانات أو جداول ولا يطبّق migrations.
+افتح [Swagger UI](https://localhost:7143/swagger) أو [OpenAPI](https://localhost:7143/openapi/v1.json) في Development. جرّب `POST /api/v1/auth/login` باسم `admin` وكلمة المرور الأولية من المفتاح `DevelopmentAdmin:Password` عبر **Manage User Secrets** لمشروع API. انسخ `accessToken` إلى **Authorize** وجرّب `GET /api/v1/auth/me`. يضيف Swagger ترويسة CSRF تلقائياً لطلبات الويب التي تحتاجها. تغيير كلمة المرور لا يحدّث سر التهيئة ولا يعيد أمر التهيئة ضبط الحساب.
 
-## تطبيق أول ترحيل على قاعدة تطوير جديدة
+## ترحيلات قاعدة التطوير
 
-نفّذ الخطوات التالية مرة واحدة لكل قاعدة محلية بعد إعداد User Secrets. يستخدم المثال قاعدة `quran_circles_dev` وحساب التطبيق `quran_circles_app_dev` على المنفذ 5432. عدّل الأسماء ومسار `psql.exe` إن اختلفت إعدادات جهازك.
+لا يطبّق بدء التشغيل أي ترحيل تلقائياً. يستخدم المثال قاعدة `quran_circles_dev` وحساب التطبيق `quran_circles_app_dev` على المنفذ 5432. عدّل الأسماء ومسار `psql.exe` إن اختلفت إعدادات جهازك.
 
 ولّد SQL من [ملفات الترحيل](backend/src/QuranCircles.Data/Migrations) وراجعه قبل التطبيق. يحتفظ EF Core بسجل التطبيق في `__EFMigrationsHistory`.
 
 ```powershell
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
-$sql = Join-Path $env:TEMP 'QuranCircles-InitialIdentityAndSessions.sql'
-dotnet ef migrations script 0 InitialIdentityAndSessions --project $data --startup-project $api --idempotent --no-transactions --output $sql
+$sql = Join-Path $env:TEMP 'QuranCircles-M01.sql'
+dotnet ef migrations script 0 AddAuditLogs --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات حساب التطبيق](backend/database/identity-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن يظهر `InitialIdentityAndSessions` دون علامة `Pending`. يضيف الترحيل `SuperAdmin` كدور فقط. لا توجد كلمة مرور افتراضية أو حساب مدير جاهز.
+ينبغي أن يظهر `InitialIdentityAndSessions` و`AddAuditLogs` دون علامة `Pending`. تضيف الترحيلات الأدوار فقط. أنشئ حساب التطوير كما في الخطوة الرابعة. لا تنقل أسرار التطوير أو قاعدة بياناته إلى الإنتاج.
 
 ## بنية المشروع
 

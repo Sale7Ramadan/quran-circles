@@ -521,27 +521,32 @@
         {
           "name": "FullName",
           "type": "varchar(200)",
-          "rule": "required"
+          "rule": "required; non-empty after Trim"
         },
         {
           "name": "FatherName",
           "type": "varchar(100)",
-          "rule": "required"
+          "rule": "required; non-empty after Trim"
         },
         {
           "name": "MotherName",
           "type": "varchar(100)",
-          "rule": "required"
+          "rule": "required; non-empty after Trim"
         },
         {
           "name": "Gender",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required; 1 Male, 2 Female"
         },
         {
           "name": "BirthYear",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required; 1900..current UTC year"
+        },
+        {
+          "name": "Country",
+          "type": "varchar(100)",
+          "rule": "?; Trim"
         },
         {
           "name": "EducationLevelId",
@@ -581,7 +586,7 @@
         {
           "name": "Status",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required; 1 Active with no EndedAt, 2 Ended with EndedAt >= JoinedAt"
         },
         {
           "name": "JoinedAt",

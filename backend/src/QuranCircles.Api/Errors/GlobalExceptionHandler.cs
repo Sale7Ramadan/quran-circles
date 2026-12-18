@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Teachers;
+using QuranCircles.BS.Features.Students;
 using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.Api.Errors;
@@ -11,6 +12,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is StudentException studentFailure)
+        {
+            httpContext.Response.StatusCode = studentFailure.Error switch
+            {
+                StudentError.Missing => 404,
+                StudentError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, studentFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is TeacherException teacherFailure)
         {
             httpContext.Response.StatusCode = teacherFailure.Error switch

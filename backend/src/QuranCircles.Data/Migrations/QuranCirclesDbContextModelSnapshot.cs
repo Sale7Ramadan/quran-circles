@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218193715_AddTeachers";
+    public override string LastMigrationId => "20261218202353_AddStudents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -249,7 +249,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AuditLogs", t =>
                     {
-                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)");
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27)");
                     });
             });
 
@@ -545,6 +545,121 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("QuranCircles.Data.Features.Students.Student", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<short>("BirthYear")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("Country")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("EducationLevelId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("FatherName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<short>("Gender")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("MotherName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EducationLevelId");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("Students", t =>
+                    {
+                        t.HasCheckConstraint("CK_Students_BirthYear", "\"BirthYear\" BETWEEN 1900 AND EXTRACT(YEAR FROM CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::integer");
+
+                        t.HasCheckConstraint("CK_Students_Gender", "\"Gender\" IN (1, 2)");
+
+                        t.HasCheckConstraint("CK_Students_Names", "\"FullName\" <> '' AND \"FatherName\" <> '' AND \"MotherName\" <> ''");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Students.StudentMosqueMembership", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("JoinedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("MosqueId")
+                    .HasColumnType("uuid");
+
+                b.Property<short>("Status")
+                    .HasColumnType("smallint");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasAlternateKey("Id", "MosqueId");
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("StudentId")
+                    .IsUnique()
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.HasIndex("MosqueId", "StudentId")
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.ToTable("StudentMosques", t =>
+                    {
+                        t.HasCheckConstraint("CK_StudentMosques_Status", "(\"Status\" = 1 AND \"EndedAt\" IS NULL) OR\n(\"Status\" = 2 AND \"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\")");
+                    });
+            });
+
         modelBuilder.Entity("QuranCircles.Data.Features.Teachers.Teacher", b =>
             {
                 b.Property<Guid>("Id")
@@ -640,7 +755,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("TeacherMosques", t =>
                     {
-                        t.HasCheckConstraint("CK_TeacherMosques_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\" AND \"EndedByUserId\" IS NOT NULL)");
+                        t.HasCheckConstraint("CK_TeacherMosques_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\r\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\" AND \"EndedByUserId\" IS NOT NULL)");
                     });
             });
 
@@ -840,6 +955,42 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Students.Student", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.EducationLevels.EducationLevel", null)
+                    .WithMany()
+                    .HasForeignKey("EducationLevelId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Students.StudentMosqueMembership", b =>
+            {
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Mosques.Mosque", null)
+                    .WithMany()
+                    .HasForeignKey("MosqueId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Students.Student", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

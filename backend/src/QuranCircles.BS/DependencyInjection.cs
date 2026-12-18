@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.EducationLevels;
+using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Sessions;
 using QuranCircles.BS.Features.Mosques;
 using QuranCircles.BS.Features.MosqueAdmins;
@@ -17,6 +18,8 @@ public static class DependencyInjection
             .AddScoped<SessionService>()
             .AddScoped<MosqueService>()
             .AddScoped<EducationLevelService>()
+            .AddScoped<TeacherService>()
+            .AddScoped<TeacherMembershipService>()
             .AddScoped<MosqueAdminAccountService>()
             .AddScoped<MosqueAdminAssignmentService>();
 }

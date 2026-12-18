@@ -7,7 +7,8 @@ namespace QuranCircles.Api.Authentication;
 
 internal static class AccountLimits
 {
-    public const string Login = "login", Refresh = "refresh", Csrf = "csrf", Change = "change", Reset = "reset";
+    public const string Login = "login", Refresh = "refresh", Csrf = "csrf", Change = "change", Reset = "reset",
+        TeacherLink = "teacher-link";
 
     public static void AddAccountLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
@@ -19,6 +20,7 @@ internal static class AccountLimits
             options.AddPolicy(Csrf, context => Limit(Ip(context), 30));
             options.AddPolicy(Change, context => Limit(User(context) ?? Ip(context), 5, 15));
             options.AddPolicy(Reset, context => Limit(User(context) ?? Ip(context), 10));
+            options.AddPolicy(TeacherLink, context => Limit(User(context) ?? Ip(context), 10));
             options.OnRejected = (rejected, _) =>
             {
                 var response = rejected.HttpContext.Response;

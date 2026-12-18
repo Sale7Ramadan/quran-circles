@@ -406,17 +406,17 @@
         {
           "name": "FullName",
           "type": "varchar(200)",
-          "rule": "required"
+          "rule": "required; non-empty after Trim"
         },
         {
           "name": "Gender",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required; 1 Male, 2 Female"
         },
         {
           "name": "ProfileImagePath",
           "type": "varchar(500)",
-          "rule": "?"
+          "rule": "?; Male only"
         },
         {
           "name": "CreatedAt",
@@ -461,12 +461,12 @@
         {
           "name": "EndedAt",
           "type": "timestamptz",
-          "rule": "?"
+          "rule": "?; >= JoinedAt and paired with EndedByUserId"
         },
         {
           "name": "EndedByUserId",
           "type": "uuid",
-          "rule": "?"
+          "rule": "?; paired with EndedAt"
         }
       ]
     },

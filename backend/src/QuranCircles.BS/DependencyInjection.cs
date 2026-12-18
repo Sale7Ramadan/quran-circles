@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.Sessions;
+using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.BS;
 
@@ -11,5 +12,6 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System)
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
-            .AddScoped<SessionService>();
+            .AddScoped<SessionService>()
+            .AddScoped<MosqueService>();
 }

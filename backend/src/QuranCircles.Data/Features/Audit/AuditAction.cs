@@ -6,5 +6,9 @@ public enum AuditAction : short
     PasswordChanged = 2,
     PasswordReset = 3,
     AccountActivated = 4,
-    AccountDeactivated = 5
+    AccountDeactivated = 5,
+    MosqueCreated = 6,
+    MosqueUpdated = 7,
+    MosqueActivated = 8,
+    MosqueDeactivated = 9
 }

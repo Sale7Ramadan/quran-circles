@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.EducationLevels;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.MosqueAdmins;
@@ -66,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountRepository, IdentityAccountRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
+        services.AddScoped<IEducationLevelRepository, EducationLevelRepository>();
         services.AddScoped<IMosqueRepository, MosqueRepository>();
         services.AddScoped<IMosqueAdminRepository, MosqueAdminRepository>();
 

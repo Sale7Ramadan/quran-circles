@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace QuranCircles.Data.Persistence;
 
@@ -24,6 +25,11 @@ internal sealed class UnitOfWork(QuranCirclesDbContext db) : IUnitOfWork
         catch (DbUpdateConcurrencyException)
         {
             throw new ConcurrencyConflictException();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
+        {
+            throw new ConstraintConflictException();
         }
     }
 

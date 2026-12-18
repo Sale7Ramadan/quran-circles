@@ -123,6 +123,25 @@ Personal GET `/student/profile`, `/student/circle`, `/student/summary`, `/studen
 
 EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. الإدارة SuperAdmin، القراءة للمستخدم المخول عند الحاجة، حذف غير مستخدم فقط. CircleLevels مستقل لكل جامع.
 
+### تطبيق EducationLevels في M-03.1
+
+القاموس مركزي. تسمح القراءة لـ SuperAdmin وMosqueAdmin مع حساب وجلسة فعالين. جميع الكتابات SuperAdmin فقط، مع إعادة التحقق الحي تحت قفل حساب المنفذ داخل المعاملة.
+
+| الطلب | البيانات | النجاح |
+|---|---|---|
+| GET `/education-levels` | `isActive` اختياري | 200 مصفوفة مباشرة، دون paging |
+| POST `/education-levels` | `name,displayOrder`، الترتيب الافتراضي 0 | 201 مع DTO وLocation للقائمة |
+| PATCH `/education-levels/{id}` | `version` والحقول المتغيرة من `name,displayOrder` | 200 مع DTO والنسخة الحالية |
+| POST `/education-levels/{id}/activate` | `{"version":123}` | 204 |
+| POST `/education-levels/{id}/deactivate` | `{"version":123}` | 204 |
+| DELETE `/education-levels/{id}` | الجسم `{"version":123}` | 204 |
+
+حقول DTO هي `id,name,displayOrder,isActive,createdAt,updatedAt,version`. المعرف integer موجب، والنسخة عدد uint من xmin. يرتب GET حسب DisplayOrder ثم Id ويعيد القائمة كاملة عند غياب الفلتر. بعد أمر التفعيل أو الإيقاف يقرأ العميل القائمة للحصول على النسخة الجديدة.
+
+يكون المستوى الجديد فعالاً. الاسم مطلوب حتى 100 محرف، تنظف أطرافه بـ Trim فقط، ويمنع تكراره بعد التنظيف. الترتيب من 0 إلى int.MaxValue. يحتفظ الحقل الغائب بقيمته في PATCH، وترفض `null` للاسم والترتيب. لا يسمح الطلب بتعيين Id أو IsActive أو التواريخ أو حقول داخلية. لا يُنشئ التعديل الذي لا يغيّر قيمة فعلية نسخة أو تدقيقاً جديداً.
+
+تعاد 400 للمدخل غير الصالح، و404 للمستوى غير الموجود، و409 للنسخة القديمة أو الاسم المكرر أو مرجع يمنع الحذف. الحذف لغير المستخدم فقط. يُضاف FK الطلاب المانع للحذف في M-03.3. تعود كل الكتابات وتدقيقها عند فشل المعاملة. القيم الأولية الست مثبتة في 03.
+
 ## API-05 — الحلقات والمستويات والمواعيد
 
 Base `/mosques/{mosqueId}`.

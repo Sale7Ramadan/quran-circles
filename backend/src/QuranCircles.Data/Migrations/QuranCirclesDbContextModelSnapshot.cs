@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218181302_AddMosqueAdminAuditActions";
+    public override string LastMigrationId => "20261218185235_AddEducationLevels";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -249,7 +249,108 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AuditLogs", t =>
                     {
-                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)");
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.EducationLevels.EducationLevel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+                NpgsqlPropertyBuilderExtensions.HasIdentityOptions(id, 7L, null, null, null, null, null);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("EducationLevels", t =>
+                    {
+                        t.HasCheckConstraint("CK_EducationLevels_DisplayOrder", "\"DisplayOrder\" >= 0");
+
+                        t.HasCheckConstraint("CK_EducationLevels_Name", "\"Name\" <> ''");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 1,
+                        IsActive = true,
+                        Name = "دون تعليم",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 2,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 2,
+                        IsActive = true,
+                        Name = "محو أمية",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 3,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 3,
+                        IsActive = true,
+                        Name = "ابتدائي",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 4,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 4,
+                        IsActive = true,
+                        Name = "إعدادي",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 5,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 5,
+                        IsActive = true,
+                        Name = "ثانوي",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 6,
+                        CreatedAt = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                        DisplayOrder = 6,
+                        IsActive = true,
+                        Name = "جامعي",
+                        Version = 0u
                     });
             });
 

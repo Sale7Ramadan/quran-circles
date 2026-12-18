@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.EducationLevels;
 using QuranCircles.Data.Features.MosqueAdmins;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Sessions;
@@ -20,6 +21,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EducationLevel> EducationLevels => Set<EducationLevel>();
     public DbSet<Mosque> Mosques => Set<Mosque>();
     public DbSet<MosqueAdminAssignment> MosqueAdmins => Set<MosqueAdminAssignment>();
 
@@ -53,6 +55,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new UserSessionConfiguration());
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
         builder.ApplyConfiguration(new AuditLogConfiguration());
+        builder.ApplyConfiguration(new EducationLevelConfiguration());
         builder.ApplyConfiguration(new MosqueConfiguration());
         builder.ApplyConfiguration(new MosqueAdminAssignmentConfiguration());
     }

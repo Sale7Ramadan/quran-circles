@@ -481,12 +481,12 @@
         {
           "name": "Name",
           "type": "varchar(100)",
-          "rule": "required UQ"
+          "rule": "required UQ after Trim; non-empty"
         },
         {
           "name": "DisplayOrder",
           "type": "integer",
-          "rule": "required"
+          "rule": "required >= 0"
         },
         {
           "name": "IsActive",

@@ -212,17 +212,19 @@ PK مركب؛ UNIQUE(UserId) لدور واحد كحد أقصى، الخدمة ت
 
 #### `EducationLevels`
 
-قاموس تحصيل دراسي عام؛ Seed دون تعليم، محو أمية، ابتدائي، إعدادي، ثانوي، جامعي.
+قاموس تحصيل دراسي عام؛ Seed دون تعليم، محو أمية، ابتدائي، إعدادي، ثانوي، جامعي. نُفّذ في M-03.1 بترحيل `AddEducationLevels`، بمعرّفات وترتيب من 1 إلى 6 وقيم فعالة. يبدأ تسلسل المعرّفات المولدة من 7، دون تعارض مع البيانات الأولية.
 
 | الحقل | نوع PostgreSQL | القيد/الإلزام |
 |---|---|---|
 | `Id` | `integer` | PK |
-| `Name` | `varchar(100)` | required UQ |
-| `DisplayOrder` | `integer` | required |
+| `Name` | `varchar(100)` | required UQ بعد Trim؛ لا يقبل اسماً فارغاً |
+| `DisplayOrder` | `integer` | required >= 0 |
 | `IsActive` | `boolean` | required |
 | `CreatedAt` | `timestamptz` | required |
 | `UpdatedAt` | `timestamptz` | اختياري |
 
+
+تحمل `Version` قيمة العمود النظامي `xmin`، ولا تضيف عموداً تجارياً. تُطبّق BS تنظيف طرفَي الاسم بـ Trim فقط؛ يبقى التفرّد وفق المقارنة النصية المعتادة في PostgreSQL. تحمي قيود DB الاسم غير الفارغ والترتيب غير السالب والتفرّد. يرتبط الطلاب بالقاموس في M-03.3 بعلاقة تمنع حذف المستوى المستخدم.
 
 #### `Students`
 
@@ -590,10 +592,17 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | MosqueAdminUpdated | 11 | الحقول المتغيرة من اسم الدخول والهاتف |
 | MosqueAdminAssigned | 12 | المستخدم وتاريخ التعيين |
 | MosqueAdminAssignmentEnded | 13 | تاريخ انتهاء التعيين |
+| EducationLevelCreated | 14 | اسم التحصيل الدراسي وترتيبه وحالته |
+| EducationLevelUpdated | 15 | الحقول المتغيرة فقط من الاسم والترتيب |
+| EducationLevelActivated | 16 | حالة النشاط قبل التغيير وبعده |
+| EducationLevelDeactivated | 17 | حالة النشاط قبل التغيير وبعده |
+| EducationLevelDeleted | 18 | لقطة بيانات المستوى المحذوف |
 
 يوسّع ترحيل `AddMosqueAuditActions` قيد `CK_AuditLogs_Action` لقبول أكواد الجوامع. تكون `EntityType` مساوية لـ `Mosque` ويربط `MosqueId` السجل بنطاق الجامع. تحفظ العملية وتدقيقها ضمن معاملة واحدة.
 
 يوسّع `AddMosqueAdminAuditActions` القيد لقبول القيم 10 إلى 13. تُسجّل عمليات حساب المدير بنوع `User` وعمليات تعيينه بنوع `MosqueAdminAssignment` ومعرّف التعيين ونطاق الجامع. يعتمد تعديل الحساب على `ConcurrencyStamp` القياسي في Identity. يحمل طلب التعديل النسخة التي قرأها العميل، وتبقى النسخة الفارغة `null` مقبولة للحسابات القديمة التي تحملها.
+
+يوسّع `AddEducationLevels` قيد التدقيق لقبول الأكواد 14 إلى 18 دون تغيير القيم السابقة. تحمل عمليات القاموس `EntityType=EducationLevel` ومعرّف المستوى، وتبقى `MosqueId=null` لأنه قاموس مركزي. يُحفظ التغيير والتدقيق في المعاملة نفسها، ويحفظ الحذف لقطة البيانات السابقة.
 
 | الحقل | نوع PostgreSQL | القيد/الإلزام |
 |---|---|---|

@@ -147,11 +147,43 @@ Base `/mosques/{mosqueId}/students`.
 
 Create body: fullName, fatherName, motherName, birthYear, gender, educationLevelId, username, password, phoneNumber nullable, circleId nullable. يمكن دون حلقة وولي وهاتف. list filters search/circle/gender/level/status/education، pagination. لا تسجيل بأكثر من حلقة.
 
-Base `/mosques/{mosqueId}/guardians`: GET/POST قائمة المخولين / إنشاء حساب؛ GET/PATCH `/{guardianId}`؛ GET `/{guardianId}/children` ضمن الجامع. إنشاء ولي وربطه أو ربط موجود بعد تحقق exact username، لا كشف حسابات أخرى، لا self-link. حالة حساب جديد بلا أبناء تحتاج سياسة نطاق (09)، لا تسمح بإنشاء حساب يتيم بلا صلاحية إدارة واضحة.
+Base `/mosques/{mosqueId}/guardians`: GET/POST قائمة المخولين / إنشاء حساب؛ GET/PATCH `/{guardianId}`؛ GET `/{guardianId}/children` ضمن الجامع. إنشاء ولي وربطه أو ربط موجود بعد تحقق exact username، لا كشف حسابات أخرى، لا self-link. حسمت M-03.4 إنشاء الحساب وأول ربط ذرياً دون حساب جديد يتيم؛ التفاصيل الفعلية أدناه.
 
 Personal GET `/student/profile`, `/student/circle`, `/student/summary`, `/student/enrollments`, `/guardian/profile`, `/guardian/children`, `/guardian/children/{id}`, `/guardian/children/{id}/summary`. PATCH `/users/me/phone`.
 
 EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. الإدارة SuperAdmin، القراءة للمستخدم المخول عند الحاجة، حذف غير مستخدم فقط. CircleLevels مستقل لكل جامع.
+
+### تطبيق الأولياء في M-03.4
+
+بادئة المسارات `/api/v1`. يلزم للعمليات الإدارية SuperAdmin أو MosqueAdmin ضمن نطاقه الحي. كل استضافة مستقلة بقاعدة وحسابات، ولا يوحد الربط حسابات التطبيقات المستقلة. لا بحث عام عن الأولياء باسم الدخول.
+
+| Method | المسار | النتيجة |
+|---|---|---|
+| GET | `/mosques/{mosqueId}/guardians` | قائمة paginated ضمن الجامع |
+| POST | `/mosques/{mosqueId}/guardians` | إنشاء الحساب والملف وأول ربط، 201 |
+| GET | `/mosques/{mosqueId}/guardians/{guardianId}` | ملف الولي، 200 |
+| PATCH | `/mosques/{mosqueId}/guardians/{guardianId}` | تعديل ونسخة جديدة عند تغير فعلي، 200 |
+| GET | `/mosques/{mosqueId}/guardians/{guardianId}/children` | أبناء الولي ذوو العضوية الفعالة ضمن الجامع المطلوب فقط |
+| GET | `/mosques/{mosqueId}/students/{studentId}/guardian` | فترة الربط الحالية مع ملف الولي، 200 |
+| POST | `/mosques/{mosqueId}/students/{studentId}/guardian` | ربط حساب موجود بعد التحقق، 201 |
+| DELETE | `/mosques/{mosqueId}/students/{studentId}/guardian` | إنهاء الفترة المحددة، 204 |
+| GET | `/guardian/profile` | ملف الولي الحالي فقط |
+| GET | `/guardian/children` | أبناء الولي الحالي فقط، paginated |
+| GET | `/guardian/children/{studentId}` | بيانات تعريف الابن المرتبط حالياً فقط |
+
+تقبل القوائم page افتراضه 1 وpageSize افتراضه 30 وحده 100. تقبل قائمة الأولياء search على الاسم الكامل حتى 200 محرف، وisActive، وsortBy=fullName|createdAt افتراضه createdAt وsortDirection=asc|desc افتراضه desc. ترتيب ثابت بـId عند التعادل؛ قوائم الأبناء بالاسم ثم Id. الاستجابة `{items,page,pageSize,totalCount,totalPages,hasNextPage,hasPreviousPage}`. لا تعيد قائمة الأولياء حسابات بلا أبناء مؤهلين حتى لـSuperAdmin، ويستطيع SuperAdmin قراءة ملف معروف المعرف بعد فك آخر ربط؛ يحتاج معرف جامع موجود كسياق للمسار. لا يستطيع المدير السابق الوصول لحساب خرج من نطاقه.
+
+إنشاء الولي: `{userName,password,fullName,phoneNumber,studentId,relationshipConfirmed:true}`. اسم الدخول 3..50 محرفاً وفق قواعد Identity القائمة، والاسم الكامل مطلوب بعد Trim حتى 200، والهاتف مطلوب بعد Trim حتى 20 محرفاً. قواعد كلمة المرور القائمة سارية. يلزم طالب ذو عضوية فعالة في نطاق الطلب وغير مرتبط بولي حالياً؛ حساب الطالب الموقوف لا يمنع إدارة علاقته الأسرية. الحساب والدور Guardian والملف والربط والتدقيق معاملة واحدة. لا يقبل الطلب أدواراً أو تواريخ أو حقولاً داخلية.
+
+تفاصيل الولي `{id,userId,userName,fullName,phoneNumber,isActive,createdAt,updatedAt,version}`. تعيد عمليتا الإنشاء والربط، وكذلك GET الحالي للطالب، `{id,studentId,linkedAt,guardian}`؛ `id` هنا معرف **فترة الربط**، و`guardian.id` معرف ملف الولي. ترويسة Location في إنشاء الحساب تشير إلى تفاصيل الملف، وفي ربط الموجود إلى ولي الطالب الحالي.
+
+يحمل PATCH مفتاح version النصي المقروء، ويجوز null فقط إذا كانت النسخة المخزنة للحساب القديم null. الحقول الاختيارية في الطلب fullName/userName/phoneNumber فقط؛ غياب الحقل يبقيه، وnull أو الفراغ يرفض للحقول المطلوبة. النسخة هي ConcurrencyStamp للحساب وتغطي التعديل الذاتي للهاتف والتعديل الإداري للملف معاً. لا تغيير ولا تدقيق جديد لطلب لا يغير قيمة فعلية. يستطيع الولي تعديل هاتفه عبر `PATCH /users/me/phone` مع version، دون إلغاء جلساته. تغيير اسم الدخول أو إعادة كلمة المرور أو إيقاف الحساب يلغي جلساته وفق العقود القائمة. يعاد فحص نطاق إدارة الحساب تحت الأقفال؛ قاعدة الحساب المشترك داخل القاعدة الواحدة في 07 باقية.
+
+ربط الموجود: `{userName:"اسم الدخول الكامل",relationshipConfirmed:true}`. يتطلب حساب Guardian فعالاً وملفاً صحيحاً، وعضوية طالب فعالة بلا ربط حالي. لا بحث جزئي ولا كشف لحساب غير مؤهل. الحد 10 طلبات ربط في الدقيقة لكل منفذ، ثم 429 مع Retry-After. يحمل DELETE `{linkId:"معرف الفترة"}`؛ تكرار إنهاء الفترة يعيد 204، ولا يؤثر في ربط أحدث. يمكن إنهاء الفترة بعد انتهاء عضوية الطالب إذا بقي ضمن نطاق الطلب؛ وجود عضوية حالية خارج النطاق يمنع ذلك. لا حذف فعلي، وإعادة الربط سجل جديد، وبعد آخر فك يبقى الملف الذاتي وحساب الولي فعالين وقائمة أبنائه فارغة.
+
+تفاصيل الابن `{id,linkId,linkedAt,fullName,gender,birthYear,country,educationLevelName,mosqueId,mosqueName,membershipId,status}`؛ لا UserId/UserName أو هاتف أو اسمي الأب والأم. تقيد استعلامات الولي بالهوية الحالية والربط غير المنتهي والجامع الفعال. تبقى بيانات تعريف العضوية المنتهية متاحة للولي ما دام الربط فعالاً؛ لا تشمل سجلات تعليمية. يمنع فك الربط الوصول بالمعرف المباشر فوراً، وتمنع حالة الجامع الموقوف قراءة الولي لأبنائه فيه، مع بقاء بيانات الإدارة لـSuperAdmin.
+
+400 للمدخل غير الصالح أو غياب إقرار العلاقة، و404 لغياب المورد أو نطاقه أو الحساب غير المؤهل، و403 للدور أو إدارة الحساب المشترك المرفوضة، و409 للنسخة القديمة أو اسم دخول مكرر أو وجود ولي حالي. تحفظ الكتابات والتدقيق ذرياً وتعيد التحقق من الدور والجلسة والنطاق تحت القفل. لا ملخصات أو تاريخ تعليمي أو إشعارات ضمن M-03.4؛ يلزم تنسيق الإلغاء الذري للإشعارات قبل M-05 كما في 10.
 
 ### تطبيق الطلاب في M-03.3
 
@@ -181,7 +213,7 @@ EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE
 
 يعدل مدير الجامع الملف ويدير حساب الطالب عبر مسارات /users القائمة أثناء العضوية الفعالة في جامعه الفعال. لا تمنح العضوية المنتهية إدارة الحساب، ويبقى SuperAdmin مخولاً مركزياً. تعرض القراءة الإدارية آخر فترة منتهية ضمن الجامع، وتمنع الاستعلامات مدير الجامع السابق من بيانات الطالب الحالية إذا وجدت عضوية فعالة في جامع آخر. تقفل الكتابات حساب المنفذ والمستهدف والجامع وتعيد فحص النطاق والحالة بعد القفل. تختار تغييرات التحصيل تحت قفل المستوى نفسه لتنسيقها مع الإيقاف والحذف.
 
-الأولياء في M-03.4، والحلقات والتسجيلات والتاريخ التعليمي في M-04 وما بعدها. لا يقبل POST الحالي حقول CircleId أو الربط بولي، ولا يوفّر حذفاً نهائياً للملف والحساب.
+أضيف الأولياء في M-03.4 عبر مساراتهم المستقلة أعلاه؛ الحلقات والتسجيلات والتاريخ التعليمي في M-04 وما بعدها. لا يقبل POST الطالب الحالي حقول CircleId أو الربط بولي، ولا يوفّر حذفاً نهائياً للملف والحساب.
 
 ### تطبيق EducationLevels في M-03.1
 

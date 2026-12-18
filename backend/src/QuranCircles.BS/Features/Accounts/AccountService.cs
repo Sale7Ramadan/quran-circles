@@ -8,13 +8,15 @@ using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Teachers;
 using QuranCircles.Data.Features.Students;
+using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.BS.Features.Accounts;
 
 public sealed class AccountService(IAccountRepository users, ISessionRepository sessions, IUnitOfWork work,
-    IAuditRepository audit, ITeacherRepository teachers, IStudentRepository students, IMosqueRepository mosques,
+    IAuditRepository audit, ITeacherRepository teachers, IStudentRepository students,
+    IGuardianRepository guardians, IMosqueRepository mosques,
     ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -65,11 +67,11 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
             var user = await users.LockUserAsync(actor.UserId, ct);
             var live = await sessions.LiveAsync(actor.UserId, actor.SessionId, Now, ct)
                 ?? throw new AccountException(AccountError.Unauthorized);
-            if (live.Role is not ("Teacher" or "Student")) throw new AccountException(AccountError.Forbidden);
+            if (live.Role is not ("Teacher" or "Student" or "Guardian")) throw new AccountException(AccountError.Forbidden);
             if (user == null) throw new AccountException(AccountError.Unauthorized);
             if (!string.Equals(version, user.ConcurrencyStamp, StringComparison.Ordinal))
                 throw new AccountException(AccountError.Conflict);
-            var normalized = AccountPhone.Normalize(phone);
+            var normalized = AccountPhone.Normalize(phone, required: live.Role == "Guardian");
             if (user.PhoneNumber == normalized) return new UserPhoneDetails(user.PhoneNumber, user.ConcurrencyStamp);
             var before = JsonSerializer.Serialize(new { phoneNumber = user.PhoneNumber });
             user.PhoneNumber = normalized;
@@ -130,7 +132,8 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
 
     private async Task<Guid?> ManagedAccountMosqueAsync(Guid actorId, Guid target, CancellationToken ct) =>
         await teachers.ManagedAccountMosqueAsync(actorId, target, ct) ??
-        await students.ManagedAccountMosqueAsync(actorId, target, ct);
+        await students.ManagedAccountMosqueAsync(actorId, target, ct) ??
+        await guardians.ManagedAccountMosqueAsync(actorId, target, ct);
 
     private void Append(Guid actor, Guid user, AuditAction action, IPAddress? ip,
         string? oldValues = null, string? newValues = null, Guid? mosqueId = null) =>

@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218202353_AddStudents";
+    public override string LastMigrationId => "20261218213526_AddGuardians";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -249,7 +249,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AuditLogs", t =>
                     {
-                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27)");
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31)");
                     });
             });
 
@@ -351,6 +351,86 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                         IsActive = true,
                         Name = "جامعي",
                         Version = 0u
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Guardians.Guardian", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("Guardians", t =>
+                    {
+                        t.HasCheckConstraint("CK_Guardians_Name", "\"FullName\" <> ''");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Guardians.StudentGuardianLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("GuardianId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("LinkedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("LinkedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LinkedByUserId");
+
+                b.HasIndex("StudentId")
+                    .IsUnique()
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.HasIndex("GuardianId", "EndedAt");
+
+                b.ToTable("StudentGuardians", t =>
+                    {
+                        t.HasCheckConstraint("CK_StudentGuardians_End", "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"LinkedAt\"");
                     });
             });
 
@@ -656,7 +736,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("StudentMosques", t =>
                     {
-                        t.HasCheckConstraint("CK_StudentMosques_Status", "(\"Status\" = 1 AND \"EndedAt\" IS NULL) OR\n(\"Status\" = 2 AND \"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\")");
+                        t.HasCheckConstraint("CK_StudentMosques_Status", "(\"Status\" = 1 AND \"EndedAt\" IS NULL) OR\r\n(\"Status\" = 2 AND \"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\")");
                     });
             });
 
@@ -897,6 +977,36 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Guardians.Guardian", b =>
+            {
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Guardians.StudentGuardianLink", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Guardians.Guardian", null)
+                    .WithMany()
+                    .HasForeignKey("GuardianId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("LinkedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Students.Student", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

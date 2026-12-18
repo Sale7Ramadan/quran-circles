@@ -621,7 +621,7 @@
         {
           "name": "FullName",
           "type": "varchar(200)",
-          "rule": "required"
+          "rule": "required, nonempty trimmed"
         },
         {
           "name": "CreatedAt",
@@ -666,7 +666,7 @@
         {
           "name": "EndedAt",
           "type": "timestamptz",
-          "rule": "?"
+          "rule": "?, >= LinkedAt"
         }
       ]
     },

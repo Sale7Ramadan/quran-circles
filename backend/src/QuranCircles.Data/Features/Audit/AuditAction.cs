@@ -28,5 +28,9 @@ public enum AuditAction : short
     StudentCreated = 24,
     StudentUpdated = 25,
     StudentMembershipEnded = 26,
-    StudentRejoined = 27
+    StudentRejoined = 27,
+    GuardianCreated = 28,
+    GuardianUpdated = 29,
+    GuardianLinked = 30,
+    GuardianLinkEnded = 31
 }

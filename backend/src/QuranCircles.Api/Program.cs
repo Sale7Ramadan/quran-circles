@@ -5,7 +5,7 @@ using QuranCircles.Api.Authentication;
 using QuranCircles.Api.Bootstrap;
 using QuranCircles.Api.Errors;
 using QuranCircles.BS;
-using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data;
 
 var builder = WebApplication.CreateBuilder(args);

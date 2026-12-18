@@ -1,11 +1,6 @@
 using QuranCircles.Data.Persistence;
 
-namespace QuranCircles.Data.Audit;
-
-public interface IAuditRepository
-{
-    void Append(AuditLog entry);
-}
+namespace QuranCircles.Data.Features.Audit;
 
 internal sealed class AuditRepository(QuranCirclesDbContext db) : IAuditRepository
 {

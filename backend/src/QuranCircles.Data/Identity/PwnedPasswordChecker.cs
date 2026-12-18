@@ -3,11 +3,6 @@ using System.Text;
 
 namespace QuranCircles.Data.Identity;
 
-public interface IPwnedPasswordChecker
-{
-    Task<bool?> IsPwnedAsync(string password);
-}
-
 internal sealed class PwnedPasswordChecker : IPwnedPasswordChecker, IDisposable
 {
     // A dedicated client avoids request-URL logging of the lookup prefix.

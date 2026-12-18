@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using QuranCircles.Data.Audit;
+using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence.Configurations;
 

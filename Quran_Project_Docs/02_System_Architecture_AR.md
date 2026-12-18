@@ -71,7 +71,9 @@ deployment/
 docs/
 ```
 
-الأسماء أعلاه مقترحة وليست أسماء مشاريع موجودة. تنظم كل طبقة داخلياً حسب الميزات: Identity، Mosques، Teachers، Students، Guardians، Circles، Enrollments، Education، Attendance، Examinations، Notifications، Library، Audit، Reports.
+ينظم الباك إند ملفات كل طبقة حسب الميزة. في تنفيذ M-01، يختص `Data/Identity` بتكامل ASP.NET Core Identity والتحقق من اسم المستخدم وكلمة المرور. تعيش مستودعات الحسابات والجلسات والتدقيق تحت `Data/Features` مع أنواع كل ميزة، وتبقى إعدادات EF ووحدة العمل تحت `Persistence`.
+
+يقع الدخول والتجديد والتحقق الحي تحت `BS/Features/Auth`، وتعيش إدارة الجلسات تحت `BS/Features/Sessions` وإدارة الحسابات تحت `BS/Features/Accounts`. في API تتوزع Controllers وعقود HTTP بين `Features/Auth` و`Features/Accounts`، وتُضبط مصادقة JWT في `Authentication`.
 
 ## 5. الوصول للبيانات والمعاملات
 

@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace QuranCircles.Data.Identity;
+namespace QuranCircles.Data.Features.Sessions;
 
 public sealed class UserSession
 {

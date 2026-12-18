@@ -2,14 +2,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using QuranCircles.Api.Authentication;
+using QuranCircles.Api.Features.Accounts;
 using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Auth;
+using QuranCircles.BS.Features.Sessions;
 
-namespace QuranCircles.Api.Features.Accounts;
+namespace QuranCircles.Api.Features.Auth;
 
 [ApiController, Authorize, Route("api/v1/auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AuthController(AuthService auth, AccountService accounts, ICurrentUser current,
-    AccessTokens tokens) : ControllerBase
+public sealed class AuthController(AuthService auth, SessionService sessions, AccountService accounts,
+    ICurrentUser current, AccessTokens tokens) : ControllerBase
 {
     private bool Android => ClientProtection.IsAndroid(Request);
 
@@ -44,21 +47,21 @@ public sealed class AuthController(AuthService auth, AccountService accounts, IC
     }
 
     [HttpGet("sessions")]
-    public Task<SessionInfo[]> Sessions(CancellationToken ct) => auth.ListAsync(ct);
+    public Task<SessionInfo[]> Sessions(CancellationToken ct) => sessions.ListAsync(ct);
 
     [HttpPost("logout"), CookieOperation]
-    public Task<IActionResult> Logout(CancellationToken ct) => EndAsync(() => auth.LogoutAsync(ct));
+    public Task<IActionResult> Logout(CancellationToken ct) => EndAsync(() => sessions.LogoutAsync(ct));
 
     [HttpPost("logout-all"), CookieOperation]
-    public Task<IActionResult> LogoutAll(CancellationToken ct) => EndAsync(() => auth.LogoutAllAsync(ct));
+    public Task<IActionResult> LogoutAll(CancellationToken ct) => EndAsync(() => sessions.LogoutAllAsync(ct));
 
     [HttpPost("logout-others"), CookieOperation]
     public Task<IActionResult> LogoutOthers(CancellationToken ct) =>
-        EndAsync(() => auth.LogoutOthersAsync(ct), false);
+        EndAsync(() => sessions.LogoutOthersAsync(ct), false);
 
     [HttpDelete("sessions/{id:guid}"), CookieOperation]
     public Task<IActionResult> DeleteSession(Guid id, CancellationToken ct) =>
-        EndAsync(() => auth.DeleteSessionAsync(id, ct), id == current.Session.SessionId);
+        EndAsync(() => sessions.DeleteSessionAsync(id, ct), id == current.Session.SessionId);
 
     [HttpPost("change-password"), CookieOperation, EnableRateLimiting(AccountLimits.Change)]
     public Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct) =>

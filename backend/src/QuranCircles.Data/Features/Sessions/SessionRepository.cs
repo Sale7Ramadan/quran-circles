@@ -1,22 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Persistence;
 
-namespace QuranCircles.Data.Identity;
-
-public sealed record LiveSession(Guid UserId, string UserName, string Role, Guid SessionId, SessionPlatform Platform);
-
-public interface ISessionRepository
-{
-    Task<LiveSession?> LiveAsync(Guid userId, Guid sessionId, DateTime now, CancellationToken ct);
-    Task<Guid?> OwnerAsync(string hash, CancellationToken ct);
-    Task<RefreshToken?> TokenForUpdateAsync(string hash, CancellationToken ct);
-    Task<UserSession?> SessionForUpdateAsync(Guid userId, Guid sessionId, CancellationToken ct);
-    Task<List<UserSession>> ListAsync(Guid userId, DateTime now, CancellationToken ct);
-    void AddSession(UserSession session);
-    void AddToken(RefreshToken token);
-    Task<int> RevokeAsync(Guid userId, Guid? only, Guid? except, string reason, DateTime now, CancellationToken ct);
-    Task RemoveExpiredHashesAsync(Guid userId, DateTime now, CancellationToken ct);
-}
+namespace QuranCircles.Data.Features.Sessions;
 
 internal sealed class SessionRepository(QuranCirclesDbContext db) : ISessionRepository
 {

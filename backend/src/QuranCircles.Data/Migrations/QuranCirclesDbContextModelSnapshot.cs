@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217213504_AddAuditLogs";
+    public override string LastMigrationId => "20261218162149_AddMosquesAndAdminAssignments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -200,7 +200,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
-        modelBuilder.Entity("QuranCircles.Data.Audit.AuditLog", b =>
+        modelBuilder.Entity("QuranCircles.Data.Features.Audit.AuditLog", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -250,8 +250,197 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AuditLogs", t =>
                     {
                         t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5)");
+                    });
+            });
 
-                        t.HasCheckConstraint("CK_AuditLogs_NoMosqueYet", "\"MosqueId\" IS NULL");
+        modelBuilder.Entity("QuranCircles.Data.Features.MosqueAdmins.MosqueAdminAssignment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("AssignedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("AssignedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("MosqueId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AssignedByUserId");
+
+                b.HasIndex("MosqueId", "UserId")
+                    .IsUnique()
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.HasIndex("UserId", "MosqueId")
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.ToTable("MosqueAdmins", t =>
+                    {
+                        t.HasCheckConstraint("CK_MosqueAdmins_EndedAt", "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"AssignedAt\"");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Mosques.Mosque", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LogoPath")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PhoneNumber")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("UpdatedByUserId");
+
+                b.ToTable("Mosques");
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Sessions.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ReplacedByTokenId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReplacedByTokenId");
+
+                b.HasIndex("SessionId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.ToTable("RefreshTokens", t =>
+                    {
+                        t.HasCheckConstraint("CK_RefreshTokens_TokenHash", "\"TokenHash\" ~ '^[0-9A-Fa-f]{64}$'");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Sessions.UserSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DeviceName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<IPAddress>("IpAddress")
+                    .HasColumnType("inet");
+
+                b.Property<DateTime>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<short>("Platform")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("RevocationReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasAlternateKey("Id", "UserId");
+
+                b.HasIndex("UserId", "RevokedAt");
+
+                b.ToTable("UserSessions", t =>
+                    {
+                        t.HasCheckConstraint("CK_UserSessions_Platform", "\"Platform\" IN (1, 2, 3)");
+
+                        t.HasCheckConstraint("CK_UserSessions_Timestamps", "\"ExpiresAt\" > \"CreatedAt\" AND \"LastUsedAt\" >= \"CreatedAt\"\r\nAND (\"RevokedAt\" IS NULL OR \"RevokedAt\" >= \"CreatedAt\")");
                     });
             });
 
@@ -332,103 +521,6 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUsers");
             });
 
-        modelBuilder.Entity("QuranCircles.Data.Identity.RefreshToken", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<DateTime>("ExpiresAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<Guid?>("ReplacedByTokenId")
-                    .HasColumnType("uuid");
-
-                b.Property<DateTime?>("RevokedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<Guid>("SessionId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("TokenHash")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<DateTime?>("UsedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ReplacedByTokenId");
-
-                b.HasIndex("SessionId");
-
-                b.HasIndex("TokenHash")
-                    .IsUnique();
-
-                b.ToTable("RefreshTokens", t =>
-                    {
-                        t.HasCheckConstraint("CK_RefreshTokens_TokenHash", "\"TokenHash\" ~ '^[0-9A-Fa-f]{64}$'");
-                    });
-            });
-
-        modelBuilder.Entity("QuranCircles.Data.Identity.UserSession", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("DeviceName")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<DateTime>("ExpiresAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<IPAddress>("IpAddress")
-                    .HasColumnType("inet");
-
-                b.Property<DateTime>("LastUsedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<short>("Platform")
-                    .HasColumnType("smallint");
-
-                b.Property<string>("RevocationReason")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<DateTime?>("RevokedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("UserAgent")
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uuid");
-
-                b.HasKey("Id");
-
-                b.HasAlternateKey("Id", "UserId");
-
-                b.HasIndex("UserId", "RevokedAt");
-
-                b.ToTable("UserSessions", t =>
-                    {
-                        t.HasCheckConstraint("CK_UserSessions_Platform", "\"Platform\" IN (1, 2, 3)");
-
-                        t.HasCheckConstraint("CK_UserSessions_Timestamps", "\"ExpiresAt\" > \"CreatedAt\" AND \"LastUsedAt\" >= \"CreatedAt\"\r\nAND (\"RevokedAt\" IS NULL OR \"RevokedAt\" >= \"CreatedAt\")");
-                    });
-            });
-
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -480,8 +572,13 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("QuranCircles.Data.Audit.AuditLog", b =>
+        modelBuilder.Entity("QuranCircles.Data.Features.Audit.AuditLog", b =>
             {
+                b.HasOne("QuranCircles.Data.Features.Mosques.Mosque", null)
+                    .WithMany()
+                    .HasForeignKey("MosqueId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
@@ -489,21 +586,56 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("QuranCircles.Data.Identity.RefreshToken", b =>
+        modelBuilder.Entity("QuranCircles.Data.Features.MosqueAdmins.MosqueAdminAssignment", b =>
             {
-                b.HasOne("QuranCircles.Data.Identity.RefreshToken", null)
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("AssignedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Mosques.Mosque", null)
+                    .WithMany()
+                    .HasForeignKey("MosqueId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Mosques.Mosque", b =>
+            {
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Sessions.RefreshToken", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Sessions.RefreshToken", null)
                     .WithMany()
                     .HasForeignKey("ReplacedByTokenId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("QuranCircles.Data.Identity.UserSession", null)
+                b.HasOne("QuranCircles.Data.Features.Sessions.UserSession", null)
                     .WithMany()
                     .HasForeignKey("SessionId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("QuranCircles.Data.Identity.UserSession", b =>
+        modelBuilder.Entity("QuranCircles.Data.Features.Sessions.UserSession", b =>
             {
                 b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
                     .WithMany()

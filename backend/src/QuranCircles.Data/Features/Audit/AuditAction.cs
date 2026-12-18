@@ -19,5 +19,10 @@ public enum AuditAction : short
     EducationLevelUpdated = 15,
     EducationLevelActivated = 16,
     EducationLevelDeactivated = 17,
-    EducationLevelDeleted = 18
+    EducationLevelDeleted = 18,
+    TeacherCreated = 19,
+    TeacherUpdated = 20,
+    TeacherLinked = 21,
+    TeacherMembershipEnded = 22,
+    PhoneNumberChanged = 23
 }

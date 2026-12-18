@@ -6,7 +6,7 @@ using QuranCircles.BS.Features.Accounts;
 
 namespace QuranCircles.Api.Features.Accounts;
 
-[ApiController, Authorize(Roles = Roles.SuperAdmin), Route("api/v1/users/{id:guid}")]
+[ApiController, Authorize(Roles = Roles.SuperAdmin + ",MosqueAdmin"), Route("api/v1/users/{id:guid}")]
 public sealed class UsersController(AccountService accounts) : ControllerBase
 {
     [HttpPost("reset-password"), EnableRateLimiting(AccountLimits.Reset)]

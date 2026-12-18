@@ -30,6 +30,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 AccountError.Missing => 404,
                 AccountError.Conflict => 409,
                 AccountError.PasswordRejected => 400,
+                AccountError.InvalidInput => 400,
                 AccountError.PasswordCheckUnavailable => 503,
                 _ => 500
             };

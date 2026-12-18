@@ -3,6 +3,7 @@ using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.Sessions;
 using QuranCircles.BS.Features.Mosques;
+using QuranCircles.BS.Features.MosqueAdmins;
 
 namespace QuranCircles.BS;
 
@@ -13,5 +14,7 @@ public static class DependencyInjection
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
             .AddScoped<SessionService>()
-            .AddScoped<MosqueService>();
+            .AddScoped<MosqueService>()
+            .AddScoped<MosqueAdminAccountService>()
+            .AddScoped<MosqueAdminAssignmentService>();
 }

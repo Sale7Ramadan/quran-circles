@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · أُضيفت المصادقة والجلسات وإدارة الحسابات وتدقيق عملياتها ضمن M-01. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · أُضيفت المصادقة والجلسات وإدارة الحسابات وتدقيق عملياتها ضمن M-01، وجداول الجوامع وتعيينات المديرين ضمن M-02.1. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -24,7 +24,7 @@
        ConvertTo-Json -Compress | dotnet user-secrets set --project $api
    ```
 
-3. جهّز مفتاح توقيع JWT وكلمة مرور المدير المحلي. يولّد السكربت القيم المفقودة في User Secrets، ويحافظ على الموجود منها. طبّق الترحيلات الواردة أدناه عند تجهيز قاعدة جديدة أو تحديث قاعدة M-01.3.
+3. جهّز مفتاح توقيع JWT وكلمة مرور المدير المحلي. يولّد السكربت القيم المفقودة في User Secrets، ويحافظ على الموجود منها. طبّق الترحيلات الواردة أدناه عند تجهيز قاعدة جديدة أو تحديث قاعدة التطوير.
 
    ```powershell
    & ./backend/setup-development.ps1
@@ -49,23 +49,23 @@
 ```powershell
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
-$sql = Join-Path $env:TEMP 'QuranCircles-M01.sql'
-dotnet ef migrations script 0 AddAuditLogs --project $data --startup-project $api --idempotent --no-transactions --output $sql
+$sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
+dotnet ef migrations script 0 AddMosquesAndAdminAssignments --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن يظهر `InitialIdentityAndSessions` و`AddAuditLogs` دون علامة `Pending`. تضيف الترحيلات الأدوار فقط. أنشئ حساب التطوير كما في الخطوة الرابعة. لا تنقل أسرار التطوير أو قاعدة بياناته إلى الإنتاج.
+ينبغي أن تظهر الترحيلات `InitialIdentityAndSessions` و`AddAuditLogs` و`AddMosquesAndAdminAssignments` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## بنية المشروع
 

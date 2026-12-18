@@ -14,5 +14,10 @@ public enum AuditAction : short
     MosqueAdminCreated = 10,
     MosqueAdminUpdated = 11,
     MosqueAdminAssigned = 12,
-    MosqueAdminAssignmentEnded = 13
+    MosqueAdminAssignmentEnded = 13,
+    EducationLevelCreated = 14,
+    EducationLevelUpdated = 15,
+    EducationLevelActivated = 16,
+    EducationLevelDeactivated = 17,
+    EducationLevelDeleted = 18
 }

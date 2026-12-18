@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · نُفّذت المصادقة والجلسات وإدارة الجوامع وحسابات مديريها وتعييناتهم حتى M-02.3. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · نُفّذت المصادقة والجلسات وإدارة الجوامع وحسابات مديريها وتعييناتهم، وأُضيفت إدارة التحصيل الدراسي ضمن M-03.1. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,22 +50,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddMosqueAdminAuditActions --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddEducationLevels --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الخمسة حتى `AddMosqueAdminAuditActions` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات الستة حتى `AddEducationLevels` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 
@@ -74,6 +74,12 @@ dotnet ef migrations list --project $data --startup-project $api
 اقرأ `version` من التفاصيل وأرسلها مع الحقول المطلوبة في `PATCH /api/v1/mosques/{mosqueId}`. غياب الحقل يحتفظ بقيمته، و`null` تمسح الحقل الاختياري. يرسل التفعيل والتعطيل الجسم `{"version":123}` بعد استبدال الرقم بالنسخة الحالية. راجع [عقود إدارة الجوامع](Quran_Project_Docs/08_REST_API_AR.md) للصلاحيات والفلترة.
 
 لتجربة تعيين المديرين، أنشئ حساباً عبر `POST /api/v1/mosque-admins` ببيانات `userName,password,phoneNumber?`. يثبت الخادم دور `MosqueAdmin`. عيّنه عبر `POST /api/v1/mosques/{mosqueId}/admins` بالجسم `{"userId":"معرف الحساب"}`. احتفظ بـ `id` المعاد بوصفه معرّف التعيين واستخدمه في `DELETE /api/v1/mosques/{mosqueId}/admins/{assignmentId}` لإنهائه. يظل الحساب متاحاً لبقية تعييناته. يدير SuperAdmin الحسابات العامة، ويقرأ مدير الجامع قائمة التعيينات الفعالة ضمن جامعه. راجع [عقود API-02](Quran_Project_Docs/08_REST_API_AR.md) لتفاصيل التعديل والنسخ.
+
+## تجربة التحصيل الدراسي
+
+اقرأ `GET /api/v1/education-levels` بحساب SuperAdmin أو MosqueAdmin. تعيد القائمة مصفوفة مباشرة مرتبة حسب `displayOrder` ثم `id`، وتقبل `?isActive=true` أو `false`. أنشئ مستوى كـ SuperAdmin عبر POST بالجسم `{"name":"تحصيل جديد","displayOrder":7}`. يكون المستوى الجديد فعالاً.
+
+أرسل `version` المقروءة مع الحقول المعدّلة إلى PATCH، أو وحدها إلى التفعيل والإيقاف وDELETE. تعاد 409 للنسخة القديمة أو الاسم المكرر أو المرجع الذي يمنع الحذف. عند التفعيل أو الإيقاف بنجاح اقرأ القائمة للحصول على النسخة الجديدة. يُضاف ارتباط الطلاب في M-03.3. التفاصيل في [API-04](Quran_Project_Docs/08_REST_API_AR.md).
 
 ## بنية المشروع
 

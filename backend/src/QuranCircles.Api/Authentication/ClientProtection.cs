@@ -14,8 +14,6 @@ internal sealed class ClientProtection(RequestDelegate next, IConfiguration conf
     public const string RefreshCookie = "__Secure-QuranCircles.Refresh";
     public const string CsrfTokenItem = "QuranCircles.CsrfToken";
 
-    public static bool IsAndroid(HttpRequest request) => request.Headers["X-Client"] == "Android";
-
     public static CookieOptions RefreshOptions(DateTimeOffset? expires = null) => new()
     {
         Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/api/v1/auth", Expires = expires
@@ -42,7 +40,8 @@ internal sealed class ClientProtection(RequestDelegate next, IConfiguration conf
         bool browser = headers.ContainsKey("Origin") || headers.ContainsKey("Referer")
             || headers.ContainsKey("Cookie") || headers.Keys.Any(k => k.StartsWith("Sec-Fetch-", StringComparison.OrdinalIgnoreCase));
 
-        if (IsAndroid(request))
+        var client = RequestClient.FromRequest(request);
+        if (client.TokenTransport == RefreshTokenTransport.Body)
         {
             if (browser || issue) throw new AccountException(AccountError.Forbidden);
         }

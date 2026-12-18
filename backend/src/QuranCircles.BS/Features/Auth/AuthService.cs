@@ -18,7 +18,7 @@ public sealed class AuthService(IAccountRepository users, ISessionRepository ses
         if (session == null || !Roles.IsKnown(session.Role) ||
             session.Platform is not (SessionPlatform.Android or SessionPlatform.Web)) return null;
         return new CurrentSession(userId, session.UserName, session.Role, sessionId,
-            session.Platform == SessionPlatform.Android);
+            session.Platform == SessionPlatform.Android ? ClientPlatform.Android : ClientPlatform.Web);
     }
 
     public async Task<LoginResult> LoginAsync(string name, string password, ClientInfo client, CancellationToken ct)
@@ -34,7 +34,7 @@ public sealed class AuthService(IAccountRepository users, ISessionRepository ses
             var session = new UserSession
             {
                 Id = Guid.NewGuid(), UserId = user.Id,
-                Platform = client.IsAndroid ? SessionPlatform.Android : SessionPlatform.Web,
+                Platform = ToSessionPlatform(client.Platform),
                 DeviceName = client.DeviceName, UserAgent = client.UserAgent, IpAddress = client.Address,
                 CreatedAt = now, LastUsedAt = now, ExpiresAt = now.AddDays(90)
             };
@@ -46,9 +46,9 @@ public sealed class AuthService(IAccountRepository users, ISessionRepository ses
         return login ?? throw new AccountException(AccountError.Unauthorized);
     }
 
-    public async Task<LoginResult> RefreshAsync(string value, bool isAndroid, CancellationToken ct)
+    public async Task<LoginResult> RefreshAsync(string value, ClientPlatform clientPlatform, CancellationToken ct)
     {
-        var platform = isAndroid ? SessionPlatform.Android : SessionPlatform.Web;
+        var platform = ToSessionPlatform(clientPlatform);
         if (value.Length != 64) throw new AccountException(AccountError.Unauthorized);
         var hash = Hash(value);
         var owner = await sessions.OwnerAsync(hash, ct) ?? throw new AccountException(AccountError.Unauthorized);
@@ -77,6 +77,13 @@ public sealed class AuthService(IAccountRepository users, ISessionRepository ses
         // An exception inside the transaction would roll back replay revocation.
         return result ?? throw new AccountException(AccountError.Unauthorized);
     }
+
+    private static SessionPlatform ToSessionPlatform(ClientPlatform platform) => platform switch
+    {
+        ClientPlatform.Web => SessionPlatform.Web,
+        ClientPlatform.Android => SessionPlatform.Android,
+        _ => throw new AccountException(AccountError.Forbidden)
+    };
 
     private LoginResult Issue(UserSession session, DateTime now, RefreshToken? old = null)
     {

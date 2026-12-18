@@ -1,4 +1,4 @@
-namespace QuranCircles.Data.Identity;
+namespace QuranCircles.Data.Features.Sessions;
 
 public enum SessionPlatform : short
 {

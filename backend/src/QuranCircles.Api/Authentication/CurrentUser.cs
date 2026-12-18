@@ -1,4 +1,5 @@
 using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Auth;
 
 namespace QuranCircles.Api.Authentication;
 

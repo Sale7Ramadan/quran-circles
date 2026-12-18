@@ -1,15 +1,6 @@
 using System.Net;
 
-namespace QuranCircles.Data.Audit;
-
-public enum AuditAction : short
-{
-    InitialSuperAdminCreated = 1,
-    PasswordChanged = 2,
-    PasswordReset = 3,
-    AccountActivated = 4,
-    AccountDeactivated = 5
-}
+namespace QuranCircles.Data.Features.Audit;
 
 public sealed class AuditLog
 {

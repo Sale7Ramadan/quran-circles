@@ -1,12 +1,15 @@
 using System.Net;
 using Microsoft.AspNetCore.Identity;
-using QuranCircles.Data.Audit;
+using QuranCircles.BS.Features.Auth;
+using QuranCircles.Data.Features.Accounts;
+using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.BS.Features.Accounts;
 
-public sealed class AccountService(IIdentityRepository users, ISessionRepository sessions, IUnitOfWork work,
+public sealed class AccountService(IAccountRepository users, ISessionRepository sessions, IUnitOfWork work,
     IAuditRepository audit, ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;

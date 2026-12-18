@@ -3,7 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using QuranCircles.Data.Audit;
+using QuranCircles.Data.Features.Accounts;
+using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 
@@ -59,7 +61,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IPwnedPasswordChecker, PwnedPasswordChecker>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IIdentityRepository, IdentityRepository>();
+        services.AddScoped<IAccountRepository, IdentityAccountRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
 

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using QuranCircles.Data.Audit;
+using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Identity;
 
 namespace QuranCircles.Data.Persistence.Configurations;

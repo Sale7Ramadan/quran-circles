@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217204015_InitialIdentityAndSessions";
+    public override string LastMigrationId => "20261217213504_AddAuditLogs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -198,6 +198,61 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Audit.AuditLog", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<short>("Action")
+                    .HasColumnType("smallint");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("EntityId")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<IPAddress>("IpAddress")
+                    .HasColumnType("inet");
+
+                b.Property<Guid?>("MosqueId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("NewValues")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("OldValues")
+                    .HasColumnType("jsonb");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.HasIndex("EntityType", "EntityId");
+
+                b.HasIndex("MosqueId", "CreatedAt", "Id");
+
+                b.ToTable("AuditLogs", t =>
+                    {
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5)");
+
+                        t.HasCheckConstraint("CK_AuditLogs_NoMosqueYet", "\"MosqueId\" IS NULL");
+                    });
             });
 
         modelBuilder.Entity("QuranCircles.Data.Identity.ApplicationUser", b =>
@@ -422,6 +477,15 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Audit.AuditLog", b =>
+            {
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

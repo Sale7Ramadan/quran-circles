@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using QuranCircles.Data.Audit;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 
@@ -38,9 +39,29 @@ public static class DependencyInjection
 
         // Keep the seven Identity tables with text login keys and no passkey table.
         services.AddIdentityCore<ApplicationUser>(options =>
-                options.Stores.SchemaVersion = IdentitySchemaVersions.Version1)
+            {
+                options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
+                options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
+                options.Password.RequiredLength = 15;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireDigit = false;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<QuranCirclesDbContext>();
+            .AddEntityFrameworkStores<QuranCirclesDbContext>()
+            .AddDefaultTokenProviders()
+            .AddPasswordValidator<PasswordValidator>()
+            .AddUserValidator<UserNameValidator>();
+
+        services.AddSingleton<IPwnedPasswordChecker, PwnedPasswordChecker>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IIdentityRepository, IdentityRepository>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IAuditRepository, AuditRepository>();
 
         return services;
     }

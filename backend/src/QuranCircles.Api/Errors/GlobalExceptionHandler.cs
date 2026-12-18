@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using QuranCircles.BS.Features.Accounts;
 
 namespace QuranCircles.Api.Errors;
 
@@ -7,6 +8,24 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is AccountException failure)
+        {
+            httpContext.Response.StatusCode = failure.Error switch
+            {
+                AccountError.Unauthorized => 401,
+                AccountError.Forbidden => 403,
+                AccountError.Missing => 404,
+                AccountError.Conflict => 409,
+                AccountError.PasswordRejected => 400,
+                AccountError.PasswordCheckUnavailable => 503,
+                _ => 500
+            };
+            if (failure.Error == AccountError.Unauthorized)
+                httpContext.Response.Headers.WWWAuthenticate = "Bearer";
+            await ApiProblemDetails.WriteAsync(httpContext, failure.SafeTitle);
+            return true;
+        }
+
         if (exception is BadHttpRequestException badRequest)
         {
             httpContext.Response.StatusCode = badRequest.StatusCode;

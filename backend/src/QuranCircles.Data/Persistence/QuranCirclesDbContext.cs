@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using QuranCircles.Data.Audit;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence.Configurations;
 
@@ -15,6 +16,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -45,6 +47,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
 
         builder.ApplyConfiguration(new UserSessionConfiguration());
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
+        builder.ApplyConfiguration(new AuditLogConfiguration());
     }
 
     // Identity generates a random stamp by default. Seed values must be stable across builds.

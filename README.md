@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · أُضيفت المصادقة والجلسات وإدارة الحسابات وتدقيق عملياتها ضمن M-01، وجداول الجوامع وتعيينات المديرين ضمن M-02.1. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · أُضيفت المصادقة والجلسات وإدارة الحسابات، ومسارات إدارة الجوامع ضمن M-02.2. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,7 +50,7 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddMosquesAndAdminAssignments --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddMosqueAuditActions --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
@@ -65,7 +65,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات `InitialIdentityAndSessions` و`AddAuditLogs` و`AddMosquesAndAdminAssignments` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات الأربعة حتى `AddMosqueAuditActions` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة. أنشئ حساب التطوير كما في الخطوة الرابعة.
+
+## تجربة إدارة الجوامع
+
+بعد تسجيل الدخول كـ `admin` وإضافة Access Token في Swagger، أرسل `POST /api/v1/mosques` باسم الجامع. يقبل الإنشاء `name` و`description` و`address` و`phoneNumber` و`isActive`، وقيمته الافتراضية `true`.
+
+اقرأ `version` من التفاصيل وأرسلها مع الحقول المطلوبة في `PATCH /api/v1/mosques/{mosqueId}`. غياب الحقل يحتفظ بقيمته، و`null` تمسح الحقل الاختياري. يرسل التفعيل والتعطيل الجسم `{"version":123}` بعد استبدال الرقم بالنسخة الحالية. راجع [عقود إدارة الجوامع](Quran_Project_Docs/08_REST_API_AR.md) للصلاحيات والفلترة.
 
 ## بنية المشروع
 

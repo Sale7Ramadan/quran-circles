@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.Api.Errors;
 
@@ -8,6 +9,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is MosqueException mosqueFailure)
+        {
+            httpContext.Response.StatusCode = mosqueFailure.Error switch
+            {
+                MosqueError.NotFound => 404,
+                MosqueError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, mosqueFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is AccountException failure)
         {
             httpContext.Response.StatusCode = failure.Error switch

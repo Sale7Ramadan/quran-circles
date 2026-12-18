@@ -582,6 +582,12 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | PasswordReset | 3 | لا قيم قديمة أو جديدة |
 | AccountActivated | 4 | حالة النشاط قبل التغيير وبعده |
 | AccountDeactivated | 5 | حالة النشاط قبل التغيير وبعده |
+| MosqueCreated | 6 | بيانات الجامع المدخلة وحالة النشاط |
+| MosqueUpdated | 7 | الحقول المتغيرة فقط قبل التعديل وبعده |
+| MosqueActivated | 8 | حالة النشاط قبل التغيير وبعده |
+| MosqueDeactivated | 9 | حالة النشاط قبل التغيير وبعده |
+
+يوسّع ترحيل `AddMosqueAuditActions` قيد `CK_AuditLogs_Action` لقبول أكواد الجوامع. تكون `EntityType` مساوية لـ `Mosque` ويربط `MosqueId` السجل بنطاق الجامع. تحفظ العملية وتدقيقها ضمن معاملة واحدة.
 
 | الحقل | نوع PostgreSQL | القيد/الإلزام |
 |---|---|---|

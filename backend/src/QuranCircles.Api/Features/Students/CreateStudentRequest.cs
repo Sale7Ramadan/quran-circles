@@ -26,4 +26,5 @@ public sealed class CreateStudentRequest
     public int EducationLevelId { get; init; }
     [MaxLength(20)]
     public string? PhoneNumber { get; init; }
+    public Guid? CircleId { get; init; }
 }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
+using QuranCircles.Data.Features.Enrollments;
 using QuranCircles.Data.Features.EducationLevels;
 using QuranCircles.Data.Features.MosqueAdmins;
 using QuranCircles.Data.Features.Mosques;
@@ -30,6 +31,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<Circle> Circles => Set<Circle>();
     public DbSet<CircleTeacherAssignment> CircleTeachers => Set<CircleTeacherAssignment>();
     public DbSet<CircleSchedule> CircleSchedules => Set<CircleSchedule>();
+    public DbSet<StudentEnrollment> StudentEnrollments => Set<StudentEnrollment>();
     public DbSet<EducationLevel> EducationLevels => Set<EducationLevel>();
     public DbSet<Mosque> Mosques => Set<Mosque>();
     public DbSet<MosqueAdminAssignment> MosqueAdmins => Set<MosqueAdminAssignment>();
@@ -74,6 +76,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new CircleConfiguration());
         builder.ApplyConfiguration(new CircleTeacherAssignmentConfiguration());
         builder.ApplyConfiguration(new CircleScheduleConfiguration());
+        builder.ApplyConfiguration(new StudentEnrollmentConfiguration());
         builder.ApplyConfiguration(new EducationLevelConfiguration());
         builder.ApplyConfiguration(new MosqueConfiguration());
         builder.ApplyConfiguration(new MosqueAdminAssignmentConfiguration());

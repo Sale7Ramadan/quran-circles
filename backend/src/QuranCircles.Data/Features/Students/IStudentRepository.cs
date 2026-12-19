@@ -5,7 +5,7 @@ namespace QuranCircles.Data.Features.Students;
 public interface IStudentRepository
 {
     Task<StudentPage> ListAsync(MosqueScope scope, Guid mosqueId, int page, int pageSize,
-        string? search, bool? isActive, StudentGender? gender, int? educationLevelId,
+        string? search, bool? isActive, StudentGender? gender, int? educationLevelId, Guid? circleId, Guid? levelId,
         StudentMembershipStatus? status, string? country, string sortBy, bool descending, CancellationToken ct);
     Task<StudentEntry?> GetAsync(MosqueScope scope, Guid mosqueId, Guid studentId, CancellationToken ct);
     Task<StudentEntry?> GetOwnAsync(Guid userId, CancellationToken ct);

@@ -13,7 +13,8 @@ public sealed class StudentsController(StudentService students, StudentMembershi
     [HttpGet]
     public Task<StudentListResponse> List(Guid mosqueId, [FromQuery] StudentListQuery query, CancellationToken ct) =>
         students.ListAsync(mosqueId, query.Page, query.PageSize, query.Search, query.IsActive, query.Gender,
-            query.EducationLevelId, query.Status, query.Country, query.SortBy, query.SortDirection == "desc", ct);
+            query.EducationLevelId, query.CircleId, query.LevelId, query.Status, query.Country,
+            query.SortBy, query.SortDirection == "desc", ct);
 
     [HttpGet("{studentId:guid}")]
     public Task<StudentDetails> Get(Guid mosqueId, Guid studentId, CancellationToken ct) =>
@@ -24,7 +25,7 @@ public sealed class StudentsController(StudentService students, StudentMembershi
     {
         var created = await students.CreateAsync(mosqueId, new CreateStudent(request.UserName,
             request.Password, request.FullName, request.FatherName, request.MotherName, request.Gender,
-            request.BirthYear, request.Country, request.EducationLevelId, request.PhoneNumber),
+            request.BirthYear, request.Country, request.EducationLevelId, request.PhoneNumber, request.CircleId),
             HttpContext.Connection.RemoteIpAddress, ct);
         return CreatedAtAction(nameof(Get), new { mosqueId, studentId = created.Id }, created);
     }

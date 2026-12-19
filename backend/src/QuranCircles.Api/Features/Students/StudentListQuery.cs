@@ -15,6 +15,8 @@ public sealed class StudentListQuery
     public short? Gender { get; init; }
     [Range(1, int.MaxValue)]
     public int? EducationLevelId { get; init; }
+    public Guid? CircleId { get; init; }
+    public Guid? LevelId { get; init; }
     [Range(1, 2)]
     public short? Status { get; init; }
     [MaxLength(100)]

@@ -36,6 +36,11 @@ internal sealed class GuardianRepository(QuranCirclesDbContext db) : IGuardianRe
         join membership in db.StudentMosques on student.Id equals membership.StudentId
         join mosque in db.Mosques on membership.MosqueId equals mosque.Id
         join level in db.EducationLevels on student.EducationLevelId equals level.Id
+        join currentEnrollment in db.StudentEnrollments.Where(e => e.EndedAt == null)
+            on membership.Id equals currentEnrollment.StudentMosqueId into enrolled
+        from enrollment in enrolled.DefaultIfEmpty()
+        join currentCircle in db.Circles on enrollment.CircleId equals currentCircle.Id into circles
+        from circle in circles.DefaultIfEmpty()
         where link.EndedAt == null && role.Name == "Student" &&
             membership.Id == db.StudentMosques.Where(m => m.StudentId == student.Id)
                 .OrderByDescending(m => m.JoinedAt).ThenByDescending(m => m.Id).Select(m => m.Id).First()
@@ -45,7 +50,10 @@ internal sealed class GuardianRepository(QuranCirclesDbContext db) : IGuardianRe
             LinkId = link.Id, LinkedAt = link.LinkedAt, FullName = student.FullName,
             Gender = (short)student.Gender, BirthYear = student.BirthYear, Country = student.Country,
             EducationLevelName = level.Name, MosqueId = mosque.Id, MosqueName = mosque.Name, IsMosqueActive = mosque.IsActive,
-            MembershipId = membership.Id, Status = (short)membership.Status
+            MembershipId = membership.Id, Status = (short)membership.Status,
+            CircleId = membership.EndedAt == null && circle != null ? circle.Id : null,
+            CircleName = membership.EndedAt == null && circle != null ? circle.Name : null,
+            IsCircleActive = membership.EndedAt == null && circle != null ? circle.IsActive : null
         };
 
     public async Task<GuardianPage> ListAsync(MosqueScope scope, Guid mosqueId, int page, int pageSize,

@@ -45,5 +45,8 @@ public enum AuditAction : short
     CircleDeleted = 41,
     CircleTeacherAssigned = 42,
     CircleTeacherAssignmentEnded = 43,
-    CircleSchedulesChanged = 44
+    CircleSchedulesChanged = 44,
+    StudentEnrolled = 45,
+    StudentEnrollmentEnded = 46,
+    StudentTransferred = 47
 }

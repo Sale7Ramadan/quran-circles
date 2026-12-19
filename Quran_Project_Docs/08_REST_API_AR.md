@@ -302,7 +302,41 @@ Base `/mosques/{mosqueId}/students/{studentId}`.
 | GET/DELETE | /enrollments/current |
 | POST | /transfer |
 
-POST enrollment body `{circleId}`؛ تحقق من عضوية جامع وحساب نشطين، حلقة نشطة بنفس الجامع والجنس، لا تسجيل نشط آخر. Transfer `{targetCircleId,reason}` (reason اختياري في Audit)، يرسل أيضاً معرف التسجيل المتوقع (اسم الحقل النهائي عند DTO) لتجنب stale transfer. قفل/معاملة: تحقق، إنهاء القديم، إنشاء جديد، audit، commit. أي فشل rollback. منع النقل لنفس الحلقة الحالية، cross-mosque غير مدعوم، 409 عند تعارض/ازدواج. DELETE current ينهي تسجيل الحلقة فقط. العودة لحلقة قديمة **دائماً تسجيل جديد**؛ لا إعادة فتح سجل مغلق.
+### تطبيق M-04.3
+
+POST enrollment body `{circleId}`؛ تحقق من عضوية جامع وحساب نشطين، حلقة نشطة بنفس الجامع والجنس، لا تسجيل مفتوح آخر للطالب. يعيد 201 وLocation إلى `/enrollments/current`. Transfer body `{expectedEnrollmentId,targetCircleId,reason?}`؛ المعرفان مطلوبان وغير فارغين والسبب حتى 500 محرف بعد قبول الطول الأصلي. يعيد النقل 200 وفترة جديدة؛ رفض التسجيل المتوقع القديم بـ409. قفل/معاملة: تحقق، إنهاء القديم، حفظه، إنشاء جديد، Audit، commit. للبداية الجديدة والانتهاء القديم الوقت UTC نفسه؛ أي فشل يعيد التغييرين. يمنع النقل لنفس الحلقة الحالية، ولا نقل بين الجوامع. الحقول الزائدة في أجسام الكتابة مرفوضة بـ400.
+
+DELETE current body `{enrollmentId}`، ويعيد 204؛ ينهي فترة الحلقة المحددة فقط، حتى لو توقف الحساب أو الحلقة. تكرار إنهاء القديمة لا يؤثر في فترة أحدث ولا يكتب Audit إضافياً. المورد أو الفترة خارج نطاق الطالب والجامع 404. العودة لحلقة قديمة **دائماً تسجيل جديد**؛ لا إعادة فتح سجل مغلق. لا تقبل الطوابع الزمنية أو المنفذ من العميل. إيقاف الحساب أو الحلقة يحفظ التسجيل، وإنهاء عضوية الجامع يغلقه في المعاملة نفسها. إعادة العضوية لا تعيد تسجيل الحلقة.
+
+GET current يعيد `{enrollment:null}` إذا كان الطالب ذا عضوية معروفة في الجامع دون تسجيل حالي. GET enrollments يعيد `{items,page,pageSize,totalCount,totalPages,hasNextPage,hasPreviousPage}`؛ الافتراضي page=1 وpageSize=30 والحد 100، والأحدث EnrolledAt ثم Id. يتضمن تاريخ الفترات الحالية والمنتهية عبر عضويات الطالب في الجامع المطلوب، ولا يمنح الوصول لبيانات حسابه خارج النطاق. EnrollmentDetails: `id,studentId,membershipId,mosqueId,mosqueName,circleId,circleName,isCircleActive,isMosqueActive,enrolledAt,endedAt` دون بيانات حساب أو منفذين داخليين.
+
+قراءات الإدارة التالية تحت `/api/v1/mosques/{mosqueId}` لـSuperAdmin والمدير المخول، مع no-store:
+
+| GET | الاستجابة |
+|---|---|
+| `/circles/{circleId}/students` | roster paginated، search حتى 150 محرفاً، الاسم ثم StudentId |
+| `/circles/{circleId}/summary` | `{circleId,currentEnrollmentCount,endedEnrollmentCount}` |
+| `/teachers/{teacherId}/circles` | فترات التعيين الحالية بعضوية غير منتهية |
+| `/teachers/{teacherId}/history` | بيانات جميع فترات تعيين المعلم في الجامع، دون سجلات طلاب |
+
+حقول roster فقط: `studentId,membershipId,enrollmentId,fullName,gender,birthYear,educationLevelName,isAccountActive,enrolledAt`. تعرض التسجيلات المفتوحة لعضويات فعالة، بما فيها الحسابات الموقوفة مع العلم false. الملخص يعد EndedAt فقط، ولا يستبعد الحساب الموقوف. لا إحصاءات تعليمية في هذه الاستجابة.
+
+| الدور | GET تحت `/api/v1` | القراءة |
+|---|---|---|
+| Teacher | `/teacher/circles` | تعييناته الحالية في جامع فعال وعضوية غير منتهية، بما فيها الحلقة الموقوفة |
+| Teacher | `/teacher/circle-history` | بيانات فترات تعيينه وحده الحالية والمنتهية، حتى بعد انتهاء آخر عضوية |
+| Teacher | `/teacher/schedules` | المواعيد الفعالة لتعييناته الحالية؛ paginated بترتيب الجامع والحلقة واليوم |
+| Teacher | `/teacher/circles/{circleId}/students` | roster محدود للحلقة التي يديرها حالياً فقط؛ 404 للمعلم السابق أو الأجنبي |
+| Student | `/student/circle` | `{enrollment,teacherId,teacherName,schedules}` لتسجيله الحالي في جامع فعال |
+| Student | `/student/enrollments` | بيانات فترات تسجيله وحده، paginated |
+
+عند عدم وجود تسجيل ذاتي حالي تعاد قيم enrollment وteacherId وteacherName بـnull ومصفوفة schedules فارغة. كل schedule هو `dayOfWeek,startTime,endTime`. تظهر الحلقة الموقوفة مع حالتها. بيانات TeacherCircleDetails: `assignmentId,membershipId,circleId,circleName,gender,levelId,isCircleActive,mosqueId,mosqueName,isMosqueActive,assignedAt,endedAt`. TeacherScheduleDetails: `circleId,circleName,mosqueId,mosqueName,isCircleActive,dayOfWeek,startTime,endTime`. تستعمل قوائم المعلم والأرشيف ترقيم الصفحات نفسه، وترتب التعيينات بالأحدث ثم AssignmentId. الحساب والجلسة فعالان دائماً؛ انتهاء آخر عضوية لا يوقف الحساب. metadata التاريخ لا تمنح قائمة الطلاب أو سجلاتهم التعليمية، وتثبت صلاحيات الأخيرة في M-05.
+
+تضيف قراءات أبناء الولي القائمة `circleId,circleName,isCircleActive` nullable إلى DTO الطفل، من التسجيل المفتوح للعضوية الحالية فقط. يتغير الظهور بعد النقل دون تغيير ربط الولي أو بيانات الدخول. فك الربط يحجب الطفل فوراً. لا مسار إداري جديد ولا إحصاءات أبناء وهمية.
+
+تُكمل M-04.3 عقد إنشاء الطالب في API-04: يقبل POST `/mosques/{mosqueId}/students` الحقل الاختياري `circleId`. غيابه أو null ينشئ الطالب دون حلقة. وجوده يطبق قواعد التسجيل نفسها بعد إنشاء الحساب والملف والعضوية ضمن **المعاملة نفسها** ودون UoW متداخلة؛ أي فشل يرجع الحساب والدور والملف والعضوية والتسجيل والتدقيق معاً. يبقى الرد StudentDetails مع 201 وLocation إلى ملف الطالب، ويُقرأ التسجيل عبر `/enrollments/current`. GUID فارغ أو غير صالح 400، حلقة غير موجودة أو أجنبية 404، وحلقة موقوفة أو جنس غير متوافق 409.
+
+تقبل GET قائمة الطلاب `circleId` للحلقة الحالية و`levelId` لمستواها الحالي، مع search/isActive/gender/educationLevelId/status/country والفرز والترقيم الموجودين. تطبق الفلاتر في SQL قبل العد والترقيم وتستهدف التسجيل المفتوح للعضوية المعروضة فقط؛ لا مطابقة لفترة تسجيل قديمة. تبقى الحلقة أو حساب الطالب الموقوفان ضمن الفلتر ما دام التسجيل مفتوحاً. معرّف حلقة أو مستوى خارج الجامع ينتج قائمة فارغة دون كشف البيانات، وGUID الفارغ أو غير الصالح 400. لا تغييرات على شكل StudentDetails القائم.
 
 ## API-07 — التسميع والمراجعة والواجبات
 

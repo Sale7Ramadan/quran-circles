@@ -3,12 +3,13 @@ using System.Text.Json;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Guardians;
+using QuranCircles.Data.Features.Notifications;
 using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.BS.Features.Guardians;
 
 public sealed class GuardianLinkService(IGuardianRepository guardians, IAccountRepository users,
-    GuardianAccess access, IAuditRepository audit, IUnitOfWork work, TimeProvider clock)
+    GuardianAccess access, IAuditRepository audit, IUnitOfWork work, TimeProvider clock, INotificationRepository notifications)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -68,6 +69,7 @@ public sealed class GuardianLinkService(IGuardianRepository guardians, IAccountR
             var endedAt = Now;
             if (endedAt < link.LinkedAt) throw new GuardianException(GuardianError.Conflict);
             guardians.EndLink(link, endedAt);
+            await notifications.CancelForLinkAsync(link.Id, endedAt, ct);
             Append(scope.UserId, mosqueId, link, AuditAction.GuardianLinkEnded, ip,
                 new Dictionary<string, object?> { ["endedAt"] = null },
                 new Dictionary<string, object?> { ["endedAt"] = endedAt });

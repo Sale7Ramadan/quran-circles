@@ -736,7 +736,7 @@
         {
           "name": "Name",
           "type": "varchar(150)",
-          "rule": "required"
+          "rule": "required, nonempty, unique within mosque"
         },
         {
           "name": "Description",
@@ -746,7 +746,7 @@
         {
           "name": "Gender",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required, 1 Male / 2 Female"
         },
         {
           "name": "IsActive",
@@ -806,7 +806,7 @@
         {
           "name": "EndedAt",
           "type": "timestamptz",
-          "rule": "?"
+          "rule": "?, >= AssignedAt"
         },
         {
           "name": "AssignedByUserId",
@@ -831,7 +831,7 @@
         {
           "name": "DayOfWeek",
           "type": "smallint",
-          "rule": "required"
+          "rule": "required, 0 Saturday .. 6 Friday, unique per circle"
         },
         {
           "name": "StartTime",
@@ -841,7 +841,7 @@
         {
           "name": "EndTime",
           "type": "time",
-          "rule": "required"
+          "rule": "required, > StartTime"
         },
         {
           "name": "IsActive",

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
+using QuranCircles.BS.Features.Circles;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Mosques;
@@ -13,7 +14,7 @@ namespace QuranCircles.BS.Features.Teachers;
 
 public sealed class TeacherMembershipService(ITeacherRepository teachers, IAccountRepository users,
     IMosqueRepository mosques, ISessionRepository sessions, IAuditRepository audit,
-    IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    IUnitOfWork work, ICurrentUser current, TimeProvider clock, CircleLifecycle circleLifecycle)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -66,6 +67,7 @@ public sealed class TeacherMembershipService(ITeacherRepository teachers, IAccou
             if (membership.EndedAt != null) return false;
             var endedAt = Now;
             if (endedAt < membership.JoinedAt) throw new TeacherException(TeacherError.Conflict);
+            await circleLifecycle.EndForMembershipAsync(mosqueId, membershipId, scope.UserId, endedAt, ip, ct);
             teachers.EndMembership(membership, scope.UserId, endedAt);
             Append(scope.UserId, membership, AuditAction.TeacherMembershipEnded, ip,
                 new Dictionary<string, object?> { ["endedAt"] = null, ["endedByUserId"] = null },

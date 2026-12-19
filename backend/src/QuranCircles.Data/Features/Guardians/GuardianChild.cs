@@ -17,4 +17,7 @@ public sealed record GuardianChild
     public bool IsMosqueActive { get; init; }
     public Guid MembershipId { get; init; }
     public short Status { get; init; }
+    public Guid? CircleId { get; init; }
+    public string? CircleName { get; init; }
+    public bool? IsCircleActive { get; init; }
 }

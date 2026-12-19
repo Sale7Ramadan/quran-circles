@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
+using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.EducationLevels;
@@ -16,22 +17,23 @@ namespace QuranCircles.BS.Features.Students;
 
 public sealed class StudentService(IStudentRepository students, IAccountRepository users,
     IMosqueRepository mosques, IEducationLevelRepository levels, ISessionRepository sessions,
-    IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock, EnrollmentService enrollments)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     public async Task<StudentListResponse> ListAsync(Guid mosqueId, int page, int pageSize, string? search,
-        bool? isActive, short? gender, int? educationLevelId, short? status, string? country,
+        bool? isActive, short? gender, int? educationLevelId, Guid? circleId, Guid? levelId, short? status, string? country,
         string sortBy, bool descending, CancellationToken ct)
     {
         var scope = Scope(current.Session.UserId, current.Session.Role);
         if (page < 1 || pageSize is < 1 or > 100 || (long)(page - 1) * pageSize > int.MaxValue ||
             sortBy is not ("fullName" or "createdAt") || (gender.HasValue && gender is not (1 or 2)) ||
-            (status.HasValue && status is not (1 or 2)) || educationLevelId < 1)
+            (status.HasValue && status is not (1 or 2)) || educationLevelId < 1 ||
+            circleId == Guid.Empty || levelId == Guid.Empty)
             throw new StudentException(StudentError.InvalidInput);
         if (await mosques.GetAsync(scope, mosqueId, ct) is null) throw new StudentException(StudentError.Missing);
         var result = await students.ListAsync(scope, mosqueId, page, pageSize, search, isActive,
-            gender.HasValue ? (StudentGender)gender.Value : null, educationLevelId,
+            gender.HasValue ? (StudentGender)gender.Value : null, educationLevelId, circleId, levelId,
             status.HasValue ? (StudentMembershipStatus)status.Value : null, country, sortBy, descending, ct);
         int pages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
         return new StudentListResponse(result.Items.Select(StudentMapping.Details).ToArray(),
@@ -54,7 +56,8 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
         {
             var scope = await LockActorAsync(ct);
             if (await mosques.LockAsync(scope, mosqueId, ct) is null) throw new StudentException(StudentError.Missing);
-            if (input.Gender is not (1 or 2)) throw new StudentException(StudentError.InvalidInput);
+            if (input.Gender is not (1 or 2) || input.CircleId == Guid.Empty)
+                throw new StudentException(StudentError.InvalidInput);
             var student = new Student
             {
                 Id = Guid.NewGuid(), FullName = Name(input.FullName, 200),
@@ -88,6 +91,8 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
                     ["membershipId"] = membership.Id, ["joinedAt"] = membership.JoinedAt, ["status"] = 1
                 });
             await work.SaveChangesAsync(ct);
+            if (input.CircleId is { } circleId)
+                await enrollments.CreateWithinTransactionAsync(scope, mosqueId, student.Id, circleId, ip, ct);
             return StudentMapping.Details(await students.GetAsync(scope, mosqueId, student.Id, ct)
                 ?? throw new StudentException(StudentError.Missing));
         }, ct);

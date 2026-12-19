@@ -46,7 +46,7 @@ internal sealed class StudentRepository(QuranCirclesDbContext db) : IStudentRepo
                 other.MosqueId != mosqueId && other.EndedAt == null))));
 
     public async Task<StudentPage> ListAsync(MosqueScope scope, Guid mosqueId, int page, int pageSize,
-        string? search, bool? isActive, StudentGender? gender, int? educationLevelId,
+        string? search, bool? isActive, StudentGender? gender, int? educationLevelId, Guid? circleId, Guid? levelId,
         StudentMembershipStatus? status, string? country, string sortBy, bool descending, CancellationToken ct)
     {
         var query = Visible(scope, mosqueId);
@@ -60,6 +60,11 @@ internal sealed class StudentRepository(QuranCirclesDbContext db) : IStudentRepo
         if (educationLevelId.HasValue) query = query.Where(s => s.Account.EducationLevelId == educationLevelId.Value);
         if (status.HasValue) query = query.Where(s => s.Status == status.Value);
         if (!string.IsNullOrWhiteSpace(country)) query = query.Where(s => s.Account.Country == country.Trim());
+        if (circleId.HasValue || levelId.HasValue)
+            query = query.Where(s => db.StudentEnrollments.Any(e =>
+                e.StudentMosqueId == s.MembershipId && e.EndedAt == null &&
+                (!circleId.HasValue || e.CircleId == circleId.Value) &&
+                (!levelId.HasValue || db.Circles.Any(c => c.Id == e.CircleId && c.LevelId == levelId.Value))));
         int total = await query.CountAsync(ct);
         IOrderedQueryable<StudentEntry> ordered = (sortBy, descending) switch
         {

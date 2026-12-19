@@ -9,7 +9,8 @@ internal static class GuardianMapping
 
     public static GuardianChildDetails Child(GuardianChild c) =>
         new(c.Id, c.LinkId, c.LinkedAt, c.FullName, c.Gender, c.BirthYear, c.Country,
-            c.EducationLevelName, c.MosqueId, c.MosqueName, c.MembershipId, c.Status);
+            c.EducationLevelName, c.MosqueId, c.MosqueName, c.MembershipId, c.Status,
+            c.CircleId, c.CircleName, c.IsCircleActive);
 
     public static GuardianChildrenResponse Children(GuardianChildPage result, int page, int pageSize)
     {

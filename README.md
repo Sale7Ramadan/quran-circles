@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · دُمجت الحسابات والجلسات والجوامع والأشخاص ومستويات الحلقات. نُفّذت M-04.2 لإدارة الحلقات وتعيينات المعلمين والمواعيد الأسبوعية على فرع المراجعة. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · دُمجت المراحل حتى M-04.2. تضيف M-04.3 على فرع المراجعة تسجيل الطلاب والنقل وفترات التسجيل والقراءات المرتبطة بالحلقات. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,22 +50,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddCircles --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddStudentEnrollments --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الأحد عشر حتى `AddCircles` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات الاثنا عشر حتى `AddStudentEnrollments` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 
@@ -91,7 +91,7 @@ dotnet ef migrations list --project $data --startup-project $api
 
 ## تجربة الطلاب
 
-أنشئ الطالب عبر `POST /api/v1/mosques/{mosqueId}/students` ببيانات `userName,password,fullName,fatherName,motherName,gender,birthYear,educationLevelId`، و`country,phoneNumber` اختياريين. سنة الميلاد من 1900 حتى السنة الحالية UTC، والتحصيل المختار فعال. يبدأ الطالب بعضوية فعالة وحساب فعال، دون حلقة أو ولي في هذه الدفعة.
+أنشئ الطالب عبر `POST /api/v1/mosques/{mosqueId}/students` ببيانات `userName,password,fullName,fatherName,motherName,gender,birthYear,educationLevelId`، و`country,phoneNumber,circleId` اختياريين. سنة الميلاد من 1900 حتى السنة الحالية UTC، والتحصيل المختار فعال. يبدأ الطالب بعضوية فعالة وحساب فعال. إذا أرسلت circleId يُسجّل بالحَلقة ضمن معاملة الإنشاء نفسها؛ فشل التسجيل يرجع إنشاء الحساب والعضوية والتدقيق أيضاً. تقبل القائمة `circleId` للحلقة الحالية و`levelId` لمستوى حلقتها، مع الفلاتر السابقة. يمكن إنشاء الطالب دون حلقة ثم تسجيله لاحقاً، وربط الولي بعملية مستقلة.
 
 اقرأ القائمة أو التفاصيل واستخدم Version النصية مع PATCH. Status للعضوية 1 فعال و2 منتهٍ، وIsActive لحالة الحساب. يحمل DELETE الجسم `{"membershipId":"معرف الفترة"}`، وتعيد `POST /students/{studentId}/reactivate` بنفس الجسم إنشاء فترة جديدة في الجامع نفسه. يبقى الملف الذاتي `GET /api/v1/student/profile` متاحاً للحساب الفعال بعد إنهاء العضوية، ويستخدم مسار الهاتف الذاتي نفسه مع النسخة المقروءة. التفاصيل في [API-04](Quran_Project_Docs/08_REST_API_AR.md).
 
@@ -117,7 +117,17 @@ dotnet ef migrations list --project $data --startup-project $api
 
 اقرأ `GET /circles/{circleId}/teacher` أو `/teacher-history` ضمن بادئة الجامع. يربط PUT `/teacher` الجسم `{version,teacherId}`، ويستبدل المعلم بفترة جديدة ويحفظ السابقة؛ DELETE بالجسم `{version}` ينهي الحالي ويوقف الحلقة. يعيد GET `/schedules` النسخة والمواعيد، ويستبدل PUT الجدول كاملاً بالجسم `{version,schedules:[...]}`. تفريغ المواعيد يوقف الحلقة، وإرجاع المعلم أو المواعيد لا يفعلها تلقائياً.
 
-إنهاء عضوية المعلم ينهي تعييناتها ويوقف حلقاتها بنفس المعاملة. إيقاف حسابه يوقف حلقاته ويحفظ التعيينات، وإعادة تفعيل حسابه لا تعيدها للعمل تلقائياً. تسجيل الطلاب والنقل والقراءات الذاتية في M-04.3. التفاصيل في [API-05](Quran_Project_Docs/08_REST_API_AR.md).
+إنهاء عضوية المعلم ينهي تعييناتها ويوقف حلقاتها بنفس المعاملة. إيقاف حسابه يوقف حلقاته ويحفظ التعيينات، وإعادة تفعيل حسابه لا تعيدها للعمل تلقائياً. التفاصيل في [API-05](Quran_Project_Docs/08_REST_API_AR.md).
+
+## تجربة تسجيل الطلاب والنقل
+
+بعد إنشاء الطالب والحلقة وتفعيلها، أرسل `POST /api/v1/mosques/{mosqueId}/students/{studentId}/enrollments` بالجسم `{"circleId":"معرف الحلقة"}`. يحتاج التسجيل حساب طالب وعضوية فعالين وحلقة فعالة ضمن الجامع نفسه وبجنس مطابق. يعيد الإنشاء 201 وفترة تسجيل جديدة؛ يمنع وجود تسجيل حالي آخر. يعيد GET `/enrollments/current` الجسم `{enrollment:null}` عند عدم وجود تسجيل، ويعيد GET `/enrollments` الفترات مع pagination.
+
+للنقل، اقرأ معرّف التسجيل الحالي وأرسل `{expectedEnrollmentId,targetCircleId,reason?}` إلى POST `/transfer` ضمن بادئة الطالب نفسها. يُغلق القديم ويُنشأ الجديد بالوقت نفسه ضمن معاملة تشمل Audit؛ يرفض المعرف القديم بـ409. لإنهاء التسجيل فقط، أرسل DELETE `/enrollments/current` بالجسم `{enrollmentId}`؛ تكرار إنهاء الفترة القديمة يعيد 204 ويحفظ أي فترة أحدث. العودة للحلقة تنشئ فترة جديدة دائماً.
+
+إيقاف الحلقة أو حساب الطالب يحفظ التسجيل. إنهاء عضوية الطالب ينهي تسجيلها ذرياً، وإعادة العضوية لا تعيد التسجيل تلقائياً. يعرض GET `/circles/{circleId}/students` ضمن بادئة الجامع قائمة محدودة دون بيانات الدخول أو الاتصال، ويعيد `/summary` عددي الفترات الحالية والمنتهية فقط. الحساب الموقوف ذو التسجيل المفتوح محسوب ضمن الحالي.
+
+للمعلم `GET /api/v1/teacher/circles` و`/schedules` و`/circle-history` و`/circles/{circleId}/students`. قائمة الطلاب للمعلم الحالي بعضوية وجامع فعالين؛ المعلم السابق يقرأ بيانات فترات تعيينه فقط، حتى بعد انتهاء آخر عضوية مع بقاء حسابه فعالاً. للطالب `/api/v1/student/circle` و`/enrollments` لبياناته وحده. تضيف قراءة ابن الولي الحالي `circleId,circleName,isCircleActive` وتزيل الوصول فور فك الربط. لا تشمل هذه الدفعة سجلات تعليمية أو إحصاءاتها. العقود الدقيقة في [API-06](Quran_Project_Docs/08_REST_API_AR.md).
 
 ## بنية المشروع
 

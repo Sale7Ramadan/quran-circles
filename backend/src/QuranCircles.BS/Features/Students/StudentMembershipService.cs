@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
+using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Mosques;
@@ -13,7 +14,7 @@ namespace QuranCircles.BS.Features.Students;
 
 public sealed class StudentMembershipService(IStudentRepository students, IAccountRepository users,
     IMosqueRepository mosques, ISessionRepository sessions, IAuditRepository audit,
-    IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    IUnitOfWork work, ICurrentUser current, TimeProvider clock, EnrollmentLifecycle enrollmentLifecycle)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -25,6 +26,8 @@ public sealed class StudentMembershipService(IStudentRepository students, IAccou
             if (membership.EndedAt != null) return false;
             var endedAt = Now;
             if (endedAt < membership.JoinedAt) throw new StudentException(StudentError.Conflict);
+            await enrollmentLifecycle.EndForMembershipAsync(mosqueId, studentId, membershipId,
+                scope.UserId, endedAt, ip, ct);
             students.EndMembership(membership, endedAt);
             Append(scope.UserId, membership, AuditAction.StudentMembershipEnded, ip,
                 new Dictionary<string, object?> { ["status"] = 1, ["endedAt"] = null },

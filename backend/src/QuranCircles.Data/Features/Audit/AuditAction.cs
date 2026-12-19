@@ -37,5 +37,13 @@ public enum AuditAction : short
     CircleLevelUpdated = 33,
     CircleLevelActivated = 34,
     CircleLevelDeactivated = 35,
-    CircleLevelDeleted = 36
+    CircleLevelDeleted = 36,
+    CircleCreated = 37,
+    CircleUpdated = 38,
+    CircleActivated = 39,
+    CircleDeactivated = 40,
+    CircleDeleted = 41,
+    CircleTeacherAssigned = 42,
+    CircleTeacherAssignmentEnded = 43,
+    CircleSchedulesChanged = 44
 }

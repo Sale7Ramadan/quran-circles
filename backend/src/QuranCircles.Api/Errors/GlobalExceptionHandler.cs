@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.CircleLevels;
+using QuranCircles.BS.Features.Circles;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Students;
@@ -14,6 +15,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is CircleException circleFailure)
+        {
+            httpContext.Response.StatusCode = circleFailure.Error switch
+            {
+                CircleError.Missing => 404,
+                CircleError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, circleFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is CircleLevelException circleLevelFailure)
         {
             httpContext.Response.StatusCode = circleLevelFailure.Error switch

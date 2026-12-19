@@ -3,6 +3,7 @@ using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Students;
+using QuranCircles.BS.Features.Guardians;
 using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.Api.Errors;
@@ -12,6 +13,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is GuardianException guardianFailure)
+        {
+            httpContext.Response.StatusCode = guardianFailure.Error switch
+            {
+                GuardianError.Missing => 404,
+                GuardianError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, guardianFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is StudentException studentFailure)
         {
             httpContext.Response.StatusCode = studentFailure.Error switch

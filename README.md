@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · نُفّذت المصادقة والجلسات وإدارة الجوامع ومديريها والتحصيل الدراسي والمعلمين، وأُضيفت حسابات الطلاب وعضوياتهم وملفاتهم الذاتية ضمن M-03.3. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · نُفّذت المصادقة والجلسات وإدارة الجوامع ومديريها والتحصيل الدراسي والمعلمين والطلاب. أُضيفت حسابات أولياء الأمور وربط الأبناء والملف الذاتي ضمن M-03.4 للمراجعة. لكل استضافة جامع حسابات وقاعدة مستقلة. يعرض [دليل المصادقة](Quran_Project_Docs/06_Authentication_AR.md) عقود الويب وAndroid، وتعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,22 +50,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddStudents --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddGuardians --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الثمانية حتى `AddStudents` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات التسعة حتى `AddGuardians` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 
@@ -94,6 +94,14 @@ dotnet ef migrations list --project $data --startup-project $api
 أنشئ الطالب عبر `POST /api/v1/mosques/{mosqueId}/students` ببيانات `userName,password,fullName,fatherName,motherName,gender,birthYear,educationLevelId`، و`country,phoneNumber` اختياريين. سنة الميلاد من 1900 حتى السنة الحالية UTC، والتحصيل المختار فعال. يبدأ الطالب بعضوية فعالة وحساب فعال، دون حلقة أو ولي في هذه الدفعة.
 
 اقرأ القائمة أو التفاصيل واستخدم Version النصية مع PATCH. Status للعضوية 1 فعال و2 منتهٍ، وIsActive لحالة الحساب. يحمل DELETE الجسم `{"membershipId":"معرف الفترة"}`، وتعيد `POST /students/{studentId}/reactivate` بنفس الجسم إنشاء فترة جديدة في الجامع نفسه. يبقى الملف الذاتي `GET /api/v1/student/profile` متاحاً للحساب الفعال بعد إنهاء العضوية، ويستخدم مسار الهاتف الذاتي نفسه مع النسخة المقروءة. التفاصيل في [API-04](Quran_Project_Docs/08_REST_API_AR.md).
+
+## تجربة أولياء الأمور
+
+بـ SuperAdmin أو مدير مخول، أرسل `userName,password,fullName,phoneNumber,studentId,relationshipConfirmed:true` إلى `POST /api/v1/mosques/{mosqueId}/guardians`. الهاتف مطلوب حتى 20 محرفاً، ويُنشأ الحساب وملفه وأول ربط في معاملة واحدة. تعيد الاستجابة `id` لفترة الربط و`studentId,linkedAt,guardian`، حيث `guardian.id` معرّف الملف. اقرأ قائمة الأولياء أو تفاصيلهم ضمن الجامع، واستخدم `guardian.version` النصية مع PATCH لتعديل الاسم أو اسم الدخول أو الهاتف.
+
+لربط حساب موجود بعد التحقق من العلاقة، أرسل `{"userName":"اسم الحساب الكامل","relationshipConfirmed":true}` إلى `POST /api/v1/mosques/{mosqueId}/students/{studentId}/guardian`. يحمل DELETE للمسار نفسه `{"linkId":"معرف فترة الربط"}`. فك الربط يحجب الابن فوراً ويحفظ الفترة القديمة؛ إعادة الربط تنشئ فترة جديدة. بعد فك آخر ربط يبقى حساب الولي وملفه الذاتي فعالين.
+
+يتاح للولي `GET /api/v1/guardian/profile` و`GET /api/v1/guardian/children` و`GET /api/v1/guardian/children/{studentId}`، ويعدل هاتفه عبر مسار الهاتف الذاتي مع النسخة المقروءة، دون قبول رقم فارغ. بيانات الأبناء المعادة محدودة؛ السجلات التعليمية والملخصات والإشعارات لدفعاتها اللاحقة. راجع [عقود API-04](Quran_Project_Docs/08_REST_API_AR.md).
 
 ## بنية المشروع
 

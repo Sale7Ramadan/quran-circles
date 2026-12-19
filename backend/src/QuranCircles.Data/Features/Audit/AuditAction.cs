@@ -32,5 +32,10 @@ public enum AuditAction : short
     GuardianCreated = 28,
     GuardianUpdated = 29,
     GuardianLinked = 30,
-    GuardianLinkEnded = 31
+    GuardianLinkEnded = 31,
+    CircleLevelCreated = 32,
+    CircleLevelUpdated = 33,
+    CircleLevelActivated = 34,
+    CircleLevelDeactivated = 35,
+    CircleLevelDeleted = 36
 }

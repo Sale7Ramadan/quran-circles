@@ -686,7 +686,7 @@
         {
           "name": "Name",
           "type": "varchar(100)",
-          "rule": "required"
+          "rule": "required, nonempty, unique within mosque"
         },
         {
           "name": "Description",
@@ -696,7 +696,7 @@
         {
           "name": "DisplayOrder",
           "type": "integer",
-          "rule": "required"
+          "rule": "required, >= 0"
         },
         {
           "name": "IsActive",

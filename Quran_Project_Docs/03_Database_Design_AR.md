@@ -930,7 +930,26 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | FileType / FileSizeBytes | 1 Image، 2 Audio؛ حجم موجب |
 | Deletion metadata | DeletedAt وDeletedByUserId كلاهما موجود أو كلاهما NULL (تفصيل تنفيذ مقترح) |
 
-اعتمدت قيم StudentMosques.Status في M-03.3؛ تبقى Notifications.Type وOutbox.Status لدفعاتها. ثُبتت قيم AuditLogs.Action في قاموس الجدول، ووصلت إلى 44 مع الحلقات وتعييناتها ومواعيدها. عند إضافة عمليات جديدة يُحدّث قيد التحقق دون إعادة ترقيم القيم الموجودة. يجب منع إدخال enum غير معرف. قواعد العمل العابرة للصفوف: الدور، الجنس، العضوية النشطة، زمن التعيين، السجل المغلق، صاحب الارتباط، معلم واحد لكل حلقة نشطة (الفهرس يضمن **على الأكثر** واحداً، الخدمة تضمن وجوده)، وعدم تعديل معلم جديد لسجلات السابق. لا triggers لمنطق العمل الاعتيادي؛ معاملات وأقفال وتحقق BS.
+اعتمدت قيم StudentMosques.Status في M-03.3، وقيم Notifications.Type وNotificationOutbox.Status في M-05.2 كما أدناه. ثُبتت قيم AuditLogs.Action في قاموس الجدول ووصلت إلى 47 مع التسجيل والنقل؛ لا أكواد Audit إضافية في M-05.2. عند إضافة عمليات جديدة يُحدّث قيد التحقق دون إعادة ترقيم القيم الموجودة. يجب منع إدخال enum غير معرف. قواعد العمل العابرة للصفوف: الدور، الجنس، العضوية النشطة، زمن التعيين، السجل المغلق، صاحب الارتباط، معلم واحد لكل حلقة نشطة (الفهرس يضمن **على الأكثر** واحداً، الخدمة تضمن وجوده)، وعدم تعديل معلم جديد لسجلات السابق. لا triggers لمنطق العمل الاعتيادي؛ معاملات وأقفال وتحقق BS.
+
+ترقيم Notifications.Type المعتمد في M-05.2:
+
+| النوع | القيمة |
+|---|---|
+| RecitationCreated / RecitationUpdated / RecitationDeleted | 1 / 2 / 3 |
+| RevisionCreated / RevisionUpdated / RevisionDeleted | 4 / 5 / 6 |
+| HomeworkCreated / HomeworkUpdated / HomeworkDeleted | 7 / 8 / 9 |
+| ExaminationCreated / ExaminationUpdated / ExaminationDeleted | 10 / 11 / 12 |
+| AbsenceRecorded | 13 |
+| AttendanceCorrected | 14 |
+
+حالات Outbox: Pending=1، Processing=2، Accepted=3، Failed=4، Cancelled=5. الترقيم لا يغير مصفوفة الحضور أو معنى قبول FCM؛ لا تنفيذ للإرسال أو الحجز في M-05.2.
+
+ينفذ `20261219212923_AddNotificationFoundation` الجداول الثلاثة وFK الثمانية المحددة في المخطط، جميعها Restrict، دون تغيير الجداول السابقة أو أكواد Audit. أعمدة StudentId وStudentGuardianId وMosqueId وEntityId تبقى nullable في النموذج العام، ويستلزم CHECK وجودها للأنواع التعليمية المدعومة حالياً. تفرض قيود المحتوى العنوان غير الفارغ حتى 200 محرف، والنص غير الفارغ، وعدم سبق ReadAt للإنشاء. تتحقق مطابقة الطالب والمستلم والجامع والربط في BS؛ لا تكفي FK المنفصلة لإثباتها.
+
+يفرض UserDevices ملكية الجلسة بالمفتاح المركب، وFID فريداً غير فارغ من NULL عند النشاط وNULL عند التعطيل، وتسجيلاً فعالاً واحداً للجلسة. لا يعاد استخدام صف التسجيل القديم ولا تحذف سجلاته في هذه الدفعة. لا تفسر قيمة FID أو تضيف حداً لطولها من هذا الترحيل. يفرض Outbox تطابق المستلم مع الإشعار والجهاز بمفتاحين مركبين، وفرادة NotificationId/UserDeviceId، وAttemptCount غير سالب. يوجد NextAttemptAt في Pending فقط، وLeaseUntil/ClaimToken معاً في Processing فقط، وProcessedAt في الحالات النهائية فقط؛ تمسح بيانات الحجز والموعد عند الإلغاء. Accepted لا يحتفظ بـLastError. حدود المحاولات وتنفيذ الحجز والاحتفاظ لمرحلة M-07.
+
+أضيفت فهارس المستلم/وقت الإنشاء/Id، وغير المقروء الجزئي بصورة مستقلة، وStudentGuardianId، وCreatedAt/Id للتنظيف، وPending/Processing الجزئيان، وفهارس FK والفرادة. يمنح notifications-grants.sql حساب التطبيق SELECT/INSERT/UPDATE فقط للجداول الثلاثة دون DELETE أو TRUNCATE؛ تضاف صلاحية تنظيف Notifications/Outbox مع خدمة الاحتفاظ في M-07. لا حذف تعاقبي. Down المولد يحذف Outbox ثم Notifications ثم UserDevices؛ فحص Up/Down/Up يطبق على القاعدة المعزولة الفارغة قبل بيانات الحالات، وليس تراجعاً عن بيانات التطوير.
 
 ## 4. فهارس القراءة المقترحة
 

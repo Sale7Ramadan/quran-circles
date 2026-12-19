@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · دُمجت المراحل حتى M-04 كاملة. تضيف M-05.1 على فرع المراجعة مرجع مصحف المدينة برواية حفص والتحقق المشترك من نطاقات الصفحات. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · دُمجت المراحل حتى M-05.1. تضيف M-05.2 على فرع المراجعة أساس Notifications وOutbox وحفظهما ضمن معاملة العملية، وإلغاء المهام مع فك الربط أو إلغاء الجلسات. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,22 +50,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddStudentEnrollments --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddNotificationFoundation --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الاثنا عشر حتى `AddStudentEnrollments` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات الثلاثة عشر حتى `AddNotificationFoundation` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 
@@ -131,7 +131,9 @@ dotnet ef migrations list --project $data --startup-project $api
 
 ## بنية المشروع
 
-مرجع المصحف في M-05.1: `MushafReference` داخل BS يثبت 604 صفحات و30 جزءاً، و`QuranPageRangeValidator.TryCountPages` يتحقق من الجزء وحدود الصفحات ويعيد العدد شاملاً الطرفين. تعيد الدالة false وعدداً صفراً للنطاق غير الصحيح. تُقبل الصفحات المشتركة 62 و121 و201 و502 مع أي من جزأيها وفق القرار المعتمد. المصدر وخريطة الحدود في [مرجع المصحف](Quran_Project_Docs/03_Database_Design_AR.md#مرجع-المصحف-المعتمد-في-m-051). لا يلزم ترحيل قاعدة جديد لهذه الدفعة؛ تتكامل الخدمة مع السجلات التعليمية عند تنفيذها بعد تجهيز الإشعارات، ولا تضيف M-05.1 مسارات HTTP.
+أساس الإشعارات في M-05.2: تجهز NotificationService الحدث المؤهل ولقطته ومهمة لكل جهاز مؤهل ضمن معاملة الخدمة التعليمية نفسها، دون حفظ مستقل. يلغى العمل المعلق عند فك فترة ربط الولي، وتتعطل تسجيلات الجلسات الملغاة وتزال FID وتلغى مهامها مع العملية نفسها. لا توجد endpoints للإشعارات أو الأجهزة أو إرسال FCM في هذه الدفعة؛ ستستخدم خدمة التسميع الأساس عند تنفيذها، ويستكمل التدفق في M-07. تفاصيل النطاق والأهلية والأقفال في [تصميم الإشعارات](Quran_Project_Docs/10_Notification_Design_AR.md).
+
+مرجع المصحف في M-05.1: `MushafReference` داخل BS يثبت 604 صفحات و30 جزءاً، و`QuranPageRangeValidator.TryCountPages` يتحقق من الجزء وحدود الصفحات ويعيد العدد شاملاً الطرفين. تعيد الدالة false وعدداً صفراً للنطاق غير الصحيح. تُقبل الصفحات المشتركة 62 و121 و201 و502 مع أي من جزأيها وفق القرار المعتمد. المصدر وخريطة الحدود في [مرجع المصحف](Quran_Project_Docs/03_Database_Design_AR.md#مرجع-المصحف-المعتمد-في-m-051). لم تحتج M-05.1 إلى ترحيل قاعدة جديد؛ تتكامل الخدمة مع السجلات التعليمية عند تنفيذها بعد تجهيز الإشعارات، ولا تضيف M-05.1 مسارات HTTP.
 
 | المسار | المسؤولية |
 |---|---|

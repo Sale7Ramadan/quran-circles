@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219183731_AddStudentEnrollments";
+    public override string LastMigrationId => "20261219212923_AddNotificationFoundation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -616,7 +616,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("StudentEnrollments", t =>
                     {
-                        t.HasCheckConstraint("CK_StudentEnrollments_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"EnrolledAt\" AND \"EndedByUserId\" IS NOT NULL)");
+                        t.HasCheckConstraint("CK_StudentEnrollments_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\r\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"EnrolledAt\" AND \"EndedByUserId\" IS NOT NULL)");
                     });
             });
 
@@ -794,6 +794,189 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Mosques");
             });
 
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("EntityId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("MosqueId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("ReadAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("RecipientUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("StudentGuardianId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<short>("Type")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MosqueId");
+
+                b.HasIndex("StudentGuardianId");
+
+                b.HasIndex("StudentId");
+
+                b.HasIndex("CreatedAt", "Id");
+
+                b.HasIndex("RecipientUserId", "CreatedAt", "Id");
+
+                b.HasIndex(new[] { "RecipientUserId", "CreatedAt", "Id" }, "IX_Notifications_Unread")
+                    .HasFilter("\"ReadAt\" IS NULL");
+
+                b.ToTable("Notifications", t =>
+                    {
+                        t.HasCheckConstraint("CK_Notifications_Content", "length(btrim(\"Title\")) > 0 AND length(btrim(\"Body\")) > 0");
+
+                        t.HasCheckConstraint("CK_Notifications_Education", "\"StudentId\" IS NOT NULL AND \"StudentGuardianId\" IS NOT NULL\nAND \"MosqueId\" IS NOT NULL AND \"EntityId\" IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_Notifications_ReadAt", "\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\"");
+
+                        t.HasCheckConstraint("CK_Notifications_Type", "\"Type\" BETWEEN 1 AND 14");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.NotificationOutbox", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AttemptCount")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("ClaimToken")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastError")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("LeaseUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("NotificationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("ProcessedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("RecipientUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<short>("Status")
+                    .HasColumnType("smallint");
+
+                b.Property<Guid>("UserDeviceId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LeaseUntil", "Id")
+                    .HasFilter("\"Status\" = 2");
+
+                b.HasIndex("NextAttemptAt", "Id")
+                    .HasFilter("\"Status\" = 1");
+
+                b.HasIndex("NotificationId", "RecipientUserId");
+
+                b.HasIndex("NotificationId", "UserDeviceId")
+                    .IsUnique();
+
+                b.HasIndex("UserDeviceId", "RecipientUserId");
+
+                b.ToTable("NotificationOutbox", t =>
+                    {
+                        t.HasCheckConstraint("CK_NotificationOutbox_Accepted", "\"Status\" <> 3 OR \"LastError\" IS NULL");
+
+                        t.HasCheckConstraint("CK_NotificationOutbox_AttemptCount", "\"AttemptCount\" >= 0");
+
+                        t.HasCheckConstraint("CK_NotificationOutbox_State", "(\"Status\" = 1 AND \"NextAttemptAt\" IS NOT NULL AND \"ProcessedAt\" IS NULL\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL) OR\n(\"Status\" = 2 AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NULL\n    AND \"LeaseUntil\" IS NOT NULL AND \"ClaimToken\" IS NOT NULL) OR\n(\"Status\" IN (3, 4, 5) AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NOT NULL\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL)");
+
+                        t.HasCheckConstraint("CK_NotificationOutbox_Status", "\"Status\" BETWEEN 1 AND 5");
+
+                        t.HasCheckConstraint("CK_NotificationOutbox_Timestamps", "(\"NextAttemptAt\" IS NULL OR \"NextAttemptAt\" >= \"CreatedAt\") AND\n(\"LeaseUntil\" IS NULL OR \"LeaseUntil\" > \"CreatedAt\") AND\n(\"ProcessedAt\" IS NULL OR \"ProcessedAt\" >= \"CreatedAt\")");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.UserDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DeviceName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("FirebaseInstallationId")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FirebaseInstallationId")
+                    .IsUnique();
+
+                b.HasIndex("SessionId")
+                    .IsUnique()
+                    .HasFilter("\"IsActive\" = TRUE");
+
+                b.HasIndex("SessionId", "UserId");
+
+                b.HasIndex("UserId", "IsActive");
+
+                b.ToTable("UserDevices", t =>
+                    {
+                        t.HasCheckConstraint("CK_UserDevices_LastSeenAt", "\"LastSeenAt\" >= \"CreatedAt\"");
+
+                        t.HasCheckConstraint("CK_UserDevices_Registration", "(\"IsActive\" AND \"FirebaseInstallationId\" IS NOT NULL) OR\n(NOT \"IsActive\" AND \"FirebaseInstallationId\" IS NULL)");
+                    });
+            });
+
         modelBuilder.Entity("QuranCircles.Data.Features.Sessions.RefreshToken", b =>
             {
                 b.Property<Guid>("Id")
@@ -878,8 +1061,6 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
-
-                b.HasAlternateKey("Id", "UserId");
 
                 b.HasIndex("UserId", "RevokedAt");
 
@@ -1401,6 +1582,63 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UpdatedByUserId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.Notification", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Mosques.Mosque", null)
+                    .WithMany()
+                    .HasForeignKey("MosqueId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("RecipientUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Guardians.StudentGuardianLink", null)
+                    .WithMany()
+                    .HasForeignKey("StudentGuardianId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("QuranCircles.Data.Features.Students.Student", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.NotificationOutbox", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Notifications.Notification", null)
+                    .WithMany()
+                    .HasForeignKey("NotificationId", "RecipientUserId")
+                    .HasPrincipalKey("Id", "RecipientUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Notifications.UserDevice", null)
+                    .WithMany()
+                    .HasForeignKey("UserDeviceId", "RecipientUserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Notifications.UserDevice", b =>
+            {
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Features.Sessions.UserSession", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("QuranCircles.Data.Features.Sessions.RefreshToken", b =>

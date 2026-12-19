@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using QuranCircles.Data.Features.Notifications;
 using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.Data.Features.Sessions;
 
-internal sealed class SessionRepository(QuranCirclesDbContext db) : ISessionRepository
+internal sealed class SessionRepository(QuranCirclesDbContext db, IUserDeviceRepository devices) : ISessionRepository
 {
     private IQueryable<UserSession> Live(Guid userId, DateTime now) =>
         db.UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null &&
@@ -44,6 +45,8 @@ internal sealed class SessionRepository(QuranCirclesDbContext db) : ISessionRepo
     public async Task<int> RevokeAsync(Guid userId, Guid? only, Guid? except, string reason,
         DateTime now, CancellationToken ct)
     {
+        if (db.Database.CurrentTransaction == null)
+            throw new InvalidOperationException("Session revocation requires the caller's transaction.");
         var target = db.UserSessions.Where(s => s.UserId == userId);
         if (only.HasValue) target = target.Where(s => s.Id == only.Value);
         if (except.HasValue) target = target.Where(s => s.Id != except.Value);
@@ -54,6 +57,7 @@ internal sealed class SessionRepository(QuranCirclesDbContext db) : ISessionRepo
         await db.RefreshTokens.Where(t => t.RevokedAt == null && target.Any(s => s.Id == t.SessionId))
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), ct);
 
+        await devices.DisableForSessionsAsync(userId, only, except, now, ct);
         return count;
     }
 

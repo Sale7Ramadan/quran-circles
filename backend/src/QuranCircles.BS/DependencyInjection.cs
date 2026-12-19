@@ -5,6 +5,7 @@ using QuranCircles.BS.Features.CircleLevels;
 using QuranCircles.BS.Features.Circles;
 using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.BS.Features.EducationLevels;
+using QuranCircles.BS.Features.Education;
 using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Students;
 using QuranCircles.BS.Features.Guardians;
@@ -18,6 +19,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddBusinessServices(this IServiceCollection services) =>
         services.AddSingleton(TimeProvider.System)
+            .AddSingleton<QuranPageRangeValidator>()
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
             .AddScoped<SessionService>()

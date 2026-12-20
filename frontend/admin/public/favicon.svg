@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>حلقات القرآن</title>
+  <rect width="32" height="32" rx="6" fill="#145249"/>
+  <path d="M23 6v20l-3-2-3 2V6z" fill="#b68a35"/>
+  <path d="M7 10h6M7 16h6M7 22h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</svg>

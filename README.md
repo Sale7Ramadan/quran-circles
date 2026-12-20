@@ -155,3 +155,5 @@ dotnet ef migrations list --project $data --startup-project $api
 | [وثائق التصميم](Quran_Project_Docs/README.md) | المتطلبات والقرارات المعتمدة والمخططات |
 
 اتجاه الاعتماد `Api → BS → Data`. يستخدم `Api` مرجعه المباشر إلى `Data` لتسجيل الخدمات فقط. تشرح [معايير API](Quran_Project_Docs/08_REST_API_AR.md) بنية الأخطاء، وتحدد [إرشادات العمل](Quran_Project_Docs/WORKING_GUIDELINES.md) أسلوب متابعة التنفيذ.
+
+داخل كل ميزة في Data تبقى Entities وRepositories وواجهاتها وEnums في جذر الميزة، وتجمع أنواع مدخلات المستودع ونتائج الاستعلام ضمن `Models`، مثل [نماذج التسميع](backend/src/QuranCircles.Data/Features/Recitations/Models) و[نماذج التسجيلات](backend/src/QuranCircles.Data/Features/Enrollments/Models). تشمل هذه الأنواع Page وEntry وFilter وScope وبيانات العلاقات؛ لا تضيف جداول إلى DB ولا تمثل استجابات HTTP. تعيد Data المعلومات اللازمة، وتطبق BS قواعد العمل والمابينغ؛ حساب IsClosed موحد داخل RecitationAccess للتفاصيل والقائمة والكتابة.

@@ -1,3 +1,5 @@
+using QuranCircles.Data.Features.Notifications.Models;
+
 namespace QuranCircles.Data.Features.Notifications;
 
 public interface INotificationRepository

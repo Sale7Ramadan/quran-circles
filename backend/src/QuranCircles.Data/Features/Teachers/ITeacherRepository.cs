@@ -1,4 +1,5 @@
-using QuranCircles.Data.Features.Mosques;
+using QuranCircles.Data.Features.Mosques.Models;
+using QuranCircles.Data.Features.Teachers.Models;
 
 namespace QuranCircles.Data.Features.Teachers;
 

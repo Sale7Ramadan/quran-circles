@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Students;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Recitations.Models;
 
 namespace QuranCircles.Data.Features.Recitations;
 
 internal sealed class RecitationRepository(QuranCirclesDbContext db) : IRecitationRepository
 {
-    private IQueryable<RecitationContext> Contexts =>
+    private IQueryable<RecitationContextData> Contexts =>
         from enrollment in db.StudentEnrollments.AsNoTracking()
         join membership in db.StudentMosques on enrollment.StudentMosqueId equals membership.Id
         join student in db.Students on membership.StudentId equals student.Id
@@ -17,7 +18,7 @@ internal sealed class RecitationRepository(QuranCirclesDbContext db) : IRecitati
         join teacherMembership in db.TeacherMosques on assignment.TeacherMosqueId equals teacherMembership.Id
         join teacher in db.Teachers on teacherMembership.TeacherId equals teacher.Id
         join teacherUser in db.Users on teacher.UserId equals teacherUser.Id
-        select new RecitationContext
+        select new RecitationContextData
         {
             StudentId = student.Id, StudentUserId = student.UserId, StudentName = student.FullName,
             IsStudentActive = studentUser.IsActive,
@@ -86,7 +87,7 @@ internal sealed class RecitationRepository(QuranCirclesDbContext db) : IRecitati
     public Task<Guid?> OwnStudentIdAsync(Guid userId, CancellationToken ct) =>
         db.Students.Where(s => s.UserId == userId).Select(s => (Guid?)s.Id).SingleOrDefaultAsync(ct);
 
-    public Task<RecitationContext?> CurrentContextAsync(Guid mosqueId, Guid studentId, CancellationToken ct) =>
+    public Task<RecitationContextData?> CurrentContextAsync(Guid mosqueId, Guid studentId, CancellationToken ct) =>
         Contexts.SingleOrDefaultAsync(c => c.MosqueId == mosqueId && c.StudentId == studentId &&
             c.EnrollmentEndedAt == null && c.AssignmentEndedAt == null &&
             c.MembershipEndedAt == null && c.MembershipStatus == 1, ct);
@@ -116,8 +117,8 @@ internal sealed class RecitationRepository(QuranCirclesDbContext db) : IRecitati
                 TeacherId = e.Context.TeacherId, TeacherName = e.Context.TeacherName,
                 RecitationAt = e.Record.RecitationAt, JuzNumber = e.Record.JuzNumber,
                 FromPage = e.Record.FromPage, ToPage = e.Record.ToPage, Version = e.Record.Version,
-                IsClosed = e.Context.EnrollmentEndedAt != null || e.Context.AssignmentEndedAt != null ||
-                    e.Context.MembershipEndedAt != null || e.Context.TeacherMembershipEndedAt != null
+                EnrollmentEndedAt = e.Context.EnrollmentEndedAt, AssignmentEndedAt = e.Context.AssignmentEndedAt,
+                MembershipEndedAt = e.Context.MembershipEndedAt, TeacherMembershipEndedAt = e.Context.TeacherMembershipEndedAt
             }).ToListAsync(ct);
         return new(rows, count);
     }

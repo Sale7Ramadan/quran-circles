@@ -1,4 +1,5 @@
-using QuranCircles.Data.Features.Mosques;
+using QuranCircles.Data.Features.Enrollments.Models;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.Data.Features.Enrollments;
 

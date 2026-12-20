@@ -1,4 +1,5 @@
 using QuranCircles.Data.Features.Circles;
+using QuranCircles.Data.Features.Circles.Models;
 
 namespace QuranCircles.BS.Features.Circles;
 

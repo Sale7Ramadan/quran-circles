@@ -6,6 +6,7 @@ using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Notifications;
 using QuranCircles.Data.Features.Recitations;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Recitations.Models;
 
 namespace QuranCircles.BS.Features.Recitations;
 
@@ -123,7 +124,7 @@ public sealed class RecitationService(IRecitationRepository records, RecitationA
         return (entry, record);
     }
 
-    private static void Owner(RecitationReader actor, RecitationContext context)
+    private static void Owner(RecitationReader actor, RecitationContextData context)
     {
         if (actor.Role == "Teacher" && actor.UserId != context.TeacherUserId) throw new AccountException(AccountError.Forbidden);
     }

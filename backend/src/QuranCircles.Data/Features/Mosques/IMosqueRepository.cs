@@ -1,3 +1,5 @@
+using QuranCircles.Data.Features.Mosques.Models;
+
 namespace QuranCircles.Data.Features.Mosques;
 
 public interface IMosqueRepository

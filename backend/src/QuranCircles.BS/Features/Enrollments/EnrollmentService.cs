@@ -2,8 +2,8 @@ using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.Enrollments;
-using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.BS.Features.Enrollments;
 

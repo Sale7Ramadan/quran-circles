@@ -1,0 +1,22 @@
+namespace QuranCircles.Data.Features.Revisions;
+
+public sealed class RevisionRecord
+{
+    public Guid Id { get; set; }
+    public Guid StudentEnrollmentId { get; set; }
+    public Guid CircleTeacherId { get; set; }
+    public Guid CircleId { get; set; }
+    public DateTime RevisionAt { get; set; }
+    public short JuzNumber { get; set; }
+    public short FromPage { get; set; }
+    public short ToPage { get; set; }
+    public string? RevisionText { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public Guid CreatedByUserId { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public Guid? UpdatedByUserId { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public Guid? DeletedByUserId { get; set; }
+    public uint Version { get; set; }
+}

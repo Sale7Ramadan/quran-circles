@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Education;
 using QuranCircles.Data.Features.Recitations.Models;
 
 namespace QuranCircles.BS.Features.Recitations;
@@ -10,7 +11,7 @@ internal static class RecitationMapping
         return new(r.Id, c.StudentId, c.StudentName, c.MosqueId, c.CircleId, c.CircleName,
             r.StudentEnrollmentId, r.CircleTeacherId, c.TeacherId, c.TeacherName,
             r.RecitationAt, r.JuzNumber, r.FromPage, r.ToPage, r.ToPage - r.FromPage + 1,
-            r.MemorizationText, r.RecitationText, r.Notes, r.CreatedAt, r.UpdatedAt, RecitationAccess.IsClosed(c), r.Version);
+            r.MemorizationText, r.RecitationText, r.Notes, r.CreatedAt, r.UpdatedAt, EducationAccess.IsClosed(c), r.Version);
     }
 
     public static RecitationListResponse List(RecitationPage result, int page, int size)
@@ -19,7 +20,7 @@ internal static class RecitationMapping
         return new(result.Items.Select(r => new RecitationListItem(r.Id, r.StudentId, r.StudentName,
             r.MosqueId, r.CircleId, r.CircleName, r.EnrollmentId, r.AssignmentId, r.TeacherId, r.TeacherName,
             r.RecitationAt, r.JuzNumber, r.FromPage, r.ToPage, r.ToPage - r.FromPage + 1,
-            RecitationAccess.IsClosed(r.EnrollmentEndedAt, r.AssignmentEndedAt, r.MembershipEndedAt, r.TeacherMembershipEndedAt), r.Version)).ToArray(),
+            EducationAccess.IsClosed(r.EnrollmentEndedAt, r.AssignmentEndedAt, r.MembershipEndedAt, r.TeacherMembershipEndedAt), r.Version)).ToArray(),
             page, size, result.TotalCount, pages, page < pages, page > 1);
     }
 }

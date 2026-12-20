@@ -1,7 +1,7 @@
-namespace QuranCircles.Data.Features.Recitations.Models;
+namespace QuranCircles.Data.Features.Education.Models;
 
 // Joined relationship data; eligibility and closure rules belong to BS.
-public sealed class RecitationContextData
+public sealed class EducationContextData
 {
     public Guid StudentId { get; init; }
     public Guid StudentUserId { get; init; }

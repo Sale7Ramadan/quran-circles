@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuranCircles.Api.Features.Education;
 using QuranCircles.BS.Features.Recitations;
 
 namespace QuranCircles.Api.Features.Recitations;
@@ -10,7 +11,7 @@ namespace QuranCircles.Api.Features.Recitations;
 public sealed class RecitationsController(RecitationService records, RecitationReadService reads) : ControllerBase
 {
     [HttpGet]
-    public Task<RecitationListResponse> List(Guid mosqueId, Guid studentId, [FromQuery] RecitationPageQuery query, CancellationToken ct) =>
+    public Task<RecitationListResponse> List(Guid mosqueId, Guid studentId, [FromQuery] EducationPageQuery query, CancellationToken ct) =>
         reads.ListAsync(mosqueId, studentId, query.Page, query.PageSize, query.EnrollmentId, query.FromDate, query.ToDate, ct);
 
     [HttpGet("{id:guid}")]
@@ -29,7 +30,7 @@ public sealed class RecitationsController(RecitationService records, RecitationR
         records.PatchAsync(mosqueId, studentId, id, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete(Guid mosqueId, Guid studentId, Guid id, RecitationVersionRequest request, CancellationToken ct)
+    public async Task<IActionResult> Delete(Guid mosqueId, Guid studentId, Guid id, EducationVersionRequest request, CancellationToken ct)
     {
         await records.DeleteAsync(mosqueId, studentId, id, request.Version, HttpContext.Connection.RemoteIpAddress, ct);
         return NoContent();

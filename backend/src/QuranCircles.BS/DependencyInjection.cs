@@ -3,17 +3,19 @@ using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.CircleLevels;
 using QuranCircles.BS.Features.Circles;
-using QuranCircles.BS.Features.Enrollments;
-using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Education;
+using QuranCircles.BS.Features.EducationLevels;
+using QuranCircles.BS.Features.Enrollments;
+using QuranCircles.BS.Features.Guardians;
+using QuranCircles.BS.Features.Homeworks;
+using QuranCircles.BS.Features.MosqueAdmins;
+using QuranCircles.BS.Features.Mosques;
 using QuranCircles.BS.Features.Notifications;
 using QuranCircles.BS.Features.Recitations;
-using QuranCircles.BS.Features.Teachers;
-using QuranCircles.BS.Features.Students;
-using QuranCircles.BS.Features.Guardians;
+using QuranCircles.BS.Features.Revisions;
 using QuranCircles.BS.Features.Sessions;
-using QuranCircles.BS.Features.Mosques;
-using QuranCircles.BS.Features.MosqueAdmins;
+using QuranCircles.BS.Features.Students;
+using QuranCircles.BS.Features.Teachers;
 
 namespace QuranCircles.BS;
 
@@ -23,9 +25,14 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System)
             .AddSingleton<QuranPageRangeValidator>()
             .AddScoped<NotificationService>()
-            .AddScoped<RecitationAccess>()
+            .AddScoped<EducationAccess>()
+            .AddScoped<StudentEducationService>()
             .AddScoped<RecitationService>()
             .AddScoped<RecitationReadService>()
+            .AddScoped<RevisionService>()
+            .AddScoped<RevisionReadService>()
+            .AddScoped<HomeworkService>()
+            .AddScoped<HomeworkReadService>()
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
             .AddScoped<SessionService>()

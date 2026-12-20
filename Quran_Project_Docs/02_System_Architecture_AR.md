@@ -77,6 +77,8 @@ docs/
 
 يقع الدخول والتجديد والتحقق الحي تحت `BS/Features/Auth`، وتعيش إدارة الجلسات تحت `BS/Features/Sessions` وإدارة الحسابات تحت `BS/Features/Accounts`. في API تتوزع Controllers وعقود HTTP بين `Features/Auth` و`Features/Accounts`، وتُضبط مصادقة JWT في `Authentication`.
 
+توسعة M-05.4: انتقل المشترك بين التسميع والمراجعة والواجبات إلى Features/Education: EducationQueries داخل Data للاستعلامات المقيدة بالنطاق، وEducationContextRepository لقراءة وقفل العلاقات، وEducationAccess داخل BS للتحقق والصلاحيات والإغلاق والمعاملة والتدقيق. صارت بيانات العلاقات EducationContextData والقارئ EducationReader والفلتر EducationFilter ضمن Data/Features/Education/Models. عقود query/version ومحوّل الوقت مشتركة داخل API/Features/Education. لكل سجل Entity وRepository وService وMapping وDTO مستقلة. ملخص الطالب يجمع SQL واحداً دون نصوص أو جدول تجميع. لا Generic Repository أو إطار صلاحيات أو مشروع أو طبقة جديدة.
+
 ## 5. الوصول للبيانات والمعاملات
 
 - DbContext واحد Scoped تشترك به المستودعات ووحدة العمل. لا SaveChanges داخل المستودعات الاعتيادية؛ نقطة الحفظ في UoW.

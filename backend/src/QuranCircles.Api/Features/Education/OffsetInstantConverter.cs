@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using QuranCircles.BS.Features.Education;
 
-namespace QuranCircles.Api.Features.Recitations;
+namespace QuranCircles.Api.Features.Education;
 
 public sealed class OffsetInstantConverter : JsonConverter<DateTimeOffset?>
 {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuranCircles.Api.Features.Education;
 using QuranCircles.BS.Features.Recitations;
 
 namespace QuranCircles.Api.Features.Recitations;
@@ -9,7 +10,7 @@ namespace QuranCircles.Api.Features.Recitations;
 public sealed class StudentRecitationsController(RecitationReadService reads) : ControllerBase
 {
     [HttpGet]
-    public Task<RecitationListResponse> List([FromQuery] RecitationPageQuery query, CancellationToken ct) =>
+    public Task<RecitationListResponse> List([FromQuery] EducationPageQuery query, CancellationToken ct) =>
         reads.OwnListAsync(query.Page, query.PageSize, query.EnrollmentId, query.FromDate, query.ToDate, ct);
     [HttpGet("{id:guid}")]
     public Task<RecitationDetails> Get(Guid id, CancellationToken ct) => reads.OwnGetAsync(id, ct);

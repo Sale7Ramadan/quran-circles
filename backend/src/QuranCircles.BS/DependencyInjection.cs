@@ -7,6 +7,7 @@ using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Education;
 using QuranCircles.BS.Features.Notifications;
+using QuranCircles.BS.Features.Recitations;
 using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Students;
 using QuranCircles.BS.Features.Guardians;
@@ -22,6 +23,9 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System)
             .AddSingleton<QuranPageRangeValidator>()
             .AddScoped<NotificationService>()
+            .AddScoped<RecitationAccess>()
+            .AddScoped<RecitationService>()
+            .AddScoped<RecitationReadService>()
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
             .AddScoped<SessionService>()

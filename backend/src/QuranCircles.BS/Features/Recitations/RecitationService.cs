@@ -1,0 +1,143 @@
+using System.Net;
+using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Education;
+using QuranCircles.BS.Features.Notifications;
+using QuranCircles.Data.Features.Audit;
+using QuranCircles.Data.Features.Notifications;
+using QuranCircles.Data.Features.Recitations;
+using QuranCircles.Data.Persistence;
+
+namespace QuranCircles.BS.Features.Recitations;
+
+public sealed class RecitationService(IRecitationRepository records, RecitationAccess access,
+    NotificationService notifications, IUnitOfWork work)
+{
+    public Task<RecitationDetails> CreateAsync(Guid mosqueId, Guid studentId, CreateRecitation input,
+        IPAddress? ip, CancellationToken ct) => access.TransactionAsync(async () =>
+        {
+            var actor = await access.LockActorAsync(ct);
+            if (!await records.HasReadContextAsync(actor, mosqueId, studentId, ct)) throw new RecitationException(RecitationError.Missing);
+            var candidate = await records.CurrentContextAsync(mosqueId, studentId, ct)
+                ?? throw new RecitationException(RecitationError.Conflict, "يحتاج الطالب تسجيلاً وتعيين معلم حاليين.");
+            Owner(actor, candidate);
+            await access.LockContextAsync(actor, candidate, ct);
+            if (!await records.HasReadContextAsync(actor, mosqueId, studentId, ct)) throw new RecitationException(RecitationError.Missing);
+            var context = await records.CurrentContextAsync(mosqueId, studentId, ct)
+                ?? throw new RecitationException(RecitationError.Conflict);
+            if (context.EnrollmentId != candidate.EnrollmentId || context.AssignmentId != candidate.AssignmentId)
+                throw new RecitationException(RecitationError.Conflict);
+            RecitationAccess.Writer(actor, context);
+            var now = access.Now;
+            var record = new RecitationRecord
+            {
+                Id = Guid.NewGuid(), StudentEnrollmentId = context.EnrollmentId,
+                CircleTeacherId = context.AssignmentId, CircleId = context.CircleId,
+                RecitationAt = input.RecitationAt.HasValue ? EducationTime.Microseconds(input.RecitationAt.Value.UtcDateTime) : now,
+                JuzNumber = input.JuzNumber, FromPage = input.FromPage, ToPage = input.ToPage,
+                MemorizationText = RecitationAccess.Text(input.MemorizationText),
+                RecitationText = RecitationAccess.Text(input.RecitationText), Notes = RecitationAccess.Text(input.Notes),
+                CreatedAt = now, CreatedByUserId = actor.UserId
+            };
+            access.Validate(record, context, now);
+            records.Add(record);
+            access.Append(actor.UserId, mosqueId, record, AuditAction.RecitationCreated, null,
+                new { studentId, enrollmentId = record.StudentEnrollmentId, assignmentId = record.CircleTeacherId,
+                    record.CircleId, record.RecitationAt, record.JuzNumber, record.FromPage, record.ToPage,
+                    record.MemorizationText, record.RecitationText, record.Notes }, ip);
+            await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.RecitationCreated)], ct);
+            await work.SaveChangesAsync(ct);
+            return RecitationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
+                ?? throw new RecitationException(RecitationError.Missing));
+        }, ct);
+
+    public Task<RecitationDetails> PatchAsync(Guid mosqueId, Guid studentId, Guid id, uint version,
+        IReadOnlyDictionary<string, object?> changes, IPAddress? ip, CancellationToken ct) =>
+        access.TransactionAsync(async () =>
+        {
+            var actor = await access.LockActorAsync(ct);
+            var (entry, record) = await LockAsync(actor, mosqueId, studentId, id, ct);
+            if (record.DeletedAt != null) throw new RecitationException(RecitationError.Missing);
+            RecitationAccess.Writer(actor, entry.Context);
+            Version(record, version);
+            var before = new Dictionary<string, object?>();
+            var after = new Dictionary<string, object?>();
+            void Set<T>(string key, T old, T value, Action<T> assign)
+            {
+                if (EqualityComparer<T>.Default.Equals(old, value)) return;
+                before[key] = old; after[key] = value; assign(value);
+            }
+            foreach (var (key, value) in changes)
+            {
+                switch (key)
+                {
+                    case "juzNumber": Set(key, record.JuzNumber, RequiredShort(value), v => record.JuzNumber = v); break;
+                    case "fromPage": Set(key, record.FromPage, RequiredShort(value), v => record.FromPage = v); break;
+                    case "toPage": Set(key, record.ToPage, RequiredShort(value), v => record.ToPage = v); break;
+                    case "recitationAt":
+                        if (value is not DateTimeOffset instant) throw new RecitationException(RecitationError.InvalidInput);
+                        Set(key, record.RecitationAt, EducationTime.Microseconds(instant.UtcDateTime), v => record.RecitationAt = v); break;
+                    case "memorizationText": Set(key, record.MemorizationText, Text(value), v => record.MemorizationText = v); break;
+                    case "recitationText": Set(key, record.RecitationText, Text(value), v => record.RecitationText = v); break;
+                    case "notes": Set(key, record.Notes, Text(value), v => record.Notes = v); break;
+                    default: throw new RecitationException(RecitationError.InvalidInput);
+                }
+            }
+            var now = access.Now;
+            access.Validate(record, entry.Context, now);
+            if (after.Count == 0) return RecitationMapping.Details(entry);
+            record.UpdatedAt = now; record.UpdatedByUserId = actor.UserId;
+            access.Append(actor.UserId, mosqueId, record, AuditAction.RecitationUpdated, before, after, ip);
+            await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RecitationUpdated)], ct);
+            await work.SaveChangesAsync(ct);
+            return RecitationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, id, false, ct)
+                ?? throw new RecitationException(RecitationError.Missing));
+        }, ct);
+
+    public Task DeleteAsync(Guid mosqueId, Guid studentId, Guid id, uint version, IPAddress? ip, CancellationToken ct) =>
+        access.TransactionAsync(async () =>
+        {
+            var actor = await access.LockActorAsync(ct);
+            var (entry, record) = await LockAsync(actor, mosqueId, studentId, id, ct);
+            Owner(actor, entry.Context);
+            if (record.DeletedAt != null) return false;
+            RecitationAccess.Writer(actor, entry.Context);
+            Version(record, version);
+            record.DeletedAt = access.Now; record.DeletedByUserId = actor.UserId;
+            access.Append(actor.UserId, mosqueId, record, AuditAction.RecitationDeleted, new { deletedAt = (DateTime?)null },
+                new { deletedAt = record.DeletedAt }, ip);
+            await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RecitationDeleted)], ct);
+            return true;
+        }, ct);
+
+    private async Task<(RecitationEntry Entry, RecitationRecord Record)> LockAsync(RecitationReader actor,
+        Guid mosqueId, Guid studentId, Guid id, CancellationToken ct)
+    {
+        var candidate = await records.GetAsync(actor, mosqueId, studentId, id, true, ct)
+            ?? throw new RecitationException(RecitationError.Missing);
+        await access.LockContextAsync(actor, candidate.Context, ct);
+        var record = await records.LockAsync(id, ct) ?? throw new RecitationException(RecitationError.Missing);
+        var entry = await records.GetAsync(actor, mosqueId, studentId, id, true, ct)
+            ?? throw new RecitationException(RecitationError.Missing);
+        if (record.StudentEnrollmentId != candidate.Record.StudentEnrollmentId || record.CircleTeacherId != candidate.Record.CircleTeacherId)
+            throw new RecitationException(RecitationError.Conflict);
+        return (entry, record);
+    }
+
+    private static void Owner(RecitationReader actor, RecitationContext context)
+    {
+        if (actor.Role == "Teacher" && actor.UserId != context.TeacherUserId) throw new AccountException(AccountError.Forbidden);
+    }
+
+    private static void Version(RecitationRecord record, uint version)
+    {
+        if (version == 0) throw new RecitationException(RecitationError.InvalidInput);
+        if (record.Version != version) throw new RecitationException(RecitationError.Conflict);
+    }
+
+    private static short RequiredShort(object? value) => value is short number ? number : throw new RecitationException(RecitationError.InvalidInput);
+    private static string? Text(object? value) => value switch
+    {
+        null => null, string text => RecitationAccess.Text(text),
+        _ => throw new RecitationException(RecitationError.InvalidInput)
+    };
+}

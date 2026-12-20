@@ -13,6 +13,7 @@ using QuranCircles.Data.Features.Teachers;
 using QuranCircles.Data.Features.Students;
 using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Features.Notifications;
+using QuranCircles.Data.Features.Recitations;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence.Configurations;
 
@@ -45,6 +46,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<UserDevice> UserDevices => Set<UserDevice>();
     public DbSet<NotificationOutbox> NotificationOutbox => Set<NotificationOutbox>();
+    public DbSet<RecitationRecord> RecitationRecords => Set<RecitationRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -93,6 +95,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new NotificationConfiguration());
         builder.ApplyConfiguration(new UserDeviceConfiguration());
         builder.ApplyConfiguration(new NotificationOutboxConfiguration());
+        builder.ApplyConfiguration(new RecitationRecordConfiguration());
     }
 
     // Identity generates a random stamp by default. Seed values must be stable across builds.

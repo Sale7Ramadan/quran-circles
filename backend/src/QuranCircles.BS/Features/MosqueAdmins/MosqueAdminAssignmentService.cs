@@ -8,6 +8,7 @@ using QuranCircles.Data.Features.MosqueAdmins;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.BS.Features.MosqueAdmins;
 

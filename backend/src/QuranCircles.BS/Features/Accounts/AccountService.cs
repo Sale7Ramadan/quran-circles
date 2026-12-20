@@ -12,6 +12,7 @@ using QuranCircles.Data.Features.Students;
 using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.BS.Features.Accounts;
 

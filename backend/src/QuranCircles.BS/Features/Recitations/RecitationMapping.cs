@@ -1,4 +1,4 @@
-using QuranCircles.Data.Features.Recitations;
+using QuranCircles.Data.Features.Recitations.Models;
 
 namespace QuranCircles.BS.Features.Recitations;
 
@@ -18,7 +18,8 @@ internal static class RecitationMapping
         int pages = (int)Math.Ceiling(result.TotalCount / (double)size);
         return new(result.Items.Select(r => new RecitationListItem(r.Id, r.StudentId, r.StudentName,
             r.MosqueId, r.CircleId, r.CircleName, r.EnrollmentId, r.AssignmentId, r.TeacherId, r.TeacherName,
-            r.RecitationAt, r.JuzNumber, r.FromPage, r.ToPage, r.ToPage - r.FromPage + 1, r.IsClosed, r.Version)).ToArray(),
+            r.RecitationAt, r.JuzNumber, r.FromPage, r.ToPage, r.ToPage - r.FromPage + 1,
+            RecitationAccess.IsClosed(r.EnrollmentEndedAt, r.AssignmentEndedAt, r.MembershipEndedAt, r.TeacherMembershipEndedAt), r.Version)).ToArray(),
             page, size, result.TotalCount, pages, page < pages, page > 1);
     }
 }

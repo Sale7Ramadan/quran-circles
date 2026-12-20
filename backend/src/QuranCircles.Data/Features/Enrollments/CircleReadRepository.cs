@@ -3,6 +3,8 @@ using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Students;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Enrollments.Models;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.Data.Features.Enrollments;
 

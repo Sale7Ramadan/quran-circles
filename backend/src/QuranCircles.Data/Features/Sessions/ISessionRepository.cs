@@ -1,3 +1,5 @@
+using QuranCircles.Data.Features.Sessions.Models;
+
 namespace QuranCircles.Data.Features.Sessions;
 
 public interface ISessionRepository

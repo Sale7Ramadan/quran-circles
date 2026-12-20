@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Students;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Notifications.Models;
 
 namespace QuranCircles.Data.Features.Notifications;
 

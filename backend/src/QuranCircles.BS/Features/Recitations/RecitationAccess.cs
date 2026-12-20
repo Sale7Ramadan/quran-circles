@@ -8,6 +8,7 @@ using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Recitations;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Recitations.Models;
 
 namespace QuranCircles.BS.Features.Recitations;
 
@@ -37,17 +38,21 @@ public sealed class RecitationAccess(IAccountRepository users, ISessionRepositor
         return new(live.UserId, live.Role);
     }
 
-    public async Task LockContextAsync(RecitationReader actor, RecitationContext context, CancellationToken ct)
+    public async Task LockContextAsync(RecitationReader actor, RecitationContextData context, CancellationToken ct)
     {
         foreach (var id in new[] { context.StudentUserId, context.TeacherUserId }.Distinct().Order())
             if (id != actor.UserId) await users.LockUserAsync(id, ct);
         await records.LockRootsAsync(context.MosqueId, context.StudentId, context.CircleId, ct);
     }
 
-    public static bool IsClosed(RecitationContext c) => c.EnrollmentEndedAt != null || c.AssignmentEndedAt != null ||
-        c.MembershipEndedAt != null || c.TeacherMembershipEndedAt != null;
+    public static bool IsClosed(RecitationContextData c) => IsClosed(c.EnrollmentEndedAt, c.AssignmentEndedAt,
+        c.MembershipEndedAt, c.TeacherMembershipEndedAt);
 
-    public static void Writer(RecitationReader actor, RecitationContext c)
+    public static bool IsClosed(DateTime? enrollmentEndedAt, DateTime? assignmentEndedAt,
+        DateTime? membershipEndedAt, DateTime? teacherMembershipEndedAt) =>
+        enrollmentEndedAt != null || assignmentEndedAt != null || membershipEndedAt != null || teacherMembershipEndedAt != null;
+
+    public static void Writer(RecitationReader actor, RecitationContextData c)
     {
         if (actor.Role == "Teacher" && actor.UserId != c.TeacherUserId)
             throw new AccountException(AccountError.Forbidden);
@@ -57,7 +62,7 @@ public sealed class RecitationAccess(IAccountRepository users, ISessionRepositor
             throw new RecitationException(RecitationError.Conflict, "الكتابة تتطلب جامعاً وحلقة وحسابي الطالب والمعلم وعضوياتهما فعالين.");
     }
 
-    public void Validate(RecitationRecord r, RecitationContext c, DateTime now)
+    public void Validate(RecitationRecord r, RecitationContextData c, DateTime now)
     {
         if (!pages.TryCountPages(r.JuzNumber, r.FromPage, r.ToPage, out _) ||
             r.RecitationAt > now || r.RecitationAt < c.EnrolledAt || r.RecitationAt < c.AssignedAt ||

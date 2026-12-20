@@ -1,4 +1,4 @@
-using QuranCircles.Data.Features.Students;
+using QuranCircles.Data.Features.Students.Models;
 
 namespace QuranCircles.BS.Features.Students;
 

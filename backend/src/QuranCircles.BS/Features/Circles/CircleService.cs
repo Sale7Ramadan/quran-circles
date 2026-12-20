@@ -3,6 +3,7 @@ using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.Teachers;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Teachers.Models;
 
 namespace QuranCircles.BS.Features.Circles;
 

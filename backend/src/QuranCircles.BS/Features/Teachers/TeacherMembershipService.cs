@@ -9,6 +9,7 @@ using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Features.Teachers;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.BS.Features.Teachers;
 

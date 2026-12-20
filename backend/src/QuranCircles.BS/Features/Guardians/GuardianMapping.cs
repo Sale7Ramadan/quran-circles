@@ -1,4 +1,4 @@
-using QuranCircles.Data.Features.Guardians;
+using QuranCircles.Data.Features.Guardians.Models;
 
 namespace QuranCircles.BS.Features.Guardians;
 

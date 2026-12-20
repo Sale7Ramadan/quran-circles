@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Persistence;
+using QuranCircles.Data.Features.Guardians.Models;
+using QuranCircles.Data.Features.Mosques.Models;
 
 namespace QuranCircles.Data.Features.Guardians;
 

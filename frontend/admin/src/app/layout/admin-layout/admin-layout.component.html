@@ -1,67 +1,82 @@
-<a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">
-  انتقل إلى المحتوى
-</a>
+@if (auth.isAdministrator()) {
+  <a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">
+    انتقل إلى المحتوى
+  </a>
 
-<ng-template #navigation>
-  <div class="brand">
-    <span class="bookmark" aria-hidden="true"></span>
-    <span class="brand-name">حلقات القرآن</span>
-    <span class="brand-caption">لوحة الإدارة</span>
+  <ng-template #navigation>
+    <div class="brand">
+      <span class="bookmark" aria-hidden="true"></span>
+      <span class="brand-name">حلقات القرآن</span>
+      <span class="brand-caption">لوحة الإدارة</span>
+    </div>
+    <nav aria-label="القائمة الرئيسية" class="navigation">
+      <a
+        routerLink="/preview"
+        routerLinkActive="current"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+      >
+        معاينة الواجهة
+      </a>
+      <a routerLink="/preview" fragment="form-preview" (click)="closeMenu()">النموذج</a>
+      <a routerLink="/preview" fragment="table-preview" (click)="closeMenu()">الجدول</a>
+    </nav>
+    <p class="sidebar-note">مساحة لتجربة الواجهة.<br />الأمثلة المعروضة ليست بيانات فعلية.</p>
+  </ng-template>
+
+  <div class="admin-shell">
+    <aside class="desktop-sidebar">
+      <ng-container [ngTemplateOutlet]="navigation" />
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="tw:flex tw:items-center tw:gap-3">
+          <button
+            pButton
+            type="button"
+            class="mobile-menu"
+            severity="secondary"
+            [outlined]="true"
+            [attr.aria-expanded]="menuVisible()"
+            (click)="menuVisible.set(true)"
+          >
+            القائمة
+          </button>
+          <span class="topbar-title">لوحة إدارة حلقات القرآن</span>
+        </div>
+        <div class="account-actions">
+          @if (auth.user(); as user) {
+            <span class="account-name"
+              >{{ user.userName }} <small>{{ roleLabels[user.role] }}</small></span
+            >
+          }
+          <p-button
+            label="تسجيل الخروج"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="auth.busy()"
+            (onClick)="auth.logout()"
+          />
+        </div>
+      </header>
+      <main #mainContent id="main-content" tabindex="-1">
+        <router-outlet />
+      </main>
+      <footer>حلقات القرآن <span aria-hidden="true">/</span> أساس واجهة الإدارة</footer>
+    </div>
   </div>
-  <nav aria-label="القائمة الرئيسية" class="navigation">
-    <a
-      routerLink="/preview"
-      routerLinkActive="current"
-      [routerLinkActiveOptions]="{ exact: true }"
-      ariaCurrentWhenActive="page"
-      (click)="closeMenu()"
-    >
-      معاينة الواجهة
-    </a>
-    <a routerLink="/preview" fragment="form-preview" (click)="closeMenu()">النموذج</a>
-    <a routerLink="/preview" fragment="table-preview" (click)="closeMenu()">الجدول</a>
-  </nav>
-  <p class="sidebar-note">مساحة لتجربة الواجهة.<br />الأمثلة المعروضة ليست بيانات فعلية.</p>
-</ng-template>
 
-<div class="admin-shell">
-  <aside class="desktop-sidebar">
+  <p-drawer
+    header="التنقل"
+    ariaCloseLabel="إغلاق القائمة"
+    position="right"
+    styleClass="app-preview-drawer"
+    [visible]="menuVisible()"
+    (visibleChange)="menuVisible.set($event)"
+    [modal]="true"
+    [blockScroll]="true"
+  >
     <ng-container [ngTemplateOutlet]="navigation" />
-  </aside>
-  <div class="workspace">
-    <header class="topbar">
-      <div class="tw:flex tw:items-center tw:gap-3">
-        <button
-          pButton
-          type="button"
-          class="mobile-menu"
-          severity="secondary"
-          [outlined]="true"
-          [attr.aria-expanded]="menuVisible()"
-          (click)="menuVisible.set(true)"
-        >
-          القائمة
-        </button>
-        <span class="topbar-title">لوحة إدارة حلقات القرآن</span>
-      </div>
-      <span class="preview-label">معاينة الواجهة</span>
-    </header>
-    <main #mainContent id="main-content" tabindex="-1">
-      <router-outlet />
-    </main>
-    <footer>حلقات القرآن <span aria-hidden="true">/</span> أساس واجهة الإدارة</footer>
-  </div>
-</div>
-
-<p-drawer
-  header="التنقل"
-  ariaCloseLabel="إغلاق القائمة"
-  position="right"
-  styleClass="app-preview-drawer"
-  [visible]="menuVisible()"
-  (visibleChange)="menuVisible.set($event)"
-  [modal]="true"
-  [blockScroll]="true"
->
-  <ng-container [ngTemplateOutlet]="navigation" />
-</p-drawer>
+  </p-drawer>
+}

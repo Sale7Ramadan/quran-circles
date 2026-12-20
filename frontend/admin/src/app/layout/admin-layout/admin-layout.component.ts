@@ -1,8 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
+import { AuthService } from '../../core/auth/auth.service';
+import { roleLabels } from '../../core/auth/auth.models';
 
 @Component({
   selector: 'app-admin-layout',
@@ -18,6 +20,8 @@ import { DrawerModule } from 'primeng/drawer';
   styleUrl: './admin-layout.component.scss',
 })
 export class AdminLayoutComponent {
+  protected readonly auth = inject(AuthService);
+  protected readonly roleLabels = roleLabels;
   protected readonly menuVisible = signal(false);
 
   protected closeMenu(): void {

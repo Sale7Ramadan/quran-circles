@@ -1,0 +1,81 @@
+<div class="login-page">
+  <aside class="identity-panel" aria-label="حلقات القرآن">
+    <div class="identity">
+      <span class="identity-bookmark" aria-hidden="true"></span>
+      <p class="project-name">حلقات القرآن</p>
+      <p>لوحة إدارة الجامع</p>
+    </div>
+    <p class="identity-note">إدارة الحلقات ومتابعة شؤونها من مكان واحد.</p>
+  </aside>
+  <main class="login-main">
+    <div class="login-content">
+      <p class="mobile-brand">حلقات القرآن</p>
+      <h1>تسجيل الدخول</h1>
+      <p class="login-intro">أدخل بيانات حساب الإدارة للمتابعة.</p>
+      @if (!auth.supported) {
+        <p-message severity="error"
+          >افتح الواجهة عبر HTTPS بمتصفح حديث يسمح بالتخزين المحلي.</p-message
+        >
+      }
+      @if (auth.notice()) {
+        <p-message severity="info" class="notice">{{ auth.notice() }}</p-message>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="user-name">اسم المستخدم</label>
+          <input
+            pInputText
+            id="user-name"
+            formControlName="userName"
+            autocomplete="username"
+            autocapitalize="off"
+            [spellcheck]="false"
+            maxlength="50"
+            dir="ltr"
+            [invalid]="form.controls.userName.touched && form.controls.userName.invalid"
+            [attr.aria-invalid]="form.controls.userName.touched && form.controls.userName.invalid"
+            [attr.aria-describedby]="
+              form.controls.userName.touched && form.controls.userName.invalid
+                ? 'user-name-error'
+                : null
+            "
+          />
+          @if (form.controls.userName.touched && form.controls.userName.invalid) {
+            <small id="user-name-error" class="field-error" role="alert"
+              >أدخل اسم المستخدم حتى 50 محرفاً.</small
+            >
+          }
+        </div>
+        <div class="field">
+          <label for="password">كلمة المرور</label>
+          <input
+            pInputText
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            maxlength="256"
+            [invalid]="form.controls.password.touched && form.controls.password.invalid"
+            [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            [attr.aria-describedby]="
+              form.controls.password.touched && form.controls.password.invalid
+                ? 'password-error'
+                : null
+            "
+          />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small id="password-error" class="field-error" role="alert">أدخل كلمة المرور.</small>
+          }
+        </div>
+        <p-button
+          type="submit"
+          label="تسجيل الدخول"
+          [loading]="auth.busy()"
+          [disabled]="auth.busy() || !auth.supported"
+          [fluid]="true"
+        />
+      </form>
+      <p class="login-help">إذا فقدت بيانات الدخول، تواصل مع المسؤول عن حسابك.</p>
+    </div>
+  </main>
+</div>

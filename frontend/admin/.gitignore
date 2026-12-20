@@ -8,6 +8,8 @@
 
 # Node
 /node_modules
+/.certs/
+/tests/.generated/
 npm-debug.log
 yarn-error.log
 

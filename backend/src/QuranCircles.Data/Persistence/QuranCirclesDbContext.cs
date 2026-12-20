@@ -4,16 +4,18 @@ using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
-using QuranCircles.Data.Features.Enrollments;
 using QuranCircles.Data.Features.EducationLevels;
+using QuranCircles.Data.Features.Enrollments;
+using QuranCircles.Data.Features.Guardians;
+using QuranCircles.Data.Features.Homeworks;
 using QuranCircles.Data.Features.MosqueAdmins;
 using QuranCircles.Data.Features.Mosques;
-using QuranCircles.Data.Features.Sessions;
-using QuranCircles.Data.Features.Teachers;
-using QuranCircles.Data.Features.Students;
-using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Features.Notifications;
 using QuranCircles.Data.Features.Recitations;
+using QuranCircles.Data.Features.Revisions;
+using QuranCircles.Data.Features.Sessions;
+using QuranCircles.Data.Features.Students;
+using QuranCircles.Data.Features.Teachers;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence.Configurations;
 
@@ -47,6 +49,8 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<UserDevice> UserDevices => Set<UserDevice>();
     public DbSet<NotificationOutbox> NotificationOutbox => Set<NotificationOutbox>();
     public DbSet<RecitationRecord> RecitationRecords => Set<RecitationRecord>();
+    public DbSet<RevisionRecord> RevisionRecords => Set<RevisionRecord>();
+    public DbSet<HomeworkRecord> HomeworkRecords => Set<HomeworkRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -96,6 +100,8 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new UserDeviceConfiguration());
         builder.ApplyConfiguration(new NotificationOutboxConfiguration());
         builder.ApplyConfiguration(new RecitationRecordConfiguration());
+        builder.ApplyConfiguration(new RevisionRecordConfiguration());
+        builder.ApplyConfiguration(new HomeworkRecordConfiguration());
     }
 
     // Identity generates a random stamp by default. Seed values must be stable across builds.

@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · دُمجت المراحل حتى M-05.2. تضيف M-05.3 على فرع المراجعة التسميع وقراءاته وتاريخه مع Audit والإشعار وOutbox ضمن المعاملة نفسها. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق وما يبقى للمراحل التالية.
+**الحالة الحالية** · دُمج التسميع M-05.3. تستكمل M-05.4 على فرع المراجعة المراجعة والواجبات وملخص الطالب، مع أساس تعليم مشترك وAudit والإشعار وOutbox ضمن المعاملة نفسها. لكل استضافة جامع حسابات وقاعدة مستقلة. تعرض [خارطة الطريق](Quran_Project_Docs/05_Implementation_Roadmap_AR.md) نتائج التحقق والمتبقي.
 
 ## تشغيل الباك إند محلياً
 
@@ -50,22 +50,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddRecitationRecords --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddRevisionsAndHomeworks --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) و[صلاحيات المراجعة](backend/database/revisions-grants.sql) و[صلاحيات الواجبات](backend/database/homeworks-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/recitations-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/recitations-grants.sql -f backend/database/revisions-grants.sql -f backend/database/homeworks-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الأربعة عشر حتى `AddRecitationRecords` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات الخمسة عشر حتى `AddRevisionsAndHomeworks` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 
@@ -101,7 +101,7 @@ dotnet ef migrations list --project $data --startup-project $api
 
 لربط حساب موجود بعد التحقق من العلاقة، أرسل `{"userName":"اسم الحساب الكامل","relationshipConfirmed":true}` إلى `POST /api/v1/mosques/{mosqueId}/students/{studentId}/guardian`. يحمل DELETE للمسار نفسه `{"linkId":"معرف فترة الربط"}`. فك الربط يحجب الابن فوراً ويحفظ الفترة القديمة؛ إعادة الربط تنشئ فترة جديدة. بعد فك آخر ربط يبقى حساب الولي وملفه الذاتي فعالين.
 
-يتاح للولي `GET /api/v1/guardian/profile` و`GET /api/v1/guardian/children` و`GET /api/v1/guardian/children/{studentId}`، ويعدل هاتفه عبر مسار الهاتف الذاتي مع النسخة المقروءة، دون قبول رقم فارغ. بيانات الأبناء المعادة محدودة؛ السجلات التعليمية والملخصات والإشعارات لدفعاتها اللاحقة. راجع [عقود API-04](Quran_Project_Docs/08_REST_API_AR.md).
+يتاح للولي `GET /api/v1/guardian/profile` و`GET /api/v1/guardian/children` و`GET /api/v1/guardian/children/{studentId}`، ويعدل هاتفه عبر مسار الهاتف الذاتي مع النسخة المقروءة، دون قبول رقم فارغ. بيانات الأبناء المعادة محدودة؛ السجلات التعليمية والملخص متاحان عبر المسارات أدناه، وصندوق الإشعارات في M-07. راجع [عقود API-04](Quran_Project_Docs/08_REST_API_AR.md).
 
 ## تجربة مستويات الحلقات
 
@@ -141,11 +141,17 @@ dotnet ef migrations list --project $data --startup-project $api
 
 تقبل القائمة page/pageSize وenrollmentId وfromDate/toDate، من البداية شاملة إلى النهاية غير شاملة، وترجع ملخصات دون النصوص الثلاثة. يقرأ المعلم الحالي تاريخ حلقاته وطلابه الحاليين، والسابق سجلاته المنسوبة لتعييناته فقط. للطالب GET `/api/v1/student/recitations` وللولي `/api/v1/guardian/children/{studentId}/recitations`، مع `/{id}` للتفاصيل، ضمن الحساب والربط الحاليين. تحفظ العملية مع Audit والإشعار وOutbox ذرياً؛ الإرسال الفعلي في M-07. التفاصيل في [API-07](Quran_Project_Docs/08_REST_API_AR.md#عقد-التسميع-المنفذ-في-m-053).
 
+## تجربة المراجعة والواجبات وملخص الطالب
+
+تستخدم المراجعة بادئة الطالب نفسها مع `/revisions` وبجسم مثل `{"juzNumber":1,"fromPage":1,"toPage":3,"revisionText":null,"notes":null}`؛ revisionAt اختياري كوقت كامل مع Z أو offset، وافتراضه وقت الخادم. يستخدم الواجب `/homeworks` وبجسم مثل `{"juzNumber":1,"fromPage":1,"toPage":3,"description":null,"dueDate":"2026-12-25"}`. DueDate اختياري ويقبل الماضي أيضاً، دون حالة إنجاز. النصوص حتى 10,000 محرف، والتعديل والحذف المنطقي يحتاجان version مثل التسميع.
+
+للطالب والولي GET قوائم وتفاصيل المراجعة والواجبات ضمن مساراتهما الذاتية. يقرأ المسؤول والمعلم المخوّل `/api/v1/mosques/{mosqueId}/students/{studentId}/summary`، والطالب `/api/v1/student/summary`، والولي `/api/v1/guardian/children/{studentId}/summary`. يعرض الملخص عدد السجلات ومجموع الصفحات والصفحات المختلفة للتسميع والمراجعة منفصلين، وعدد الواجبات ومجموع صفحاتها فقط، ضمن صلاحية القارئ وبعد استبعاد المحذوف. يقبل enrollmentId/fromDate/toDate؛ فلترة الواجب حسب إنشائه، دون استنتاج إتقان أو إنجاز. تفاصيل العقود في [API-07](Quran_Project_Docs/08_REST_API_AR.md#عقد-المراجعة-والواجبات-والملخص-المنفذ-في-m-054).
+
 ## بنية المشروع
 
 أساس الإشعارات في M-05.2: تجهز NotificationService الحدث المؤهل ولقطته ومهمة لكل جهاز مؤهل ضمن معاملة الخدمة التعليمية نفسها، دون حفظ مستقل. يلغى العمل المعلق عند فك فترة ربط الولي، وتتعطل تسجيلات الجلسات الملغاة وتزال FID وتلغى مهامها مع العملية نفسها. لا توجد endpoints للإشعارات أو الأجهزة أو إرسال FCM في هذه الدفعة؛ تستخدم خدمة التسميع هذا الأساس، ويستكمل التدفق في M-07. تفاصيل النطاق والأهلية والأقفال في [تصميم الإشعارات](Quran_Project_Docs/10_Notification_Design_AR.md).
 
-مرجع المصحف في M-05.1: `MushafReference` داخل BS يثبت 604 صفحات و30 جزءاً، و`QuranPageRangeValidator.TryCountPages` يتحقق من الجزء وحدود الصفحات ويعيد العدد شاملاً الطرفين. تعيد الدالة false وعدداً صفراً للنطاق غير الصحيح. تُقبل الصفحات المشتركة 62 و121 و201 و502 مع أي من جزأيها وفق القرار المعتمد. المصدر وخريطة الحدود في [مرجع المصحف](Quran_Project_Docs/03_Database_Design_AR.md#مرجع-المصحف-المعتمد-في-m-051). لم تحتج M-05.1 إلى ترحيل قاعدة جديد؛ تتكامل الخدمة مع السجلات التعليمية عند تنفيذها بعد تجهيز الإشعارات، ولا تضيف M-05.1 مسارات HTTP.
+مرجع المصحف في M-05.1: `MushafReference` داخل BS يثبت 604 صفحات و30 جزءاً، و`QuranPageRangeValidator.TryCountPages` يتحقق من الجزء وحدود الصفحات ويعيد العدد شاملاً الطرفين. تعيد الدالة false وعدداً صفراً للنطاق غير الصحيح. تُقبل الصفحات المشتركة 62 و121 و201 و502 مع أي من جزأيها وفق القرار المعتمد. المصدر وخريطة الحدود في [مرجع المصحف](Quran_Project_Docs/03_Database_Design_AR.md#مرجع-المصحف-المعتمد-في-m-051). لم تحتج M-05.1 إلى ترحيل قاعدة جديد؛ تستخدمها السجلات التعليمية بعد تجهيز أساس الإشعارات، ولا تضيف M-05.1 مسارات HTTP.
 
 | المسار | المسؤولية |
 |---|---|
@@ -156,4 +162,4 @@ dotnet ef migrations list --project $data --startup-project $api
 
 اتجاه الاعتماد `Api → BS → Data`. يستخدم `Api` مرجعه المباشر إلى `Data` لتسجيل الخدمات فقط. تشرح [معايير API](Quran_Project_Docs/08_REST_API_AR.md) بنية الأخطاء، وتحدد [إرشادات العمل](Quran_Project_Docs/WORKING_GUIDELINES.md) أسلوب متابعة التنفيذ.
 
-داخل كل ميزة في Data تبقى Entities وRepositories وواجهاتها وEnums في جذر الميزة، وتجمع أنواع مدخلات المستودع ونتائج الاستعلام ضمن `Models`، مثل [نماذج التسميع](backend/src/QuranCircles.Data/Features/Recitations/Models) و[نماذج التسجيلات](backend/src/QuranCircles.Data/Features/Enrollments/Models). تشمل هذه الأنواع Page وEntry وFilter وScope وبيانات العلاقات؛ لا تضيف جداول إلى DB ولا تمثل استجابات HTTP. تعيد Data المعلومات اللازمة، وتطبق BS قواعد العمل والمابينغ؛ حساب IsClosed موحد داخل RecitationAccess للتفاصيل والقائمة والكتابة.
+داخل كل ميزة في Data تبقى Entities وRepositories وواجهاتها وEnums في جذر الميزة، وتجمع أنواع مدخلات المستودع ونتائج الاستعلام ضمن `Models`، مثل [نماذج التسميع](backend/src/QuranCircles.Data/Features/Recitations/Models) و[نماذج التسجيلات](backend/src/QuranCircles.Data/Features/Enrollments/Models). تشمل هذه الأنواع Page وEntry وFilter وScope وبيانات العلاقات؛ لا تضيف جداول إلى DB ولا تمثل استجابات HTTP. تعيد Data المعلومات اللازمة، وتطبق BS قواعد العمل والمابينغ؛ حساب IsClosed موحد داخل EducationAccess للتفاصيل والقائمة والكتابة.

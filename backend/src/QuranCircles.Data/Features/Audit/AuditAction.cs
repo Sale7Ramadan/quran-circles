@@ -51,5 +51,11 @@ public enum AuditAction : short
     StudentTransferred = 47,
     RecitationCreated = 48,
     RecitationUpdated = 49,
-    RecitationDeleted = 50
+    RecitationDeleted = 50,
+    RevisionCreated = 51,
+    RevisionUpdated = 52,
+    RevisionDeleted = 53,
+    HomeworkCreated = 54,
+    HomeworkUpdated = 55,
+    HomeworkDeleted = 56
 }

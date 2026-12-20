@@ -2,13 +2,13 @@ using Microsoft.AspNetCore.Diagnostics;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.CircleLevels;
 using QuranCircles.BS.Features.Circles;
-using QuranCircles.BS.Features.Enrollments;
+using QuranCircles.BS.Features.Education;
 using QuranCircles.BS.Features.EducationLevels;
-using QuranCircles.BS.Features.Teachers;
-using QuranCircles.BS.Features.Students;
+using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.BS.Features.Guardians;
-using QuranCircles.BS.Features.Recitations;
 using QuranCircles.BS.Features.Mosques;
+using QuranCircles.BS.Features.Students;
+using QuranCircles.BS.Features.Teachers;
 
 namespace QuranCircles.Api.Errors;
 
@@ -17,15 +17,15 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is RecitationException recitationFailure)
+        if (exception is EducationException educationFailure)
         {
-            httpContext.Response.StatusCode = recitationFailure.Error switch
+            httpContext.Response.StatusCode = educationFailure.Error switch
             {
-                RecitationError.Missing => 404,
-                RecitationError.Conflict => 409,
+                EducationError.Missing => 404,
+                EducationError.Conflict => 409,
                 _ => 400
             };
-            await ApiProblemDetails.WriteAsync(httpContext, recitationFailure.SafeTitle);
+            await ApiProblemDetails.WriteAsync(httpContext, educationFailure.SafeTitle);
             return true;
         }
 

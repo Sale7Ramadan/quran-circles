@@ -357,6 +357,20 @@ M-05.1 تنفذ مرجع الحدود والتحقق المشترك داخل BS 
 
 Personal GET `/student/recitations`, `/student/revisions`, `/student/homeworks`, `/guardian/children/{id}/recitations`, `/guardian/children/{id}/revisions`, `/guardian/children/{id}/homeworks`.
 
+### عقد التسميع المنفذ في M-05.3
+
+تنفّذ مسارات recitations المذكورة أعلاه فقط للمسؤولين والمعلم، وGET القائمة والتفاصيل الذاتية `/student/recitations/{id}` و`/guardian/children/{studentId}/recitations/{id}`. تضيف الدفعة ستة مسارات وتسع عمليات HTTP، ليصبح مجموع مسارات OpenAPI المنفذة 72. المراجعة والواجبات وملخصاتهما لدفعتها التالية، وصندوق الإشعارات والإرسال في M-07.
+
+إنشاء التسميع يقبل juzNumber/fromPage/toPage الإلزامية وrecitationAt/memorizationText/recitationText/notes الاختيارية فقط، ويرفض الحقول غير المعرفة. النصوص الثلاثة حتى 10,000 محرف لكل منها قبل Trim، والفراغ يتحول إلى null. recitationAt غائب أو null في الإنشاء يعني وقت الخادم. عند إرساله يلزم ISO 8601 كامل مع Z أو offset صريح؛ لا تاريخ منفرد أو وقت بلا منطقة. يحول إلى UTC بدقة ميكروثانية ولا يقبل المستقبل أو وقتاً قبل بداية التسجيل أو التعيين أو العضويتين. يطبّق مرجع الصفحات المعتمد. إنشاء ناجح 201 وLocation إلى التفاصيل.
+
+Details: `id,studentId,studentName,mosqueId,circleId,circleName,enrollmentId,assignmentId,teacherId,teacherName,recitationAt,juzNumber,fromPage,toPage,pageCount,memorizationText,recitationText,notes,createdAt,updatedAt,isClosed,version`. معرّفات التسجيل والتعيين والمعلم من الخادم وتبقى ثابتة، والمنفذ الإداري محفوظ في Audit. version رقم uint موجب من xmin؛ ليست ConcurrencyStamp النصية لحساب الطالب. لا تكشف DTO معرّفات المستخدمين أو جهات الاتصال. isClosed تعني انتهاء التسجيل أو التعيين أو إحدى العضويتين، والإيقاف المؤقت يمنع الكتابة دون إغلاق الفترة.
+
+PATCH يحمل version والحقول المراد تغييرها من حقول الإنشاء السبعة فقط. الغائب يحتفظ بقيمته، وnull يمسح النص الاختياري ويرفض للجزء والصفحات والوقت. المفقود أو الصفر للنسخة 400، والقديم 409؛ يعاد 200 بالتفاصيل الحالية. لا تغيّر PATCH بلا تغيير فعلي النسخة أو UpdatedAt ولا يولد Audit أو إشعاراً. DELETE يحمل `{version}` ويعيد 204، ويضع DeletedAt والمنفذ دون حذف الصف. تكراره على السجل المحذوف المخوّل يعيد 204 دون حدث جديد حتى بالنسخة السابقة؛ تظل النسخة الموجبة مطلوبة. GET وPATCH للمحذوف 404. السجل المغلق 409 عند محاولة إدارته؛ معلم غير صاحب السجل 403 إن كان يملك قراءته، وخارج النطاق 404.
+
+GET القائمة يقبل page=1 وpageSize=30 حتى 100 وenrollmentId وfromDate/toDate. التواريخ بنفس صيغة ISO الصريحة، والمدة من البداية شاملة إلى النهاية غير شاملة؛ البداية يجب أن تسبق النهاية عند إرسالهما. GUID فارغ أو ترقيم غير صالح أو overflow يعيد 400. تطبق الفلاتر داخل SQL قبل العد والترقيم؛ الترتيب recitationAt تنازلياً ثم id تصاعدياً. الرد `{items,totalCount,page,pageSize,totalPages,hasNextPage,hasPreviousPage}`، وعناصره حقول المصدر والأسماء والنطاق والعدد وisClosed وversion فقط دون النصوص الثلاثة أو حقول التعديل؛ لا تحميل النصوص في استعلام القائمة. كل القراءات no-store وتستبعد المحذوف منطقياً.
+
+النطاق والقراءة التاريخية وشروط الكتابة وفق اعتماد M-05.3 في 07. لا يختار العميل الطالب الذاتي أو الولي أو المستلم عبر query. تحفظ العملية مع Audit (48/49/50) وNotification (1/2/3) وOutbox ضمن معاملة واحدة؛ لا أثر جزئي عند الفشل. الإشعار لا ينسخ نصوص السجل، ولا إرسال FCM داخل الطلب.
+
 ## API-08 — الحضور
 
 Base `/mosques/{mosqueId}/circles/{circleId}`.
@@ -384,7 +398,7 @@ GET/POST `/examinations`، GET/PUT/DELETE `/examinations/{id}`. اختبار م�
 
 ## API-10 — الإشعارات والأجهزة
 
-تطبيق M-05.2 يجهز Notifications/UserDevices/NotificationOutbox وخدمة الحفظ الداخلية وإلغاء المهام مع فك الربط والجلسات فقط. لا يضيف أياً من endpoints هذا القسم، ولا تسجيل أجهزة عبر HTTP أو صندوق إشعارات أو عامل أو FCM أو تنظيف؛ تبقى لمقترح M-07. مسارات OpenAPI المنفذة ما زالت 66. أنواع DB المعتمدة 1..14 في 03، وحالات Outbox من 1 إلى 5؛ تثبت صيغة DTO type النهائية مع endpoint قبل الواجهة دون تغيير هذه الأرقام. لا يوجد endpoint لقبول أحداث أو مستلمين أو محتوى إشعار من العميل.
+تطبيق M-05.2 يجهز Notifications/UserDevices/NotificationOutbox وخدمة الحفظ الداخلية وإلغاء المهام مع فك الربط والجلسات فقط. لا يضيف أياً من endpoints هذا القسم، ولا تسجيل أجهزة عبر HTTP أو صندوق إشعارات أو عامل أو FCM أو تنظيف؛ تبقى لمقترح M-07. لم تضف M-05.2 مسارات؛ أصبح المجموع 72 مع التسميع في M-05.3. أنواع DB المعتمدة 1..14 في 03، وحالات Outbox من 1 إلى 5؛ تثبت صيغة DTO type النهائية مع endpoint قبل الواجهة دون تغيير هذه الأرقام. لا يوجد endpoint لقبول أحداث أو مستلمين أو محتوى إشعار من العميل.
 
 GET `/notifications`, `/notifications/{id}`, `/notifications/unread-count`; PATCH `/notifications/{id}/read`, `/notifications/read-all`. Filters type/student/read/date/page. DTO `{id,type,title,body,studentId,mosqueId,entityId,createdAt,readAt}`؛ type مثال recitation_created، وأرقام DB مثبتة في M-05.2 كما في 03. قراءة مشتركة بين الأجهزة، تحقق المستلم واستمرار فترة الارتباط الأصلية في كل عمليات القراءة والعداد وread-all وحتى عند فتح الرابط؛ لا إحياء عند إعادة الربط (NOT-01). لا حذف يدوي؛ retention 3 أشهر تقويمية UTC من الإنشاء بغض النظر عن القراءة؛ استبعاد المنتهي من جميع عمليات الإشعارات قبل الحذف، cleanup يومياً وعند بدء التطبيق على دفعات حتى 500 إشعار ومهامه المرتبطة دون حذف السجل التعليمي.
 

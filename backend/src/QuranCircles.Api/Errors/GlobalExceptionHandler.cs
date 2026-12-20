@@ -7,6 +7,7 @@ using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Teachers;
 using QuranCircles.BS.Features.Students;
 using QuranCircles.BS.Features.Guardians;
+using QuranCircles.BS.Features.Recitations;
 using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.Api.Errors;
@@ -16,6 +17,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is RecitationException recitationFailure)
+        {
+            httpContext.Response.StatusCode = recitationFailure.Error switch
+            {
+                RecitationError.Missing => 404,
+                RecitationError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, recitationFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is EnrollmentException enrollmentFailure)
         {
             httpContext.Response.StatusCode = enrollmentFailure.Error switch

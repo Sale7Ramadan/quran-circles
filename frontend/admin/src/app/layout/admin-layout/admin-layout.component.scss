@@ -105,6 +105,27 @@
   white-space: nowrap;
 }
 
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.account-name {
+  overflow-wrap: anywhere;
+  small {
+    display: block;
+    color: var(--app-muted);
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .account-name {
+    display: none;
+  }
+}
+
 main {
   flex: 1;
   inline-size: 100%;

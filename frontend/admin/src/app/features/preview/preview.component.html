@@ -1,0 +1,137 @@
+<div class="page-heading">
+  <h1>معاينة الواجهة</h1>
+  <p class="app-readonly-note">
+    جرّب عناصر لوحة الإدارة بالعربية. هذه أمثلة توضيحية؛ لا تُحفظ ولا ترتبط ببيانات جامع.
+  </p>
+</div>
+
+<section id="form-preview" class="preview-section" aria-labelledby="form-title">
+  <div class="section-heading">
+    <h2 id="form-title">نموذج مستوى حلقة</h2>
+    <p class="app-muted">جرّب ترك الاسم فارغاً لرؤية رسالة التحقق.</p>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="validateForm()" (input)="validated.set(false)" novalidate>
+    <div class="row g-4">
+      <div class="col-12 col-md-8">
+        <label for="level-name">اسم المستوى <span class="required-note">(مطلوب)</span></label>
+        <input
+          pInputText
+          id="level-name"
+          formControlName="name"
+          class="tw:w-full"
+          maxlength="100"
+          autocomplete="off"
+          [invalid]="form.controls.name.touched && form.controls.name.invalid"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          [attr.aria-describedby]="
+            form.controls.name.touched && form.controls.name.invalid ? 'name-error' : 'name-hint'
+          "
+        />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <small id="name-error" class="field-error" role="alert">اكتب اسماً حتى 100 محرف.</small>
+        } @else {
+          <small id="name-hint" class="field-hint">مثال: مبتدئ</small>
+        }
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="level-order">ترتيب العرض <span class="required-note">(مطلوب)</span></label>
+        <p-inputnumber
+          inputId="level-order"
+          formControlName="displayOrder"
+          styleClass="tw:w-full"
+          inputStyleClass="tw:w-full"
+          [min]="0"
+          [max]="1000"
+          [useGrouping]="false"
+          [invalid]="form.controls.displayOrder.touched && form.controls.displayOrder.invalid"
+          [ariaLabel]="'ترتيب العرض، من صفر إلى ألف'"
+        />
+        @if (form.controls.displayOrder.touched && form.controls.displayOrder.invalid) {
+          <small class="field-error" role="alert">أدخل رقماً من 0 إلى 1000.</small>
+        } @else {
+          <small class="field-hint">نطاق توضيحي لتجربة الإدخال الرقمي.</small>
+        }
+      </div>
+    </div>
+    <div class="form-actions">
+      <p-button type="submit" label="تجربة التحقق" />
+      <p-button
+        type="button"
+        label="مسح النموذج"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="resetForm()"
+      />
+    </div>
+    @if (validated()) {
+      <p-message severity="success" class="tw:block tw:mt-4">
+        النموذج صالح. هذه معاينة؛ لم تُحفظ بيانات.
+      </p-message>
+    }
+  </form>
+</section>
+
+<section id="table-preview" class="preview-section" aria-labelledby="table-title">
+  <div class="section-heading table-heading">
+    <div>
+      <h2 id="table-title">أمثلة مستويات الحلقات</h2>
+      <p class="app-muted">بيانات توضيحية لاختبار الجدول والحالات ونافذة التفاصيل.</p>
+    </div>
+    <span class="sample-label">3 أمثلة</span>
+  </div>
+  <p-table [value]="levels" dataKey="id" [tableStyle]="{ 'min-width': '36rem' }">
+    <ng-template #header>
+      <tr>
+        <th scope="col">المستوى</th>
+        <th scope="col">الترتيب</th>
+        <th scope="col">الحالة</th>
+        <th scope="col"><span class="tw:sr-only">إجراءات المستوى</span></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-level>
+      <tr>
+        <th scope="row" class="level-name">{{ level.name }}</th>
+        <td>{{ level.displayOrder }}</td>
+        <td>
+          <p-tag
+            [value]="level.isActive ? 'فعال' : 'موقوف'"
+            [severity]="level.isActive ? 'success' : 'secondary'"
+          />
+        </td>
+        <td class="row-action">
+          <p-button
+            label="عرض المثال"
+            [text]="true"
+            size="small"
+            [ariaLabel]="'عرض مثال المستوى ' + level.name"
+            (onClick)="showLevel(level)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  <p class="table-footnote">على الشاشات الصغيرة، مرّر الجدول أفقياً لعرض بقية الأعمدة.</p>
+</section>
+
+<p-dialog
+  header="مثال مستوى حلقة"
+  closeAriaLabel="إغلاق التفاصيل"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  @if (selectedLevel(); as level) {
+    <div class="tw:space-y-4">
+      <p class="dialog-level">{{ level.name }}</p>
+      <p>{{ level.description }}</p>
+      <p class="app-muted">هذا مثال للعرض، ولا يمثل سجلاً محفوظاً.</p>
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="إغلاق" (onClick)="dialogVisible.set(false)" />
+  </ng-template>
+</p-dialog>

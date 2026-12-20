@@ -1,0 +1,118 @@
+@layer base, bootstrap, primeng, utilities;
+
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css' layer(base);
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css' layer(base);
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css' layer(base);
+@import '@fontsource/ibm-plex-sans-arabic/latin-400.css' layer(base);
+@import '@fontsource/ibm-plex-sans-arabic/latin-500.css' layer(base);
+@import '@fontsource/ibm-plex-sans-arabic/latin-600.css' layer(base);
+@import 'bootstrap/dist/css/bootstrap-grid.rtl.min.css' layer(bootstrap);
+@import 'tailwindcss/theme.css' layer(base) prefix(tw);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(tw);
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --app-primary: #145249;
+    --app-accent: #b68a35;
+    --app-background: #f5f7f6;
+    --app-surface: #fff;
+    --app-text: #172f2b;
+    --app-muted: #526762;
+    --app-border: #dce4e1;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 16px;
+    color: var(--app-text);
+    background: var(--app-background);
+    line-height: 1.7;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin-block: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  h1 {
+    font-size: clamp(1.65rem, 3vw, 1.875rem);
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--app-primary);
+    outline-offset: 4px;
+  }
+
+  [id] {
+    scroll-margin-block-start: 6rem;
+  }
+}
+
+/* Overlays attach to body, so their font is inherited from the document. */
+.p-component {
+  font-family: inherit;
+}
+
+.app-muted {
+  color: var(--app-muted);
+}
+
+.app-readonly-note {
+  max-inline-size: 70ch;
+  color: var(--app-muted);
+}
+
+.app-preview-drawer {
+  --p-drawer-background: var(--app-primary);
+  --p-drawer-color: white;
+  --p-drawer-border-color: transparent;
+  --p-button-text-secondary-color: white;
+  --p-button-text-secondary-hover-background: #ffffff1a;
+}
+
+.app-preview-drawer a:focus-visible {
+  outline-color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

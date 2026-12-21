@@ -33,7 +33,7 @@ import {
 const key = 'quran-circles.auth.v1';
 const api = '/api/v1/auth/';
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
-const tabs: Tab[] = [];
+const tabs: { requests: HttpTestingController; injector: EnvironmentInjector }[] = [];
 
 class BrowserGroup {
   data = new Map<string, string>();
@@ -239,12 +239,12 @@ for (const role of ['SuperAdmin', 'MosqueAdmin', 'Teacher', 'Guardian', 'Student
     await login(tab, user(role));
     const allowed = ['SuperAdmin', 'MosqueAdmin'].includes(role);
     assert.equal(
-      await runInInjectionContext(tab.injector, () => administratorGuard([], [])),
+      await runInInjectionContext(tab.injector, () => administratorGuard({}, [])),
       allowed ? true : '/forbidden',
     );
     assert.equal(
       await runInInjectionContext(tab.injector, () => loginGuard({} as never, {} as never)),
-      allowed ? '/preview' : '/forbidden',
+      allowed ? '/mosques' : '/forbidden',
     );
   });
 }

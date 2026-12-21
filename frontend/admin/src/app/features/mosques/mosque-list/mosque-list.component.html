@@ -1,0 +1,183 @@
+<div class="page-heading">
+  <div>
+    <h1>الجوامع المتاحة</h1>
+    <p>اختر الجامع الذي تريد متابعة إدارته.</p>
+  </div>
+  <p-button
+    label="تحديث القائمة"
+    severity="secondary"
+    [outlined]="true"
+    [disabled]="directory.retrySeconds() > 0"
+    (onClick)="directory.reload()"
+  />
+</div>
+
+<section class="current-mosque" aria-label="الجامع المختار" aria-live="polite">
+  @if (directory.context.selected(); as mosque) {
+    <div>
+      <p class="selection-label">الجامع الحالي</p>
+      <h2>{{ mosque.name }}</h2>
+    </div>
+    <p-tag
+      [value]="mosque.isActive ? 'فعال' : 'موقوف'"
+      [severity]="mosque.isActive ? 'success' : 'secondary'"
+    />
+  } @else if (directory.selection().pendingId) {
+    <p role="status">جارٍ التحقق من الجامع المختار…</p>
+  } @else {
+    <p>لم يتم اختيار جامع بعد. اختر من القائمة أدناه.</p>
+  }
+</section>
+
+@if (directory.selection().error; as error) {
+  <p-message severity="error" class="page-message">{{ error.message }}</p-message>
+}
+@if (directory.retrySeconds() > 0) {
+  <p-message severity="warn" class="page-message" role="status">
+    يمكنك المحاولة مجدداً بعد {{ directory.retrySeconds() }} ثانية.
+  </p-message>
+}
+
+<section
+  class="directory"
+  aria-label="قائمة الجوامع"
+  [attr.aria-busy]="directory.page().status === 'loading'"
+>
+  <div class="filters row g-3">
+    <div class="col-12 col-lg-6">
+      <label for="mosque-search">البحث باسم الجامع</label>
+      <input
+        pInputText
+        id="mosque-search"
+        type="search"
+        [formControl]="search"
+        maxlength="200"
+        autocomplete="off"
+        placeholder="اكتب اسم الجامع"
+        [attr.aria-disabled]="directory.retrySeconds() > 0"
+        [readOnly]="directory.retrySeconds() > 0"
+      />
+    </div>
+    <div class="col-6 col-lg-3">
+      <label for="mosque-status">الحالة</label>
+      <select
+        id="mosque-status"
+        [value]="
+          directory.query().isActive === null
+            ? ''
+            : directory.query().isActive
+              ? 'active'
+              : 'inactive'
+        "
+        [disabled]="directory.retrySeconds() > 0"
+        (change)="changeStatus($event)"
+      >
+        <option value="">الكل</option>
+        <option value="active">فعال</option>
+        <option value="inactive">موقوف</option>
+      </select>
+    </div>
+    <div class="col-6 col-lg-3">
+      <label for="mosque-sort">الترتيب</label>
+      <select
+        id="mosque-sort"
+        [value]="
+          directory.query().sortBy === 'name'
+            ? 'name-' + directory.query().sortDirection
+            : directory.query().sortDirection === 'asc'
+              ? 'oldest'
+              : 'newest'
+        "
+        [disabled]="directory.retrySeconds() > 0"
+        (change)="changeSort($event)"
+      >
+        <option value="newest">الأحدث أولاً</option>
+        <option value="oldest">الأقدم أولاً</option>
+        <option value="name-asc">الاسم تصاعدياً</option>
+        <option value="name-desc">الاسم تنازلياً</option>
+      </select>
+    </div>
+  </div>
+
+  @if (directory.page().status === 'loading') {
+    <div class="page-state" role="status">جارٍ تحميل الجوامع…</div>
+  } @else if (directory.page().error; as error) {
+    <div class="page-state" role="alert">
+      <p>{{ error.message }}</p>
+      <p-button
+        label="إعادة المحاولة"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="directory.retrySeconds() > 0"
+        (onClick)="directory.reload()"
+      />
+    </div>
+  } @else if (directory.page().result; as result) {
+    <p class="result-count" role="status">عدد الجوامع: {{ result.totalCount }}</p>
+    @if (result.totalCount === 0) {
+      <div class="page-state">
+        @if (directory.query().search || directory.query().isActive !== null) {
+          <p>لا توجد جوامع مطابقة. جرّب تغيير البحث أو الحالة.</p>
+        } @else {
+          <p>لا توجد جوامع متاحة لهذا الحساب. تواصل مع مدير النظام.</p>
+        }
+      </div>
+    } @else {
+      <p-table [value]="result.items" dataKey="id" [tableStyle]="{ 'min-width': '42rem' }">
+        <ng-template #header>
+          <tr>
+            <th scope="col">الجامع</th>
+            <th scope="col">العنوان</th>
+            <th scope="col">الهاتف</th>
+            <th scope="col">الحالة</th>
+            <th scope="col">الاختيار</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-mosque>
+          <tr [class.selected-row]="directory.context.selected()?.id === mosque.id">
+            <th scope="row">{{ mosque.name }}</th>
+            <td>{{ mosque.address || '—' }}</td>
+            <td>
+              <bdi>{{ mosque.phoneNumber || '—' }}</bdi>
+            </td>
+            <td>
+              <p-tag
+                [value]="mosque.isActive ? 'فعال' : 'موقوف'"
+                [severity]="mosque.isActive ? 'success' : 'secondary'"
+              />
+            </td>
+            <td>
+              <p-button
+                [label]="directory.context.selected()?.id === mosque.id ? 'مختار' : 'اختيار'"
+                [ariaLabel]="'اختيار جامع ' + mosque.name"
+                severity="secondary"
+                [outlined]="true"
+                [loading]="directory.selection().pendingId === mosque.id"
+                [disabled]="
+                  directory.retrySeconds() > 0 ||
+                  directory.selection().pendingId === mosque.id ||
+                  directory.context.selected()?.id === mosque.id
+                "
+                (onClick)="directory.choose(mosque.id)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <div [attr.inert]="directory.retrySeconds() > 0 ? '' : null">
+        <p-paginator
+          [first]="(directory.query().page - 1) * directory.query().pageSize"
+          [rows]="directory.query().pageSize"
+          [totalRecords]="result.totalCount"
+          [rowsPerPageOptions]="[30, 50, 100]"
+          [showFirstLastIcon]="true"
+          [showPageLinks]="true"
+          [pageLinkSize]="3"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} من {totalRecords}"
+          (onPageChange)="pageChanged($event)"
+        />
+      </div>
+    }
+  }
+</section>

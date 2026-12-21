@@ -8,7 +8,9 @@
     "watch": "ng build --watch --configuration development",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:auth": "node tests/run-auth-tests.mjs"
+    "test": "npm run typecheck:tests && node tests/run-tests.mjs",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test:auth": "npm test"
   },
   "private": true,
   "packageManager": "npm@11.21.0",
@@ -36,6 +38,7 @@
     "@angular/cli": "21.2.34",
     "@angular/compiler-cli": "21.2.28",
     "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
     "esbuild": "0.28.1",
     "postcss": "8.5.35",
     "prettier": "3.10.3",

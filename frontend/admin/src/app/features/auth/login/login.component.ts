@@ -34,7 +34,7 @@ export class LoginComponent {
     try {
       await this.auth.login(value.userName, value.password);
       this.form.controls.password.reset();
-      await this.router.navigateByUrl(this.auth.isAdministrator() ? '/preview' : '/forbidden');
+      await this.router.navigateByUrl(this.auth.isAdministrator() ? '/mosques' : '/forbidden');
     } catch {
       // The service supplies a safe Arabic message, never the submitted password.
       this.form.controls.password.reset();

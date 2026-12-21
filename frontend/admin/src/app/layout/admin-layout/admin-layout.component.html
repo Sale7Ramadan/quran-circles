@@ -11,6 +11,14 @@
     </div>
     <nav aria-label="القائمة الرئيسية" class="navigation">
       <a
+        routerLink="/mosques"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+      >
+        الجوامع المتاحة
+      </a>
+      <a
         routerLink="/preview"
         routerLinkActive="current"
         [routerLinkActiveOptions]="{ exact: true }"
@@ -19,10 +27,19 @@
       >
         معاينة الواجهة
       </a>
-      <a routerLink="/preview" fragment="form-preview" (click)="closeMenu()">النموذج</a>
-      <a routerLink="/preview" fragment="table-preview" (click)="closeMenu()">الجدول</a>
     </nav>
-    <p class="sidebar-note">مساحة لتجربة الواجهة.<br />الأمثلة المعروضة ليست بيانات فعلية.</p>
+    <div class="mosque-context" aria-live="polite">
+      <span>الجامع الحالي</span>
+      @if (mosqueContext.selected(); as mosque) {
+        <strong>{{ mosque.name }}</strong>
+        @if (!mosque.isActive) {
+          <span>موقوف</span>
+        }
+      } @else {
+        <strong>لم يتم الاختيار</strong>
+      }
+    </div>
+    <p class="sidebar-note">قائمة الجوامع مرتبطة بحسابك.<br />صفحة المعاينة أمثلة للمكونات فقط.</p>
   </ng-template>
 
   <div class="admin-shell">

@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabels } from '../../core/auth/auth.models';
+import { MosqueContextService } from '../../core/mosque-context.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -21,6 +22,7 @@ import { roleLabels } from '../../core/auth/auth.models';
 })
 export class AdminLayoutComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly mosqueContext = inject(MosqueContextService);
   protected readonly roleLabels = roleLabels;
   protected readonly menuVisible = signal(false);
 

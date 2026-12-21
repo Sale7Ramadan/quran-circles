@@ -21,7 +21,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'preview' },
+      { path: '', pathMatch: 'full', redirectTo: 'mosques' },
+      {
+        path: 'mosques',
+        title: 'الجوامع المتاحة | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosques/mosque-list/mosque-list.component').then(
+            (m) => m.MosqueListComponent,
+          ),
+      },
       {
         path: 'preview',
         title: 'معاينة الواجهة | حلقات القرآن',

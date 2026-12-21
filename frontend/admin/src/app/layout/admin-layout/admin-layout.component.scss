@@ -73,6 +73,23 @@
   line-height: 1.9;
 }
 
+.mosque-context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-block-start: 2rem;
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+  span {
+    color: #d0e1dc;
+    font-size: 0.8125rem;
+  }
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+}
+
 .workspace {
   display: flex;
   flex-direction: column;

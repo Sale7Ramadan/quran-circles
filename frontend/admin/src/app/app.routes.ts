@@ -23,6 +23,28 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
       {
+        path: 'settings',
+        title: 'القواميس والإعدادات | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+      {
+        path: 'settings/education-levels',
+        title: 'التحصيل الدراسي | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/education-levels/education-levels.component').then(
+            (m) => m.EducationLevelsComponent,
+          ),
+      },
+      {
+        path: 'settings/circle-levels',
+        title: 'مستويات الحلقات | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/circle-levels/circle-levels.component').then(
+            (m) => m.CircleLevelsComponent,
+          ),
+      },
+      {
         path: 'mosques/new',
         canMatch: [superAdministratorGuard],
         title: 'إنشاء جامع | حلقات القرآن',

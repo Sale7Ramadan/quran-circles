@@ -29,7 +29,8 @@ export class RequestFeedbackComponent {
   readonly failure = input<ApiFailure | null>(null);
   readonly notice = input('');
   private readonly labels: Record<string, string> = {
-    name: 'اسم الجامع',
+    name: 'الاسم',
+    displayorder: 'ترتيب العرض',
     description: 'الوصف',
     address: 'العنوان',
     phonenumber: 'الهاتف',

@@ -1,0 +1,183 @@
+<div class="heading">
+  <div>
+    <h1>التحصيل الدراسي</h1>
+    <p class="hint">قاموس مركزي لبيانات الطلاب. ترتيب العرض من الأصغر إلى الأكبر.</p>
+  </div>
+  <a routerLink="/settings">العودة للإعدادات</a>
+</div>
+<app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
+<section class="panel">
+  <div class="heading">
+    <h2>القيم المعتمدة</h2>
+    <div>
+      <label for="education-active">الحالة</label
+      ><select
+        id="education-active"
+        [value]="isActive() === null ? '' : isActive() ? 'true' : 'false'"
+        [disabled]="write.status().busy || write.status().blocked"
+        (change)="filter($event)"
+      >
+        <option value="">الكل</option>
+        <option value="true">فعال</option>
+        <option value="false">موقوف</option>
+      </select>
+    </div>
+    <p-button
+      label="إعادة تحميل القائمة والنموذج"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="
+        loading() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  </div>
+  @if (loading()) {
+    <p role="status">جارٍ تحميل التحصيل الدراسي…</p>
+  }
+  @if (ready()) {
+    @if (!rows().length) {
+      <p class="empty">لا توجد قيم مطابقة.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">الاسم</th>
+              <th scope="col">الترتيب</th>
+              <th scope="col">الحالة</th>
+              @if (canWrite()) {
+                <th scope="col">الإدارة</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (level of rows(); track level.id) {
+              <tr>
+                <th scope="row">{{ level.name }}</th>
+                <td>{{ level.displayOrder }}</td>
+                <td>{{ level.isActive ? 'فعال' : 'موقوف' }}</td>
+                @if (canWrite()) {
+                  <td>
+                    <p-button
+                      label="تعديل"
+                      severity="secondary"
+                      [outlined]="true"
+                      [ariaLabel]="'تعديل ' + level.name"
+                      [disabled]="write.status().busy || write.status().blocked"
+                      (onClick)="edit(level)"
+                    />
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
+@if (!canWrite()) {
+  <p class="hint">تعديل هذا القاموس متاح لمدير النظام فقط.</p>
+}
+@if (ready() && canWrite()) {
+  <section class="panel">
+    <div class="heading">
+      <h2>{{ base() ? 'تعديل التحصيل الدراسي' : 'إضافة تحصيل دراسي' }}</h2>
+      @if (base()) {
+        <p-button
+          label="إضافة قيمة جديدة"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="startNew()"
+        />
+      }
+    </div>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="write.status().busy || write.status().blocked">
+        <div class="form-grid">
+          <div>
+            <label for="education-name">الاسم *</label
+            ><input
+              pInputText
+              id="education-name"
+              formControlName="name"
+              maxlength="100"
+              required
+            />
+          </div>
+          <div>
+            <label for="education-order">ترتيب العرض *</label
+            ><input
+              pInputText
+              id="education-order"
+              formControlName="displayOrder"
+              type="number"
+              min="0"
+              max="2147483647"
+              step="1"
+              required
+            />
+          </div>
+        </div>
+        @if (form.touched && form.invalid) {
+          <p class="error" role="alert">
+            الاسم مطلوب حتى 100 محرف، والترتيب عدد صحيح من 0 إلى 2147483647.
+          </p>
+        }
+        <p-button
+          type="submit"
+          [label]="base() ? 'حفظ التغييرات' : 'إضافة التحصيل الدراسي'"
+          [loading]="write.status().busy"
+          [disabled]="write.status().busy || write.status().blocked"
+        />
+      </fieldset>
+    </form>
+    @if (base(); as level) {
+      <div class="actions">
+        <p-button
+          [label]="level.isActive ? 'إيقاف القيمة' : 'تفعيل القيمة'"
+          severity="secondary"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="requestAction('toggle')"
+        /><p-button
+          label="حذف القيمة"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="requestAction('delete')"
+        />
+      </div>
+      @if (action(); as action) {
+        <div class="panel" role="group" aria-label="تأكيد العملية">
+          <p>
+            هل تؤكد {{ action === 'delete' ? 'حذف' : level.isActive ? 'إيقاف' : 'تفعيل' }} «{{
+              level.name
+            }}»؟
+          </p>
+          @if (action === 'delete') {
+            <p class="hint">
+              الحذف نهائي ومتاح للقيمة غير المستخدمة فقط. عند التعارض أعد تحميل البيانات وراجعها.
+            </p>
+          }
+          <div class="actions">
+            <p-button
+              label="تأكيد العملية"
+              severity="danger"
+              [disabled]="write.status().busy || write.status().blocked"
+              (onClick)="confirmAction()"
+            /><p-button
+              label="إلغاء"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="cancelAction()"
+            />
+          </div>
+        </div>
+      }
+    }
+  </section>
+}

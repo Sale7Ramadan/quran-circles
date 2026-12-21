@@ -3,10 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-// Both suites use the existing Node runner; no browser or additional test framework.
+// Client suites use the existing Node runner; no browser or additional test framework.
 await mkdir(new URL('./.generated/', import.meta.url), { recursive: true });
 await build({
-  entryPoints: ['auth', 'mosques'].map((name) =>
+  entryPoints: ['auth', 'mosques', 'administration'].map((name) =>
     fileURLToPath(new URL(`./${name}.spec.ts`, import.meta.url)),
   ),
   outdir: fileURLToPath(new URL('./.generated/', import.meta.url)),
@@ -21,7 +21,7 @@ const result = spawnSync(
   process.execPath,
   [
     '--test',
-    ...['auth', 'mosques'].map((name) =>
+    ...['auth', 'mosques', 'administration'].map((name) =>
       fileURLToPath(new URL(`./.generated/${name}.spec.mjs`, import.meta.url)),
     ),
   ],

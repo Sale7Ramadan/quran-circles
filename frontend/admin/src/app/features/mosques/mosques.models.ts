@@ -40,3 +40,10 @@ export const defaultMosqueQuery: Readonly<MosqueListQuery> = {
   sortBy: 'createdAt',
   sortDirection: 'desc',
 };
+
+export interface MosqueFields {
+  name: string;
+  description: string | null;
+  address: string | null;
+  phoneNumber: string | null;
+}

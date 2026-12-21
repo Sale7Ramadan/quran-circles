@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { administratorGuard, loginGuard } from './core/auth/auth.guards';
+import { administratorGuard, loginGuard, superAdministratorGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -22,6 +22,50 @@ export const routes: Routes = [
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
+      {
+        path: 'mosques/new',
+        canMatch: [superAdministratorGuard],
+        title: 'إنشاء جامع | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosques/mosque-editor/mosque-editor.component').then(
+            (m) => m.MosqueEditorComponent,
+          ),
+      },
+      {
+        path: 'mosques/:id',
+        title: 'بيانات الجامع | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosques/mosque-editor/mosque-editor.component').then(
+            (m) => m.MosqueEditorComponent,
+          ),
+      },
+      {
+        path: 'mosque-admins',
+        canMatch: [superAdministratorGuard],
+        title: 'مديرو الجوامع | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosque-admins/mosque-admin-list.component').then(
+            (m) => m.MosqueAdminListComponent,
+          ),
+      },
+      {
+        path: 'mosque-admins/new',
+        canMatch: [superAdministratorGuard],
+        title: 'إنشاء مدير | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosque-admins/mosque-admin-editor.component').then(
+            (m) => m.MosqueAdminEditorComponent,
+          ),
+      },
+      {
+        path: 'mosque-admins/:id',
+        canMatch: [superAdministratorGuard],
+        title: 'بيانات المدير | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/mosque-admins/mosque-admin-editor.component').then(
+            (m) => m.MosqueAdminEditorComponent,
+          ),
+      },
       {
         path: 'mosques',
         title: 'الجوامع المتاحة | حلقات القرآن',

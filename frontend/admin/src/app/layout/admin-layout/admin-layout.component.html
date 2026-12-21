@@ -10,6 +10,15 @@
       <span class="brand-caption">لوحة الإدارة</span>
     </div>
     <nav aria-label="القائمة الرئيسية" class="navigation">
+      @if (auth.user()?.role === 'SuperAdmin') {
+        <a
+          routerLink="/mosque-admins"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+          >مديرو الجوامع</a
+        >
+      }
       <a
         routerLink="/mosques"
         routerLinkActive="current"

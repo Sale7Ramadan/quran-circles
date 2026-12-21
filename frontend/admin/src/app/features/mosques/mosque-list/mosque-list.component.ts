@@ -1,4 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { EMPTY, combineLatest, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs';
@@ -20,12 +22,14 @@ import { MosqueDirectoryService } from '../mosque-directory.service';
     PaginatorModule,
     TableModule,
     TagModule,
+    RouterLink,
   ],
   providers: [MosqueDirectoryService],
   templateUrl: './mosque-list.component.html',
   styleUrl: './mosque-list.component.scss',
 })
 export class MosqueListComponent {
+  protected readonly auth = inject(AuthService);
   protected readonly directory = inject(MosqueDirectoryService);
   protected readonly search = new FormControl('', { nonNullable: true });
   private searchOwner: string | null = null;

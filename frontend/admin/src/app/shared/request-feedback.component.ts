@@ -31,6 +31,10 @@ export class RequestFeedbackComponent {
   private readonly labels: Record<string, string> = {
     name: 'الاسم',
     displayorder: 'ترتيب العرض',
+    fullname: 'الاسم الكامل',
+    gender: 'الجنس',
+    relationshipconfirmed: 'تأكيد العلاقة',
+    membershipid: 'فترة العضوية',
     description: 'الوصف',
     address: 'العنوان',
     phonenumber: 'الهاتف',

@@ -1,0 +1,160 @@
+<div class="heading">
+  <div>
+    <h1>المعلمون</h1>
+    @if (directory.mosque(); as mosque) {
+      <p>{{ mosque.name }}</p>
+    }
+  </div>
+  @if (directory.owner()) {
+    <div class="actions">
+      <a routerLink="/teachers/new">إنشاء حساب معلم</a
+      ><a routerLink="/teachers/link">ربط معلم موجود</a>
+    </div>
+  }
+</div>
+@if (directory.scopeNotice()) {
+  <p class="error" role="alert">{{ directory.scopeNotice() }}</p>
+}
+@if (!directory.mosque()) {
+  <section class="panel">
+    <p>اختر جامعاً لعرض معلميه وإدارتهم.</p>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <app-request-feedback [failure]="directory.error()" />
+  <section class="panel">
+    <p class="hint">القائمة للعضويات الحالية، والحالة تخص حساب المعلم.</p>
+    <div class="filters">
+      <div>
+        <label for="teacher-search">البحث بالاسم الكامل</label
+        ><input
+          pInputText
+          id="teacher-search"
+          [formControl]="directory.search"
+          maxlength="200"
+          [readOnly]="directory.blocked()"
+        />
+      </div>
+      <div>
+        <label for="teacher-status">حالة الحساب</label
+        ><select
+          id="teacher-status"
+          [value]="
+            directory.query().isActive === null ? '' : directory.query().isActive ? 'true' : 'false'
+          "
+          [disabled]="directory.blocked()"
+          (change)="status($event)"
+        >
+          <option value="">الكل</option>
+          <option value="true">فعال</option>
+          <option value="false">موقوف</option>
+        </select>
+      </div>
+      <div>
+        <label for="teacher-gender">الجنس</label
+        ><select
+          id="teacher-gender"
+          [value]="directory.query().gender ?? ''"
+          [disabled]="directory.blocked()"
+          (change)="gender($event)"
+        >
+          <option value="">الكل</option>
+          <option value="1">ذكر</option>
+          <option value="2">أنثى</option>
+        </select>
+      </div>
+      <div>
+        <label for="teacher-sort">الترتيب</label
+        ><select
+          id="teacher-sort"
+          [value]="directory.query().sortBy"
+          [disabled]="directory.blocked()"
+          (change)="sort($event)"
+        >
+          <option value="createdAt">الأحدث أولاً</option>
+          <option value="fullName">الاسم</option>
+        </select>
+      </div>
+    </div>
+    <p-button
+      label="تحديث القائمة"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="directory.loading() || directory.blocked()"
+      (onClick)="directory.reload()"
+    />
+    @if (directory.loading()) {
+      <p class="empty" role="status">جارٍ تحميل المعلمين…</p>
+    }
+    @if (directory.result(); as page) {
+      @if (!page.totalCount) {
+        <p class="empty">لا يوجد معلمون مطابقون ضمن الجامع.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">الاسم</th>
+                <th scope="col">اسم المستخدم</th>
+                <th scope="col">الجنس</th>
+                <th scope="col">الهاتف</th>
+                <th scope="col">حالة الحساب</th>
+                <th scope="col">الإدارة</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (teacher of page.items; track teacher.id) {
+                <tr>
+                  <th scope="row">{{ teacher.fullName }}</th>
+                  <td>
+                    <bdi>{{ teacher.userName }}</bdi>
+                  </td>
+                  <td>{{ teacher.gender === 1 ? 'ذكر' : 'أنثى' }}</td>
+                  <td>
+                    <bdi>{{ teacher.phoneNumber || '—' }}</bdi>
+                  </td>
+                  <td>{{ teacher.isActive ? 'فعال' : 'موقوف' }}</td>
+                  <td>
+                    <a
+                      [routerLink]="['/teachers', teacher.id]"
+                      [attr.aria-label]="'عرض وتعديل ' + teacher.fullName"
+                      >عرض وتعديل</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <p-button
+            label="السابق"
+            severity="secondary"
+            [disabled]="!page.hasPreviousPage || directory.blocked()"
+            (onClick)="directory.page(page.page - 1)"
+          />
+          <span>الصفحة {{ page.page }} من {{ page.totalPages }} — {{ page.totalCount }} معلماً</span>
+          <p-button
+            label="التالي"
+            severity="secondary"
+            [disabled]="!page.hasNextPage || directory.blocked()"
+            (onClick)="directory.page(page.page + 1)"
+          />
+          <div>
+            <label for="teacher-size">حجم الصفحة</label
+            ><select
+              id="teacher-size"
+              [value]="directory.query().pageSize"
+              [disabled]="directory.blocked()"
+              (change)="size($event)"
+            >
+              <option [value]="30">30</option>
+              <option [value]="50">50</option>
+              <option [value]="100">100</option>
+            </select>
+          </div>
+        </div>
+      }
+    }
+  </section>
+}

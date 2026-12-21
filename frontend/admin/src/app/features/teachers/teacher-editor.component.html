@@ -1,0 +1,228 @@
+<div class="heading">
+  <div>
+    <h1>{{ id() ? 'بيانات المعلم' : 'إنشاء حساب معلم' }}</h1>
+    @if (mosque(); as mosque) {
+      <p>{{ mosque.name }}</p>
+    }
+  </div>
+  <a routerLink="/teachers">العودة للمعلمين</a>
+</div>
+@if (!mosque()) {
+  <section class="panel">
+    <p>اختر جامعاً أولاً.</p>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
+  @if (loading()) {
+    <p role="status">جارٍ تحميل المعلم…</p>
+  }
+  @if (id()) {
+    <p-button
+      label="إعادة تحميل بيانات المعلم"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="
+        loading() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  }
+  @if (ready()) {
+    <section class="panel">
+      <h2>الملف والحساب</h2>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="write.status().busy || write.status().blocked">
+          <div class="form-grid">
+            <div>
+              <label for="teacher-full-name">الاسم الكامل *</label
+              ><input
+                pInputText
+                id="teacher-full-name"
+                formControlName="fullName"
+                maxlength="200"
+                required
+              />
+            </div>
+            <div>
+              <label for="teacher-user-name">اسم المستخدم *</label
+              ><input
+                pInputText
+                id="teacher-user-name"
+                formControlName="userName"
+                maxlength="50"
+                dir="ltr"
+                autocomplete="off"
+                required
+              /><small class="hint"
+                >3–50 محرفاً: حروف إنجليزية وأرقام ونقطة وشرطة وشرطة سفلية.</small
+              >
+            </div>
+            <div>
+              <label for="teacher-phone">الهاتف الاختياري</label
+              ><input
+                pInputText
+                id="teacher-phone"
+                formControlName="phoneNumber"
+                maxlength="20"
+                type="tel"
+                dir="ltr"
+              />
+            </div>
+            @if (!id()) {
+              <div>
+                <label for="teacher-gender">الجنس *</label
+                ><select id="teacher-gender" formControlName="gender" required>
+                  <option [ngValue]="null">اختر الجنس</option>
+                  <option [ngValue]="1">ذكر</option>
+                  <option [ngValue]="2">أنثى</option>
+                </select>
+              </div>
+              <div class="wide">
+                <label for="teacher-password">كلمة المرور *</label
+                ><input
+                  pInputText
+                  id="teacher-password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  maxlength="256"
+                />
+                <p class="hint">15–128 محرفاً. يفحص الخادم السياسة؛ تُمسح من الحقل عند الإرسال.</p>
+              </div>
+            } @else {
+              <div>
+                <label>الجنس</label>
+                <p>{{ record()?.gender === 1 ? 'ذكر' : 'أنثى' }}</p>
+              </div>
+            }
+          </div>
+          @if (form.touched && form.invalid) {
+            <p class="error" role="alert">
+              تحقق من الاسم واسم المستخدم والهاتف، ومن الجنس وكلمة المرور عند الإنشاء.
+            </p>
+          }
+          <p-button
+            type="submit"
+            [label]="id() ? 'حفظ بيانات المعلم' : 'إنشاء الحساب والعضوية'"
+            [loading]="write.status().busy"
+            [disabled]="write.status().busy || write.status().blocked"
+          />
+        </fieldset>
+      </form>
+      @if (id()) {
+        <p class="hint">
+          الاسم وبيانات الحساب مشتركة بين عضويات المعلم. إذا ارتبط بأكثر من جامع، إدارتها لمدير
+          النظام فقط. تغيير اسم المستخدم يلغي جلساته.
+        </p>
+      }
+      @if (!id() && write.status().blocked) {
+        <p class="hint">راجع قائمة المعلمين وتحقق من نتيجة الإنشاء قبل العودة لمحاولة جديدة.</p>
+      }
+    </section>
+    @if (record(); as teacher) {
+      <section class="panel">
+        <h2>حالة الحساب</h2>
+        <p>{{ teacher.isActive ? 'فعال' : 'موقوف' }}</p>
+        <p class="hint">
+          إيقاف الحساب يلغي جلساته ويوقف حلقاته مع حفظ التعيينات. تفعيل الحساب لا يعيد تفعيل الحلقات
+          تلقائياً.
+        </p>
+        <p-button
+          [label]="teacher.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'"
+          severity="secondary"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="requestAction('toggle')"
+        />
+      </section>
+      <section class="panel">
+        <h2>إعادة تعيين كلمة المرور</h2>
+        <p class="hint">تلغى جلسات المعلم بعد نجاح العملية.</p>
+        <form (submit)="$event.preventDefault(); requestAction('reset-password')">
+          <fieldset [disabled]="write.status().busy || write.status().blocked">
+            <label for="teacher-reset-password">كلمة المرور الجديدة</label
+            ><input
+              pInputText
+              id="teacher-reset-password"
+              type="password"
+              [formControl]="password"
+              autocomplete="new-password"
+              maxlength="256"
+            />
+            <p class="hint">15–128 محرفاً؛ تُمسح من الحقل عند الإرسال.</p>
+            @if (password.touched && password.invalid) {
+              <p class="error" role="alert">أدخل كلمة مرور جديدة بطول مناسب.</p>
+            }
+            <p-button
+              type="submit"
+              label="إعادة تعيين كلمة المرور"
+              [disabled]="write.status().busy || write.status().blocked"
+            />
+          </fieldset>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>عضوية الجامع</h2>
+        <p class="hint">
+          إنهاؤها يحفظ الحساب والتاريخ، وينهي تعييناته في هذا الجامع ويوقف الحلقات المتأثرة. العودة
+          تكون بربط جديد.
+        </p>
+        <p-button
+          label="إنهاء العضوية"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="requestAction('end')"
+        />
+      </section>
+      @if (action(); as action) {
+        <p-dialog
+          header="تأكيد العملية"
+          [visible]="true"
+          [modal]="true"
+          [rtl]="true"
+          [draggable]="false"
+          [resizable]="false"
+          [closable]="!write.status().busy"
+          [closeOnEscape]="!write.status().busy"
+          closeAriaLabel="إلغاء العملية"
+          [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+          (visibleChange)="!$event && cancelAction()"
+        >
+          <p>
+            {{
+              action === 'end'
+                ? 'إنهاء عضوية'
+                : action === 'reset-password'
+                  ? 'إعادة كلمة مرور'
+                  : teacher.isActive
+                    ? 'إيقاف حساب'
+                    : 'تفعيل حساب'
+            }}
+            «{{ teacher.fullName }}»؟
+          </p>
+          @if (action === 'end') {
+            <p>
+              ستُنهي عضويته الحالية في «{{ mosque()!.name }}» وتعييناته المرتبطة بها، مع حفظ التاريخ.
+            </p>
+          }
+          <div class="actions">
+            <p-button
+              label="تأكيد العملية"
+              severity="danger"
+              [disabled]="write.status().busy || write.status().blocked"
+              (onClick)="confirmAction()"
+            /><p-button
+              label="إلغاء"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="cancelAction()"
+            />
+          </div>
+        </p-dialog>
+      }
+    }
+  }
+}

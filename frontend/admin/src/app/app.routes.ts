@@ -23,6 +23,34 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
       {
+        path: 'teachers',
+        title: 'المعلمون | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/teachers/teacher-list.component').then((m) => m.TeacherListComponent),
+      },
+      {
+        path: 'teachers/new',
+        title: 'إنشاء معلم | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/teachers/teacher-editor.component').then(
+            (m) => m.TeacherEditorComponent,
+          ),
+      },
+      {
+        path: 'teachers/link',
+        title: 'ربط معلم | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/teachers/teacher-link.component').then((m) => m.TeacherLinkComponent),
+      },
+      {
+        path: 'teachers/:id',
+        title: 'بيانات المعلم | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/teachers/teacher-editor.component').then(
+            (m) => m.TeacherEditorComponent,
+          ),
+      },
+      {
         path: 'settings',
         title: 'القواميس والإعدادات | حلقات القرآن',
         loadComponent: () =>

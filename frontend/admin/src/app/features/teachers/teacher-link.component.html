@@ -1,0 +1,51 @@
+<div class="heading">
+  <h1>ربط معلم موجود</h1>
+  <a routerLink="/teachers">العودة للمعلمين</a>
+</div>
+@if (!mosque()) {
+  <section class="panel">
+    <p>اختر جامعاً أولاً.</p>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
+  <section class="panel">
+    <h2>{{ mosque()!.name }}</h2>
+    <p class="hint">
+      أدخل اسم المستخدم الدقيق لحساب معلم فعال، بعد التأكد من علاقته بالجامع. العودة بعد إنهاء
+      العضوية تنشئ فترة جديدة وتحفظ السابقة.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="link()">
+      <fieldset [disabled]="!ready() || write.status().busy || write.status().blocked">
+        <label for="link-teacher-name">اسم المستخدم *</label
+        ><input
+          pInputText
+          id="link-teacher-name"
+          formControlName="userName"
+          maxlength="50"
+          dir="ltr"
+          autocomplete="off"
+        />
+        <label class="confirm" for="link-teacher-confirm"
+          ><input
+            id="link-teacher-confirm"
+            type="checkbox"
+            formControlName="relationshipConfirmed"
+          />تأكدت من هوية المعلم وعلاقته بهذا الجامع.</label
+        >
+        @if (form.touched && form.invalid) {
+          <p class="error" role="alert">أدخل اسم مستخدم صحيحاً وأكد العلاقة قبل الربط.</p>
+        }
+        <p-button
+          type="submit"
+          label="ربط المعلم بالجامع"
+          [loading]="write.status().busy"
+          [disabled]="!ready() || write.status().busy || write.status().blocked"
+        />
+      </fieldset>
+    </form>
+    @if (write.status().blocked) {
+      <p class="hint">راجع قائمة المعلمين وتحقق من نتيجة العملية قبل العودة لمحاولة جديدة.</p>
+    }
+  </section>
+}

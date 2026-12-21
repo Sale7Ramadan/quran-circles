@@ -15,5 +15,5 @@ export const loginGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await auth.initialize();
   if (!auth.user()) return true;
-  return router.parseUrl(auth.isAdministrator() ? '/preview' : '/forbidden');
+  return router.parseUrl(auth.isAdministrator() ? '/mosques' : '/forbidden');
 };

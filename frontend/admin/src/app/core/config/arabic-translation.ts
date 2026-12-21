@@ -17,6 +17,7 @@ export const arabicTranslation: Translation = {
     lastPageLabel: 'الصفحة الأخيرة',
     nextPageLabel: 'الصفحة التالية',
     prevPageLabel: 'الصفحة السابقة',
+    rowsPerPageLabel: 'عدد النتائج في الصفحة',
     selectAll: 'اختيار الكل',
     unselectAll: 'إلغاء اختيار الكل',
     expandRow: 'عرض التفاصيل',

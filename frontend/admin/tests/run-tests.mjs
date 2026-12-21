@@ -3,10 +3,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+// Both suites use the existing Node runner; no browser or additional test framework.
 await mkdir(new URL('./.generated/', import.meta.url), { recursive: true });
 await build({
-  entryPoints: [fileURLToPath(new URL('./auth.spec.ts', import.meta.url))],
-  outfile: fileURLToPath(new URL('./.generated/auth.spec.mjs', import.meta.url)),
+  entryPoints: ['auth', 'mosques'].map((name) =>
+    fileURLToPath(new URL(`./${name}.spec.ts`, import.meta.url)),
+  ),
+  outdir: fileURLToPath(new URL('./.generated/', import.meta.url)),
+  outExtension: { '.js': '.mjs' },
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -15,7 +19,12 @@ await build({
 });
 const result = spawnSync(
   process.execPath,
-  ['--test', fileURLToPath(new URL('./.generated/auth.spec.mjs', import.meta.url))],
+  [
+    '--test',
+    ...['auth', 'mosques'].map((name) =>
+      fileURLToPath(new URL(`./.generated/${name}.spec.mjs`, import.meta.url)),
+    ),
+  ],
   { stdio: 'inherit' },
 );
 process.exitCode = result.status ?? 1;

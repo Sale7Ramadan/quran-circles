@@ -1,0 +1,116 @@
+<div class="heading">
+  <div>
+    <h1>مديرو الجوامع</h1>
+    <p>حسابات المديرين وتفعيلها وربطها بالجوامع.</p>
+  </div>
+  <a routerLink="/mosque-admins/new">إنشاء حساب مدير</a>
+</div>
+<app-request-feedback [failure]="directory.error()" />
+<section class="panel">
+  <div class="filters">
+    <div>
+      <label for="admin-search">البحث باسم المستخدم</label
+      ><input
+        pInputText
+        id="admin-search"
+        [formControl]="directory.search"
+        maxlength="50"
+        [readOnly]="directory.blocked()"
+      />
+    </div>
+    <div>
+      <label for="admin-status">الحالة</label
+      ><select
+        id="admin-status"
+        [value]="
+          directory.query().isActive === null ? '' : directory.query().isActive ? 'true' : 'false'
+        "
+        [disabled]="directory.blocked()"
+        (change)="status($event)"
+      >
+        <option value="">الكل</option>
+        <option value="true">فعال</option>
+        <option value="false">موقوف</option>
+      </select>
+    </div>
+    <div>
+      <label for="admin-sort">الترتيب</label
+      ><select
+        id="admin-sort"
+        [value]="directory.query().sortBy"
+        [disabled]="directory.blocked()"
+        (change)="sort($event)"
+      >
+        <option value="createdAt">الأحدث أولاً</option>
+        <option value="userName">اسم المستخدم</option>
+      </select>
+    </div>
+  </div>
+  <p-button
+    label="تحديث القائمة"
+    severity="secondary"
+    [outlined]="true"
+    [disabled]="directory.loading() || directory.blocked()"
+    (onClick)="directory.reload()"
+  />
+  @if (directory.loading()) {
+    <p class="empty" role="status">جارٍ تحميل المديرين…</p>
+  }
+  @if (directory.result(); as page) {
+    @if (!page.totalCount) {
+      <p class="empty">لا توجد حسابات مطابقة.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">اسم المستخدم</th>
+              <th scope="col">الهاتف</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الإدارة</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (admin of page.items; track admin.id) {
+              <tr>
+                <th scope="row">{{ admin.userName }}</th>
+                <td>
+                  <bdi>{{ admin.phoneNumber || '—' }}</bdi>
+                </td>
+                <td>{{ admin.isActive ? 'فعال' : 'موقوف' }}</td>
+                <td><a [routerLink]="['/mosque-admins', admin.id]">عرض وتعديل</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <p-button
+          label="السابق"
+          severity="secondary"
+          [disabled]="!page.hasPreviousPage || directory.blocked()"
+          (onClick)="directory.page(page.page - 1)"
+        /><span>الصفحة {{ page.page }} من {{ page.totalPages }} — {{ page.totalCount }} حساباً</span
+        ><p-button
+          label="التالي"
+          severity="secondary"
+          [disabled]="!page.hasNextPage || directory.blocked()"
+          (onClick)="directory.page(page.page + 1)"
+        />
+        <div>
+          <label for="admin-size">حجم الصفحة</label
+          ><select
+            id="admin-size"
+            [value]="directory.query().pageSize"
+            [disabled]="directory.blocked()"
+            (change)="size($event)"
+          >
+            <option [value]="30">30</option>
+            <option [value]="50">50</option>
+            <option [value]="100">100</option>
+          </select>
+        </div>
+      </div>
+    }
+  }
+</section>

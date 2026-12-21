@@ -3,6 +3,9 @@
     <h1>الجوامع المتاحة</h1>
     <p>اختر الجامع الذي تريد متابعة إدارته.</p>
   </div>
+  @if (auth.user()?.role === 'SuperAdmin') {
+    <a routerLink="/mosques/new">إنشاء جامع</a>
+  }
   <p-button
     label="تحديث القائمة"
     severity="secondary"
@@ -138,6 +141,7 @@
             <th scope="row">{{ mosque.name }}</th>
             <td>{{ mosque.address || '—' }}</td>
             <td>
+              <a [routerLink]="['/mosques', mosque.id]">عرض وتعديل</a>
               <bdi>{{ mosque.phoneNumber || '—' }}</bdi>
             </td>
             <td>

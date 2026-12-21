@@ -1,0 +1,147 @@
+<section class="panel">
+  <div class="heading">
+    <h2>مديرو هذا الجامع</h2>
+    <p-button
+      label="تحديث التعيينات"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="write.status().busy || loading()"
+      (onClick)="page(1)"
+    />
+  </div>
+  <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
+  @if (loading()) {
+    <p role="status">جارٍ تحميل التعيينات…</p>
+  }
+  @if (result(); as list) {
+    @if (!list.totalCount) {
+      <p class="empty">لا يوجد مديرون معيّنون لهذا الجامع.</p>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">المدير</th>
+            <th scope="col">حالة حسابه</th>
+            @if (isSuper()) {
+              <th scope="col">التعيين</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (admin of list.items; track admin.id) {
+            <tr>
+              <th scope="row">{{ admin.userName }}</th>
+              <td>{{ admin.isAccountActive ? 'فعال' : 'موقوف' }}</td>
+              @if (isSuper()) {
+                <td>
+                  <details>
+                    <summary>إنهاء التعيين</summary>
+                    <p>سيُنهى وصول هذا المدير للجامع.</p>
+                    <p-button
+                      label="تأكيد إنهاء التعيين"
+                      severity="secondary"
+                      [disabled]="write.status().busy || write.status().blocked"
+                      (onClick)="end(admin.id)"
+                    />
+                  </details>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <p-button
+        label="التعيينات السابقة"
+        severity="secondary"
+        [disabled]="!list.hasPreviousPage || write.status().busy || write.status().blocked"
+        (onClick)="page(list.page - 1)"
+      /><span>الصفحة {{ list.page }} — {{ list.totalCount }} تعييناً</span
+      ><p-button
+        label="التعيينات التالية"
+        severity="secondary"
+        [disabled]="!list.hasNextPage || write.status().busy || write.status().blocked"
+        (onClick)="page(list.page + 1)"
+      />
+    </div>
+  }
+  @if (isSuper()) {
+    <details>
+      <summary>ربط مدير بالجامع</summary>
+      <p class="hint">اختر حساب مدير فعالاً. إنشاء الحساب وربطه عمليتان منفصلتان.</p>
+      <a routerLink="/mosque-admins/new">إنشاء حساب مدير جديد</a>
+      <label for="assignment-search">البحث باسم مستخدم المدير</label
+      ><input
+        pInputText
+        id="assignment-search"
+        [formControl]="directory.search"
+        maxlength="50"
+        [readOnly]="directory.blocked() || write.status().busy"
+      />
+      <app-request-feedback [failure]="directory.error()" />
+      @if (directory.loading()) {
+        <p role="status">جارٍ تحميل الحسابات…</p>
+      }
+      @if (directory.result(); as accounts) {
+        @if (!accounts.totalCount) {
+          <p>لا توجد حسابات مطابقة.</p>
+        }
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">الحساب</th>
+                <th scope="col">الحالة</th>
+                <th scope="col">الربط</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (admin of accounts.items; track admin.id) {
+                <tr>
+                  <th scope="row">{{ admin.userName }}</th>
+                  <td>{{ admin.isActive ? 'فعال' : 'موقوف' }}</td>
+                  <td>
+                    <p-button
+                      label="ربط بالجامع"
+                      severity="secondary"
+                      [disabled]="
+                        !admin.isActive ||
+                        write.status().busy ||
+                        write.status().blocked ||
+                        loading()
+                      "
+                      (onClick)="assign(admin.id)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <p-button
+            label="الحسابات السابقة"
+            severity="secondary"
+            [disabled]="!accounts.hasPreviousPage || directory.blocked()"
+            (onClick)="directory.page(accounts.page - 1)"
+          /><span>{{ accounts.page }} من {{ accounts.totalPages }}</span
+          ><p-button
+            label="الحسابات التالية"
+            severity="secondary"
+            [disabled]="!accounts.hasNextPage || directory.blocked()"
+            (onClick)="directory.page(accounts.page + 1)"
+          />
+        </div>
+      }
+      <p-button
+        label="تحديث الحسابات"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="directory.blocked()"
+        (onClick)="directory.reload()"
+      />
+    </details>
+  }
+</section>

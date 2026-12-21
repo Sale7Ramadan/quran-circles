@@ -1,10 +1,26 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { MosqueDetails, MosqueListQuery, MosqueListResponse } from './mosques.models';
+import { MosqueDetails, MosqueFields, MosqueListQuery, MosqueListResponse } from './mosques.models';
 
 @Injectable({ providedIn: 'root' })
 export class MosquesApiService {
   private readonly http = inject(HttpClient);
+
+  create(body: MosqueFields & { isActive: boolean }) {
+    return this.http.post<MosqueDetails>('/api/v1/mosques', body, { timeout: 15_000 });
+  }
+  patch(id: string, body: Partial<MosqueFields> & { version: number }) {
+    return this.http.patch<MosqueDetails>(`/api/v1/mosques/${encodeURIComponent(id)}`, body, {
+      timeout: 15_000,
+    });
+  }
+  setActive(id: string, version: number, active: boolean) {
+    return this.http.post<void>(
+      `/api/v1/mosques/${encodeURIComponent(id)}/${active ? 'activate' : 'deactivate'}`,
+      { version },
+      { timeout: 15_000 },
+    );
+  }
 
   list(query: MosqueListQuery) {
     let params = new HttpParams()

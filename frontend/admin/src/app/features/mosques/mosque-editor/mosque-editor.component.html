@@ -1,0 +1,88 @@
+<div class="heading">
+  <div>
+    <h1>{{ id() ? 'بيانات الجامع' : 'إنشاء جامع' }}</h1>
+    <p>بيانات الجامع ومديروه ضمن صلاحيات حسابك.</p>
+  </div>
+  <a routerLink="/mosques">العودة للجوامع</a>
+</div>
+<app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
+@if (loading()) {
+  <p role="status">جارٍ تحميل بيانات الجامع…</p>
+}
+@if (id()) {
+  <p-button
+    label="إعادة تحميل البيانات"
+    severity="secondary"
+    [outlined]="true"
+    [disabled]="write.status().busy || loading()"
+    (onClick)="reload()"
+  />
+}
+@if (ready()) {
+  <section class="panel">
+    <h2>البيانات الأساسية</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="write.status().busy || write.status().blocked">
+        <div class="form-grid">
+          <div class="wide">
+            <label for="mosque-name">اسم الجامع *</label
+            ><input pInputText id="mosque-name" formControlName="name" maxlength="200" required />
+          </div>
+          <div class="wide">
+            <label for="mosque-description">الوصف</label
+            ><textarea id="mosque-description" formControlName="description" rows="3"></textarea>
+          </div>
+          <div>
+            <label for="mosque-address">العنوان</label
+            ><input pInputText id="mosque-address" formControlName="address" maxlength="500" />
+          </div>
+          <div>
+            <label for="mosque-phone">الهاتف</label
+            ><input
+              pInputText
+              id="mosque-phone"
+              formControlName="phoneNumber"
+              maxlength="20"
+              type="tel"
+              dir="ltr"
+            />
+          </div>
+        </div>
+        @if (!id()) {
+          <label class="confirm"
+            ><input type="checkbox" formControlName="isActive" /> إنشاء الجامع فعالاً</label
+          >
+        }
+        @if (form.touched && form.invalid) {
+          <p class="error" role="alert">
+            الاسم مطلوب حتى 200 محرف، والعنوان حتى 500، والهاتف حتى 20.
+          </p>
+        }
+        <p-button
+          type="submit"
+          [label]="id() ? 'حفظ التغييرات' : 'إنشاء الجامع'"
+          [loading]="write.status().busy"
+          [disabled]="write.status().busy || write.status().blocked"
+        />
+      </fieldset>
+    </form>
+    @if (record(); as mosque) {
+      <p class="hint">حالة الجامع: {{ mosque.isActive ? 'فعال' : 'موقوف' }}</p>
+      @if (isSuper()) {
+        <details>
+          <summary>{{ mosque.isActive ? 'إيقاف الجامع' : 'تفعيل الجامع' }}</summary>
+          <p class="hint">أكد تغيير حالة الجامع. تبقى قواعد العمليات المرتبطة مطبقة من الخادم.</p>
+          <p-button
+            [label]="mosque.isActive ? 'تأكيد إيقاف الجامع' : 'تأكيد تفعيل الجامع'"
+            severity="secondary"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="setActive()"
+          />
+        </details>
+      }
+    }
+  </section>
+  @if (record(); as mosque) {
+    <app-mosque-assignments [mosqueId]="mosque.id" />
+  }
+}

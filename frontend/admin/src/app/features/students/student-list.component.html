@@ -1,0 +1,208 @@
+<div class="heading">
+  <div>
+    <h1>الطلاب</h1>
+    @if (directory.mosque(); as mosque) {
+      <p>{{ mosque.name }}</p>
+    }
+  </div>
+  @if (directory.owner()) {
+    <a routerLink="/students/new">إنشاء حساب طالب</a>
+  }
+</div>
+@if (directory.scopeNotice()) {
+  <p class="error" role="alert">{{ directory.scopeNotice() }}</p>
+}
+@if (!directory.mosque()) {
+  <section class="panel">
+    <p>اختر جامعاً لعرض طلابه وإدارتهم.</p>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <app-request-feedback [failure]="directory.error()" />
+  <section class="panel">
+    <p class="hint">تعرض القائمة آخر عضوية لكل طالب. حالة الحساب مستقلة عن انتهاء العضوية.</p>
+    <div class="filters">
+      <div>
+        <label for="student-search">البحث بالاسم الكامل</label
+        ><input
+          pInputText
+          id="student-search"
+          [formControl]="directory.search"
+          maxlength="200"
+          [readOnly]="directory.blocked()"
+        />
+      </div>
+      <div>
+        <label for="student-country-filter">البلد المطابق</label
+        ><input
+          pInputText
+          id="student-country-filter"
+          [formControl]="directory.country"
+          maxlength="100"
+          [readOnly]="directory.blocked()"
+        />
+      </div>
+      <div>
+        <label for="student-account-status">حالة الحساب</label
+        ><select
+          id="student-account-status"
+          [value]="
+            directory.query().isActive === null ? '' : directory.query().isActive ? 'true' : 'false'
+          "
+          [disabled]="directory.blocked()"
+          (change)="accountStatus($event)"
+        >
+          <option value="">الكل</option>
+          <option value="true">فعال</option>
+          <option value="false">موقوف</option>
+        </select>
+      </div>
+      <div>
+        <label for="student-membership-status">حالة العضوية</label
+        ><select
+          id="student-membership-status"
+          [value]="directory.query().status ?? ''"
+          [disabled]="directory.blocked()"
+          (change)="membershipStatus($event)"
+        >
+          <option value="">الكل</option>
+          <option value="1">فعالة</option>
+          <option value="2">منتهية</option>
+        </select>
+      </div>
+      <div>
+        <label for="student-gender-filter">الجنس</label
+        ><select
+          id="student-gender-filter"
+          [value]="directory.query().gender ?? ''"
+          [disabled]="directory.blocked()"
+          (change)="gender($event)"
+        >
+          <option value="">الكل</option>
+          <option value="1">ذكر</option>
+          <option value="2">أنثى</option>
+        </select>
+      </div>
+      <div>
+        <label for="student-education-filter">التحصيل الدراسي</label
+        ><select
+          id="student-education-filter"
+          [value]="directory.query().educationLevelId ?? ''"
+          [disabled]="directory.blocked() || directory.levelsLoading() || !!directory.levelsError()"
+          (change)="education($event)"
+        >
+          <option value="">الكل</option>
+          @for (level of directory.educationLevels(); track level.id) {
+            <option [value]="level.id">
+              {{ level.name }}{{ level.isActive ? '' : ' (موقوف)' }}
+            </option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="student-sort">الترتيب</label
+        ><select
+          id="student-sort"
+          [value]="directory.query().sortBy"
+          [disabled]="directory.blocked()"
+          (change)="sort($event)"
+        >
+          <option value="createdAt">الأحدث أولاً</option>
+          <option value="fullName">الاسم</option>
+        </select>
+      </div>
+    </div>
+    @if (directory.levelsError()) {
+      <app-request-feedback [failure]="directory.levelsError()" /><p-button
+        label="إعادة تحميل خيارات التحصيل"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="directory.levelsLoading()"
+        (onClick)="directory.reloadLevels()"
+      />
+    }
+    <p-button
+      label="تحديث القائمة"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="directory.loading() || directory.blocked()"
+      (onClick)="directory.reload()"
+    />
+    @if (directory.loading()) {
+      <p class="empty" role="status">جارٍ تحميل الطلاب…</p>
+    }
+    @if (directory.result(); as page) {
+      @if (!page.totalCount) {
+        <p class="empty">لا يوجد طلاب مطابقون ضمن الجامع.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">الاسم</th>
+                <th scope="col">الجنس</th>
+                <th scope="col">سنة الميلاد</th>
+                <th scope="col">التحصيل الدراسي</th>
+                <th scope="col">البلد</th>
+                <th scope="col">الحساب</th>
+                <th scope="col">العضوية</th>
+                <th scope="col">الإدارة</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (student of page.items; track student.id) {
+                <tr>
+                  <th scope="row">{{ student.fullName }}</th>
+                  <td>{{ student.gender === 1 ? 'ذكر' : 'أنثى' }}</td>
+                  <td>{{ student.birthYear }}</td>
+                  <td>
+                    {{ student.educationLevelName
+                    }}{{ student.isEducationLevelActive ? '' : ' (موقوف)' }}
+                  </td>
+                  <td>{{ student.country || '—' }}</td>
+                  <td>{{ student.isActive ? 'فعال' : 'موقوف' }}</td>
+                  <td>{{ student.status === 1 ? 'فعالة' : 'منتهية' }}</td>
+                  <td>
+                    <a
+                      [routerLink]="['/students', student.id]"
+                      [attr.aria-label]="'عرض بيانات ' + student.fullName"
+                      >عرض البيانات</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <p-button
+            label="السابق"
+            severity="secondary"
+            [disabled]="!page.hasPreviousPage || directory.blocked()"
+            (onClick)="directory.page(page.page - 1)"
+          /><span
+            >الصفحة {{ page.page }} من {{ page.totalPages }} — {{ page.totalCount }} طالباً</span
+          ><p-button
+            label="التالي"
+            severity="secondary"
+            [disabled]="!page.hasNextPage || directory.blocked()"
+            (onClick)="directory.page(page.page + 1)"
+          />
+          <div>
+            <label for="student-size">حجم الصفحة</label
+            ><select
+              id="student-size"
+              [value]="directory.query().pageSize"
+              [disabled]="directory.blocked()"
+              (change)="size($event)"
+            >
+              <option [value]="30">30</option>
+              <option [value]="50">50</option>
+              <option [value]="100">100</option>
+            </select>
+          </div>
+        </div>
+      }
+    }
+  </section>
+}

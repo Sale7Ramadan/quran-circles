@@ -23,6 +23,28 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
       {
+        path: 'students',
+        title: 'الطلاب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/students/student-list.component').then((m) => m.StudentListComponent),
+      },
+      {
+        path: 'students/new',
+        title: 'إنشاء طالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/students/student-editor.component').then(
+            (m) => m.StudentEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id',
+        title: 'بيانات الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/students/student-editor.component').then(
+            (m) => m.StudentEditorComponent,
+          ),
+      },
+      {
         path: 'teachers',
         title: 'المعلمون | حلقات القرآن',
         loadComponent: () =>

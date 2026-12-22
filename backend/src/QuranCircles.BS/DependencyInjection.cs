@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using QuranCircles.BS.Features.Accounts;
+using QuranCircles.BS.Features.Attendance;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.CircleLevels;
 using QuranCircles.BS.Features.Circles;
@@ -26,6 +27,10 @@ public static class DependencyInjection
             .AddSingleton<QuranPageRangeValidator>()
             .AddScoped<NotificationService>()
             .AddScoped<EducationAccess>()
+            .AddSingleton<AttendanceTime>()
+            .AddScoped<AttendanceAccess>()
+            .AddScoped<AttendanceReadService>()
+            .AddScoped<AttendanceService>()
             .AddScoped<StudentEducationService>()
             .AddScoped<RecitationService>()
             .AddScoped<RecitationReadService>()

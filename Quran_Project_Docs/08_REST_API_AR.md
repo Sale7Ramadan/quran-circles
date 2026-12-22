@@ -512,3 +512,20 @@ API مصدر قائمة الإشعارات والعداد، لا Delivery Acknow
 
 ## Flutter integration (FLT-01..04)
 لا endpoints أو DTOs جديدة. Dio + feature API services وtyped Dart models، pagination/filter/sort 30/100 حسب العقد وdebounce 300ms، ProblemDetails وVersion/409 وعدم إعادة إنشاء بنتيجة مجهولة، تسجيل FID وفق API-10 وقراءة التفاصيل والعداد من API. تقارير المعلم ضمن نطاقه، الصور والصوت حسب صلاحية المورد؛ راجع 13. لا تنفيذ فعلي.
+
+
+### تطبيق الحضور M-06.1 — عقد التنفيذ المعتمد
+
+اعتمد صاحب المشروع جلسة ثابتة عند أول حفظ، وتوقيت Asia/Damascus للاستضافة، وربط الطلاب والمعلم بفتراتهم عند بداية الموعد. القراءة الإدارية من دائرة الحلقة، والقراءة الذاتية للطالب والولي وفق API-08. لا تنفيذ للاختبارات ضمن هذه الدفعة.
+
+GET /mosques/{mosqueId}/circles/{circleId}/attendance?date=YYYY-MM-DD&page=1&pageSize=30 يعيد AttendanceBoard: circleId,circleName,date,timeZoneId,session?,teacherName?,assignmentId?,startTime?,endTime?,canWrite,writeBlockedReason?,students. الأخيرة page envelope، وصف الطالب studentId,studentName,enrollmentId,recordId?,status?,notes?,version?,isClosed,canWrite. null في status يعني لا سجل، وليس حالة رابعة. لا يرجع حسابات أو هواتف أو أسماء أولياء. قراءة اللوحة لا تنشئ جلسة. إن لم تحفظ جلسة، يستعمل موعد اليوم من الجدول الأسبوعي الحالي؛ لا يوجد تاريخ كامل لتغييرات الجدول قبل أول حفظ. موعد بلا جدول أو تعيين مناسب يعرض لوحة غير قابلة للكتابة، ولا تُختلق جلسة. يمنع تاريخ مستقبلي.
+
+PATCH /attendance?date=YYYY-MM-DD يحمل {students:[{studentId,status,notes?,version?}]}. من 1 إلى 100 عنصر دون تكرار studentId؛ status إلزامية 1/2/3، والنص حتى 10,000 UTF-16 قبل Trim والفراغ null. غياب notes يحتفظ بقيمة السجل الموجود، وnull يمسحها. version الرقمية الموجبة مطلوبة للسجل الموجود، وغائبة/null للإدراج؛ نسخة مفقودة/قديمة أو توقع غياب سجل أصبح موجوداً تعيد 409. لا كتابة لغير المرسلين. النجاح 204، ثم قراءة صريحة للنسخ الجديدة. لا auto-retry للنتيجة المجهولة.
+
+عند أول حفظ تنشأ CircleSession بتاريخ ووقت محليين ومعرف التعيين الأصلي، تحت قفل الحلقة والمعاملة والحارس الحالي لتغييرات العلاقات. تعاد قراءة السياق الحي بعد القفل. بداية الموعد UTC، بعد تحويل Asia/Damascus، هي مرجع التسجيل والتعيين؛ الفترات من البداية المشمولة حتى النهاية غير المشمولة. لا كتابة قبل بداية الموعد، ولا على تسجيل أو تعيين منتهٍ ولو كان سارياً تاريخياً. تغير معلم اليوم لا ينقل الجلسة أو ينشئ ثانية؛ قراءة القديم محفوظة وفق الصلاحية. الإيقاف المؤقت للحساب أو الحلقة يمنع الكتابة دون إنهاء الفترة. لا أمر مستقل لتعديل تاريخ/معلم الجلسة أو إلغائها في هذا النطاق.
+
+DELETE /mosques/{mosqueId}/circles/{circleId}/attendance/{recordId} بالجسم {version} يحذف سجل حضور مفتوحاً منطقياً، فيرجع غير مسجل ويحفظ الجلسة والتاريخ. النجاح 204، والتكرار المخوّل لا يحدث تدقيقاً أو إشعاراً جديداً. لا يتجاوز المدير إغلاق الفترة. حذف غياب/بعذر يولد AttendanceCorrected، وحذف حاضر لا يولد إشعاراً.
+
+GET /sessions يعيد جلسات الحلقة بترقيم وفرز date تنازلياً ثم id. فلتر fromDate شامل وtoDate غير شامل بتواريخ YYYY-MM-DD، و30 افتراضياً وحجم أقصى 100. GET /attendance/summary بالفترة نفسها يعيد {present,absent,excused,recorded,attendanceRate}؛ recorded مجموع الحالات الثلاث فقط، والنسبة حاضر/المسجل *100 إلى منزلتين أو null عند عدم وجود مسجل. يستبعد المحذوف ولا يستنتج الغياب من عدم التسجيل.
+
+GET /student/attendance و/summary يعيدان السجل والملخص للطالب الذاتي؛ GET /guardian/children/{studentId}/attendance و/summary للولي المرتبط فعلياً. قائمة التاريخ مرقمة، وفلاتر fromDate/toDate/status؛ summary يستعمل نفس نطاق السجلات. العناصر: id,studentId,mosqueId,circleId,circleName,enrollmentId,assignmentId,teacherName,date,startTime,endTime,status,notes,isClosed,version. يسحب فك الربط الوصول فوراً. المعلم السابق يقرأ فترة تعيينه، والحالي يقرأ التاريخ المسموح وفق صلاحيات التعليم، دون تعديل السابق. القوائم والعدادات مقيدة في SQL.

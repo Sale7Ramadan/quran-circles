@@ -1,0 +1,234 @@
+<div class="heading">
+  <h1>حضور الحلقة</h1>
+  <a [routerLink]="['/circles', id()]">إدارة الحلقة</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <section class="panel">
+    <label
+      >تاريخ الجلسة — توقيت دمشق<input
+        pInputText
+        type="date"
+        [formControl]="dateInput"
+        [max]="today()"
+        [readOnly]="write.status().busy || write.status().blocked"
+    /></label>
+    <div class="actions">
+      <p-button
+        label="عرض التاريخ"
+        severity="secondary"
+        [disabled]="write.status().busy || write.status().blocked || hasChanges()"
+        (onClick)="applyDate()"
+      />
+      <p-button
+        label="إعادة القراءة وإلغاء التعديلات"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="
+          write.status().busy ||
+          read.loading() ||
+          read.blocked() ||
+          (write.status().blocked && write.status().failure?.status === 429)
+        "
+        (onClick)="reload()"
+      />
+    </div>
+    <p class="hint">
+      غير المسجل لا يُحسب غائباً. تغيير التاريخ أو الصفحة يتطلب حفظ التعديلات أو التراجع عنها.
+    </p>
+  </section>
+  <app-request-feedback [failure]="read.failure()" />
+  <app-request-feedback [failure]="write.status().failure" />
+  @if (validation()) {
+    <p role="alert">{{ validation() }}</p>
+  }
+  @if (write.status().notice) {
+    <p role="status">{{ write.status().notice }}</p>
+  }
+  @if (read.loading()) {
+    <p role="status">جارٍ تحميل حضور الجلسة…</p>
+  }
+  @if (read.value(); as data) {
+    <section class="panel">
+      <h2>{{ data.board.circleName }} — {{ data.board.date }}</h2>
+      <p>
+        المعلم: {{ data.board.teacherName || 'لا يوجد تعيين لهذا الموعد' }} — الموعد:
+        {{ data.board.startTime || 'غير محدد' }} إلى {{ data.board.endTime || 'غير محدد' }}
+      </p>
+      <p class="hint">أوقات الجلسة بتوقيت دمشق. تحفظ الجلسة معلمها وموعدها عند أول حفظ.</p>
+      @if (!data.board.canWrite) {
+        <p role="status">{{ data.board.writeBlockedReason }}</p>
+      }
+      <p>
+        حاضر: {{ data.summary.present }} — غائب: {{ data.summary.absent }} — بعذر:
+        {{ data.summary.excused }}
+      </p>
+      <p>
+        نسبة الحضور من الحالات المسجلة:
+        {{
+          data.summary.attendanceRate === null
+            ? 'لا توجد حالات مسجلة'
+            : data.summary.attendanceRate + '%'
+        }}
+      </p>
+    </section>
+    <section class="panel">
+      <h2>طلاب الجلسة</h2>
+      @if (!data.board.students.items.length) {
+        <p>لا يوجد طلاب مسجلون في الحلقة عند بداية هذا الموعد.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الطالب</th>
+              <th>الحالة</th>
+              <th>الملاحظات</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.board.students.items; track row.enrollmentId; let i = $index) {
+              <tr [formGroup]="rows.at(i)">
+                <th>
+                  {{ row.studentName }}
+                  @if (row.isClosed) {
+                    <span> — مغلق</span>
+                  }
+                </th>
+                <td>
+                  <label class="tw:sr-only" [for]="'status-' + i">حالة {{ row.studentName }}</label
+                  ><select
+                    [id]="'status-' + i"
+                    formControlName="status"
+                    [attr.disabled]="
+                      !row.canWrite || !canWrite() || write.status().busy || write.status().blocked
+                        ? ''
+                        : null
+                    "
+                  >
+                    <option [ngValue]="null">غير مسجل</option>
+                    <option [ngValue]="1">حاضر</option>
+                    <option [ngValue]="2">غائب</option>
+                    <option [ngValue]="3">بعذر</option>
+                  </select>
+                </td>
+                <td>
+                  <label class="tw:sr-only" [for]="'notes-' + i"
+                    >ملاحظات {{ row.studentName }}</label
+                  ><textarea
+                    pInputText
+                    [id]="'notes-' + i"
+                    formControlName="notes"
+                    maxlength="10000"
+                    rows="2"
+                    [readOnly]="
+                      !row.canWrite || !canWrite() || write.status().busy || write.status().blocked
+                    "
+                  ></textarea>
+                </td>
+                <td>
+                  @if (row.recordId) {
+                    <p-button
+                      label="إلغاء تسجيل الحضور"
+                      severity="danger"
+                      [outlined]="true"
+                      [disabled]="
+                        !row.canWrite ||
+                        !canWrite() ||
+                        write.status().busy ||
+                        write.status().blocked ||
+                        hasChanges()
+                      "
+                      (onClick)="askDelete(row)"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls
+        [page]="data.board.students"
+        [disabled]="write.status().busy || write.status().blocked || hasChanges()"
+        (changed)="changePage($event)"
+      />
+      <div class="actions">
+        <p-button
+          label="حفظ الطلاب المعدّلين"
+          [disabled]="!canWrite() || write.status().busy || write.status().blocked || rows.invalid"
+          (onClick)="save()"
+        />
+        <p-button
+          label="تراجع عن التعديلات"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="write.status().busy || !hasChanges()"
+          (onClick)="cancelEdits()"
+        />
+      </div>
+      <p class="hint">
+        الحفظ يخص الطلاب المعدّلين في هذه الصفحة فقط. فشل أي طالب يمنع حفظ الدفعة كلها.
+      </p>
+    </section>
+  }
+  <section class="panel">
+    <h2>الجلسات السابقة</h2>
+    <app-request-feedback [failure]="history.failure()" />
+    <p-button
+      label="تحديث الجلسات"
+      severity="secondary"
+      [disabled]="history.loading() || history.blocked()"
+      (onClick)="history.reload()"
+    />
+    @if (history.value(); as page) {
+      @if (!page.items.length) {
+        <p>لم تُحفظ جلسات لهذه الحلقة بعد.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>الموعد بتوقيت دمشق</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (session of page.items; track session.id) {
+              <tr>
+                <td>{{ session.sessionDate }}</td>
+                <td>{{ session.startTime }} — {{ session.endTime }}</td>
+                <td>
+                  <p-button
+                    label="عرض الحضور"
+                    severity="secondary"
+                    [disabled]="write.status().busy || write.status().blocked || hasChanges()"
+                    (onClick)="applyDate(session.sessionDate)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls
+        [page]="page"
+        [disabled]="history.blocked()"
+        (changed)="changeHistoryPage($event)"
+      />
+    }
+  </section>
+  <app-confirm-action
+    [open]="!!deleting()"
+    [message]="
+      'إلغاء تسجيل حضور ' + (deleting()?.studentName || '') + '؟ سيعود غير مسجل، مع حفظ التاريخ.'
+    "
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  />
+}

@@ -1,4 +1,7 @@
 <div class="heading">
+  @if (id()) {
+    <a [routerLink]="['/circles', id(), 'attendance']">حضور الحلقة</a>
+  }
   <h1>{{ id() ? 'إدارة الحلقة' : 'إنشاء حلقة' }}</h1>
   <a routerLink="/circles">العودة للحلقات</a>
 </div>

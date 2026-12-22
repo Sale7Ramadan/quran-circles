@@ -21,6 +21,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
+      {
+        path: 'circles/:id/attendance',
+        title: 'حضور الحلقة | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/attendance/circle-attendance.component').then(
+            (m) => m.CircleAttendanceComponent,
+          ),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
       {
         path: 'circles',

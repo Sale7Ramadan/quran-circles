@@ -1,0 +1,223 @@
+<div class="heading">
+  <h1>{{ id() ? 'إدارة الحلقة' : 'إنشاء حلقة' }}</h1>
+  <a routerLink="/circles">العودة للحلقات</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <p>{{ context.selected()?.name }}</p>
+  <app-request-feedback [failure]="read.failure()" /><app-request-feedback
+    [failure]="write.status().failure"
+    [notice]="write.status().notice"
+  />
+  @if (id() || !read.value()) {
+    <p-button
+      label="إعادة تحميل الحلقة والنماذج"
+      [disabled]="
+        read.loading() ||
+        read.blocked() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  }
+  @if (read.loading()) {
+    <p role="status">جارٍ تحميل الحلقة…</p>
+  }
+  @if (validation()) {
+    <p class="error" role="alert">{{ validation() }}</p>
+  }
+  @if (read.value(); as data) {
+    <section class="panel">
+      <h2>بيانات الحلقة</h2>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="write.status().busy || write.status().blocked">
+          <div class="form-grid">
+            <label
+              >اسم الحلقة *<input
+                pInputText
+                formControlName="name"
+                maxlength="150"
+                required /></label
+            ><label
+              >الجنس *<select formControlName="gender">
+                <option [ngValue]="1">ذكر</option>
+                <option [ngValue]="2">أنثى</option>
+              </select></label
+            ><label
+              >المستوى الاختياري<select formControlName="levelId">
+                <option value="">دون مستوى</option>
+                @for (level of levels(); track level.id) {
+                  <option [value]="level.id">
+                    {{ level.name }}{{ level.isActive ? '' : ' (موقوف؛ الحالي)' }}
+                  </option>
+                }
+              </select></label
+            ><label class="wide"
+              >الوصف<textarea formControlName="description" rows="3"></textarea>
+            </label>
+          </div>
+          @if (form.touched && form.invalid) {
+            <p class="error">الاسم مطلوب حتى150 محرفاً والجنس مطلوب.</p>
+          }
+          <p-button
+            type="submit"
+            [label]="id() ? 'حفظ البيانات' : 'إنشاء حلقة موقوفة'"
+            [disabled]="write.status().busy || write.status().blocked"
+          />
+        </fieldset>
+      </form>
+      <p class="hint">
+        الجنس قابل للتغيير قبل أول تعيين معلم فقط. يبدأ الإنشاء موقوفاً؛ أكمل المعلم والمواعيد ثم فعّل
+        الحلقة صراحة.
+      </p>
+    </section>
+    @if (data.circle; as circle) {
+      <section class="panel">
+        <h2>حالة الحلقة</h2>
+        <p>{{ circle.isActive ? 'فعالة' : 'موقوفة' }}</p>
+        <div class="actions">
+          <p-button
+            [label]="circle.isActive ? 'إيقاف الحلقة' : 'تفعيل الحلقة'"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="request('toggle')"
+          /><p-button
+            label="حذف نهائي للحلقة غير المستخدمة"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="request('delete')"
+          /><a [routerLink]="['/circles', circle.id, 'students']">الطلاب والملخص</a>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>المعلم الحالي</h2>
+        <p>
+          {{ data.assignment.teacher?.fullName || 'لم يعيّن معلم'
+          }}{{
+            data.assignment.teacher && !data.assignment.teacher.isAccountActive
+              ? ' (الحساب موقوف)'
+              : ''
+          }}
+        </p>
+        <app-paged-picker
+          label="المعلم البديل"
+          [scope]="owner()"
+          [load]="teacherSource"
+          [value]="teacher()"
+          [disabled]="write.status().busy || write.status().blocked"
+          (selected)="currentPick($event, owner()) && teacher.set($event)"
+        />
+        <div class="actions">
+          <p-button
+            label="تعيين أو استبدال المعلم"
+            [disabled]="!teacher() || write.status().busy || write.status().blocked"
+            (onClick)="request('assign')"
+          />
+          @if (data.assignment.teacher) {
+            <p-button
+              label="إنهاء التعيين وإيقاف الحلقة"
+              severity="danger"
+              [outlined]="true"
+              [disabled]="write.status().busy || write.status().blocked"
+              (onClick)="request('endTeacher')"
+            />
+          }
+        </div>
+        <p class="hint">الاستبدال يحفظ فترة المعلم السابق ولا يفتح سجلاته للتعديل.</p>
+      </section>
+      <section class="panel">
+        <h2>المواعيد الأسبوعية</h2>
+        <p class="hint">
+          أوقات الجامع المحلية، من السبت إلى الجمعة. حفظ الجدول يستبدله كاملاً؛ الجدول الفارغ يوقف
+          الحلقة.
+        </p>
+        @for (row of scheduleRows.controls; track row; let i = $index) {
+          <div [formGroup]="row" class="form-grid">
+            <fieldset [disabled]="write.status().busy || write.status().blocked">
+              <label
+                >اليوم<select formControlName="dayOfWeek">
+                  @for (day of days; track $index) {
+                    <option [ngValue]="$index">{{ day }}</option>
+                  }
+                </select></label
+              ><label
+                >البداية<input
+                  pInputText
+                  type="time"
+                  step="0.001"
+                  formControlName="startTime" /></label
+              ><label
+                >النهاية<input
+                  pInputText
+                  type="time"
+                  step="0.001"
+                  formControlName="endTime" /></label
+              ><p-button
+                label="إزالة الموعد"
+                severity="secondary"
+                [disabled]="write.status().busy || write.status().blocked"
+                (onClick)="removeSchedule(i)"
+              />
+            </fieldset>
+          </div>
+        }
+        <div class="actions">
+          <p-button
+            label="إضافة موعد"
+            severity="secondary"
+            [disabled]="scheduleRows.length >= 7 || write.status().busy || write.status().blocked"
+            (onClick)="addSchedule()"
+          /><p-button
+            label="حفظ كامل الجدول"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="request('schedules')"
+          />
+        </div>
+      </section>
+      <section class="panel">
+        <h2>تاريخ تعيينات المعلمين</h2>
+        <app-request-feedback [failure]="history.failure()" /><p-button
+          label="تحديث التاريخ"
+          [disabled]="history.blocked() || history.loading()"
+          (onClick)="history.reload()"
+        />
+        @if (history.value(); as p) {
+          @if (!p.items.length) {
+            <p>لا يوجد تاريخ تعيينات.</p>
+          }
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المعلم</th>
+                  <th>بداية الفترة UTC</th>
+                  <th>نهايتها UTC</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of p.items; track t.id) {
+                  <tr>
+                    <th>{{ t.fullName }}</th>
+                    <td>{{ t.assignedAt }}</td>
+                    <td>{{ t.endedAt || 'حالياً' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-page-controls [page]="p" [disabled]="history.blocked()" (changed)="page($event)" />
+        }
+      </section>
+    }
+  }
+  <app-confirm-action
+    [open]="!!action()"
+    [message]="message()"
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="confirm()"
+    (cancelled)="action.set(null)"
+  />
+}

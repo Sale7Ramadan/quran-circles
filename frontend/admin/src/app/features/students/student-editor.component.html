@@ -1,3 +1,12 @@
+@if (id() && mosque()) {
+  <nav class="actions" aria-label="متابعة الطالب">
+    <a [routerLink]="['/students', id(), 'guardian']">ولي الأمر</a
+    ><a [routerLink]="['/students', id(), 'enrollments']">التسجيل والنقل والأرشيف</a
+    ><a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
+    ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
+    ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات والملخص</a>
+  </nav>
+}
 <div class="heading">
   <div>
     <h1>{{ id() ? 'بيانات الطالب' : 'إنشاء حساب طالب' }}</h1>

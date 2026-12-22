@@ -1,0 +1,171 @@
+<div class="heading">
+  <h1>{{ id() ? 'سجل' : 'إضافة' }} {{ label() }}</h1>
+  <a [routerLink]="['/students', studentId(), 'education', kind()]">العودة للسجلات</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً ونوع سجل صحيحاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" /><app-request-feedback
+    [failure]="write.status().failure"
+    [notice]="write.status().notice"
+  />
+  @if (id() || !read.value()) {
+    <p-button
+      label="إعادة تحميل السجل والنموذج"
+      [disabled]="
+        read.loading() ||
+        read.blocked() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  }
+  @if (read.loading()) {
+    <p role="status">جارٍ تحميل السجل والسياق الحالي…</p>
+  }
+  @if (read.value(); as data) {
+    <section class="panel">
+      <h2>{{ data.record?.studentName || data.student?.fullName || 'الطالب' }}</h2>
+      @if (data.record; as record) {
+        <p>الحلقة: {{ record.circleName }} — المعلم المنسوب إليه السجل: {{ record.teacherName }}</p>
+        <p>
+          الحالة: {{ record.isClosed ? 'مغلق؛ قراءة فقط' : 'غير مغلق' }} — الوقت المحلي:
+          {{ time(record) | date: 'yyyy-MM-dd HH:mm' }}
+        </p>
+      } @else {
+        <p>
+          الحلقة الحالية: {{ data.current?.enrollment?.circleName || 'لا يوجد تسجيل' }} — المعلم:
+          {{ data.assignment?.teacher?.fullName || 'لا يوجد تعيين' }}
+        </p>
+      }
+      @if (!canWrite()) {
+        <p class="hint">
+          الكتابة غير متاحة في السياق الحالي. يلزم حساب وعضوية وتسجيل وتعيين وحلقة وجامع فعالون؛
+          السجل المغلق يبقى للقراءة.
+        </p>
+      }
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="!canWrite() || write.status().busy || write.status().blocked">
+          <div class="form-grid">
+            <label
+              >الجزء *<input
+                pInputText
+                type="number"
+                min="1"
+                max="30"
+                step="1"
+                formControlName="juzNumber"
+                required /></label
+            ><label
+              >من صفحة *<input
+                pInputText
+                type="number"
+                min="1"
+                max="604"
+                step="1"
+                formControlName="fromPage"
+                required /></label
+            ><label
+              >إلى صفحة *<input
+                pInputText
+                type="number"
+                min="1"
+                max="604"
+                step="1"
+                formControlName="toPage"
+                required
+            /></label>
+            @if (kind() !== 'homeworks') {
+              <label
+                >الوقت المحلي<input
+                  pInputText
+                  type="datetime-local"
+                  step="0.001"
+                  formControlName="occurredAt"
+                /><small
+                  >فارغ عند الإنشاء يعني الوقت الحالي من الخادم. يمكن تسجيل وقت سابق ضمن الفترة
+                  المفتوحة.</small
+                ></label
+              >
+              @if (kind() === 'recitations') {
+                <label class="wide"
+                  >نص الحفظ الاختياري<textarea
+                    formControlName="memorizationText"
+                    maxlength="10000"
+                    rows="3"
+                  ></textarea>
+                </label>
+              }
+              <label class="wide"
+                >{{ kind() === 'recitations' ? 'نص التسميع' : 'نص المراجعة' }} الاختياري<textarea
+                  formControlName="contentText"
+                  maxlength="10000"
+                  rows="4"
+                ></textarea></label
+              ><label class="wide"
+                >ملاحظات اختيارية<textarea
+                  formControlName="notes"
+                  maxlength="10000"
+                  rows="3"
+                ></textarea>
+              </label>
+            } @else {
+              <label
+                >تاريخ الاستحقاق الاختياري<input
+                  pInputText
+                  type="date"
+                  formControlName="dueDate"
+                /><small>تاريخ فقط؛ يقبل الماضي والحاضر والمستقبل. الفراغ يمسحه.</small></label
+              ><label class="wide"
+                >وصف الواجب الاختياري<textarea
+                  formControlName="description"
+                  maxlength="10000"
+                  rows="4"
+                ></textarea>
+              </label>
+            }
+          </div>
+          <p class="hint">
+            مصحف المدينة برواية حفص،604 صفحات. يجب أن يقع النطاق كاملاً ضمن الجزء؛ الصفحات المشتركة
+            تقبل مع كلا جزأيها. كل نص حتى10,000 محرف.
+          </p>
+          @if (form.touched && form.invalid) {
+            <p class="error" role="alert">تحقق من الصفحات وحدود النصوص.</p>
+          }
+          @if (validation()) {
+            <p class="error" role="alert">{{ validation() }}</p>
+          }
+          @if (canWrite()) {
+            <p-button
+              type="submit"
+              label="حفظ السجل"
+              [disabled]="write.status().busy || write.status().blocked"
+              [loading]="write.status().busy"
+            />
+          }
+        </fieldset>
+      </form>
+      @if (data.record && canWrite()) {
+        <p-button
+          label="حذف السجل"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="askDelete()"
+        />
+      }
+      @if (!id() && write.status().blocked) {
+        <p>راجع قائمة السجلات وتحقق من نتيجة الإنشاء قبل محاولة جديدة.</p>
+      }
+    </section>
+  }
+  <app-confirm-action
+    [open]="confirming()"
+    message="حذف هذا السجل؟ سيختفي من القوائم والملخصات وتبقى آثاره التاريخية المحفوظة."
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="remove()"
+    (cancelled)="confirming.set(false)"
+  />
+}

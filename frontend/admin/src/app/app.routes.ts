@@ -23,6 +23,104 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'mosques' },
       {
+        path: 'circles',
+        title: 'الحلقات | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/circles/circle-list.component').then((m) => m.CircleListComponent),
+      },
+      {
+        path: 'circles/new',
+        title: 'إنشاء حلقة | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/circles/circle-editor.component').then((m) => m.CircleEditorComponent),
+      },
+      {
+        path: 'circles/:id/students',
+        title: 'طلاب الحلقة | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/enrollments/circle-roster.component').then(
+            (m) => m.CircleRosterComponent,
+          ),
+      },
+      {
+        path: 'circles/:id',
+        title: 'إدارة الحلقة | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/circles/circle-editor.component').then((m) => m.CircleEditorComponent),
+      },
+      {
+        path: 'students/:id/enrollments',
+        title: 'تسجيل الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/enrollments/student-enrollments.component').then(
+            (m) => m.StudentEnrollmentsComponent,
+          ),
+      },
+      {
+        path: 'teachers/:id/circles',
+        title: 'حلقات المعلم | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/enrollments/teacher-circles.component').then(
+            (m) => m.TeacherCirclesComponent,
+          ),
+      },
+      {
+        path: 'students/:id/education/:kind/new',
+        title: 'إضافة سجل تعليمي | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/education/education-editor.component').then(
+            (m) => m.EducationEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id/education/:kind/:recordId',
+        title: 'سجل تعليمي | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/education/education-editor.component').then(
+            (m) => m.EducationEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id/education/:kind',
+        title: 'تعليم الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/education/education-list.component').then(
+            (m) => m.EducationListComponent,
+          ),
+      },
+      {
+        path: 'guardians',
+        title: 'أولياء الأمور | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/guardians/guardian-list.component').then(
+            (m) => m.GuardianListComponent,
+          ),
+      },
+      {
+        path: 'guardians/new',
+        title: 'إنشاء ولي أمر | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/guardians/guardian-editor.component').then(
+            (m) => m.GuardianEditorComponent,
+          ),
+      },
+      {
+        path: 'guardians/:id',
+        title: 'ولي الأمر | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/guardians/guardian-editor.component').then(
+            (m) => m.GuardianEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id/guardian',
+        title: 'ولي الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/guardians/student-guardian.component').then(
+            (m) => m.StudentGuardianComponent,
+          ),
+      },
+      {
         path: 'students',
         title: 'الطلاب | حلقات القرآن',
         loadComponent: () =>

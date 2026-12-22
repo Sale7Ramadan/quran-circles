@@ -1,0 +1,154 @@
+<div class="heading">
+  <h1>{{ label() }}</h1>
+  <a [routerLink]="['/students', id()]">بيانات الطالب</a>
+</div>
+<nav class="actions" aria-label="السجلات التعليمية">
+  <a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
+  ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
+  ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات</a>
+</nav>
+@if (!owner()) {
+  <p>اختر جامعاً ونوع سجل صحيحاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" />
+  <section class="panel">
+    <h2>الفترة والتسجيل</h2>
+    <form [formGroup]="filters" (ngSubmit)="apply()">
+      <fieldset [disabled]="read.blocked() || summary.blocked()">
+        <div class="form-grid">
+          <label
+            >من وقت محلي<input
+              pInputText
+              type="datetime-local"
+              step="1"
+              formControlName="fromDate" /></label
+          ><label
+            >إلى وقت محلي غير مشمول<input
+              pInputText
+              type="datetime-local"
+              step="1"
+              formControlName="toDate"
+          /></label>
+        </div>
+        <p-button
+          type="submit"
+          label="تطبيق الفترة"
+          [disabled]="read.blocked() || summary.blocked()"
+        />
+      </fieldset>
+    </form>
+    <app-paged-picker
+      label="فترة التسجيل"
+      [searchable]="false"
+      [scope]="owner()"
+      [load]="enrollmentSource"
+      [value]="enrollment()"
+      [disabled]="read.blocked() || summary.blocked()"
+      (selected)="currentPick($event, owner()) && apply($event)"
+    /><p-button
+      label="كل التسجيلات"
+      severity="secondary"
+      [disabled]="read.blocked() || summary.blocked()"
+      (onClick)="apply(null)"
+    />
+    @if (validation()) {
+      <p class="error">{{ validation() }}</p>
+    }
+  </section>
+  @if (read.loading()) {
+    <p role="status">جارٍ تحميل السجلات…</p>
+  }
+  @if (read.value(); as data) {
+    <section class="panel">
+      <div class="heading">
+        <h2>
+          {{ data.student?.fullName || data.records.items[0]?.studentName || 'سجلات الطالب' }}
+        </h2>
+        @if (data.student?.isActive && data.student?.status === 1 && context.selected()?.isActive) {
+          <a [routerLink]="['/students', id(), 'education', kind(), 'new']">إضافة سجل</a>
+        }
+      </div>
+      @if (!data.records.items.length) {
+        <p>لا توجد سجلات مطابقة.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت المحلي</th>
+              <th>الحلقة والمعلم</th>
+              <th>الجزء والصفحات</th>
+              <th>الحالة</th>
+              <th>التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.records.items; track row.id) {
+              <tr>
+                <th>{{ time(row) | date: 'yyyy-MM-dd HH:mm' }}</th>
+                <td>{{ row.circleName }} — {{ row.teacherName }}</td>
+                <td>
+                  جزء {{ row.juzNumber }}: {{ row.fromPage }}–{{ row.toPage }} ({{ row.pageCount }}
+                  صفحة)
+                </td>
+                <td>{{ row.isClosed ? 'مغلق' : 'غير مغلق' }}</td>
+                <td>
+                  <a [routerLink]="['/students', id(), 'education', kind(), row.id]">عرض السجل</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls
+        [page]="data.records"
+        [disabled]="read.blocked()"
+        (changed)="page($event)"
+      />
+    </section>
+  }
+  <section class="panel">
+    <h2>ملخص الطالب ضمن الفلاتر نفسها</h2>
+    <app-request-feedback [failure]="summary.failure()" /><p-button
+      label="تحديث الملخص"
+      [disabled]="summary.loading() || summary.blocked()"
+      (onClick)="summary.reload()"
+    />
+    @if (summary.value(); as s) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>النوع</th>
+              <th>السجلات</th>
+              <th>مجموع الصفحات مع التكرار</th>
+              <th>الصفحات المختلفة</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>التسميع</th>
+              <td>{{ s.recitations.recordCount }}</td>
+              <td>{{ s.recitations.totalPages }}</td>
+              <td>{{ s.recitations.uniquePages }}</td>
+            </tr>
+            <tr>
+              <th>المراجعة</th>
+              <td>{{ s.revisions.recordCount }}</td>
+              <td>{{ s.revisions.totalPages }}</td>
+              <td>{{ s.revisions.uniquePages }}</td>
+            </tr>
+            <tr>
+              <th>الواجبات</th>
+              <td>{{ s.homeworks.recordCount }}</td>
+              <td>{{ s.homeworks.totalPages }}</td>
+              <td>لا ينطبق</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">الصفحات لا تعني إتقاناً، والواجب لا يعد منجزاً. المحذوفة مستبعدة من الملخص.</p>
+    }
+  </section>
+}

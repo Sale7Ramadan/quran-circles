@@ -57,5 +57,9 @@ public enum AuditAction : short
     RevisionDeleted = 53,
     HomeworkCreated = 54,
     HomeworkUpdated = 55,
-    HomeworkDeleted = 56
+    HomeworkDeleted = 56,
+    CircleSessionCreated = 57,
+    AttendanceCreated = 58,
+    AttendanceUpdated = 59,
+    AttendanceDeleted = 60
 }

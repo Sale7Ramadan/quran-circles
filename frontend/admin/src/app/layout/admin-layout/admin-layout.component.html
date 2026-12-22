@@ -11,6 +11,20 @@
     </div>
     <nav aria-label="القائمة الرئيسية" class="navigation">
       <a
+        routerLink="/guardians"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        >أولياء الأمور</a
+      >
+      <a
+        routerLink="/circles"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        >الحلقات</a
+      >
+      <a
         routerLink="/students"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"

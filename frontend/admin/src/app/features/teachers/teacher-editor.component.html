@@ -1,3 +1,8 @@
+@if (id() && mosque()) {
+  <nav class="actions" aria-label="متابعة المعلم">
+    <a [routerLink]="['/teachers', id(), 'circles']">الحلقات وتاريخ التعيينات</a>
+  </nav>
+}
 <div class="heading">
   <div>
     <h1>{{ id() ? 'بيانات المعلم' : 'إنشاء حساب معلم' }}</h1>

@@ -1,0 +1,119 @@
+<div class="heading">
+  <h1>تسجيل الطالب وتاريخه</h1>
+  <a [routerLink]="['/students', id()]">بيانات الطالب</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" /><app-request-feedback
+    [failure]="write.status().failure"
+    [notice]="write.status().notice"
+  /><p-button
+    label="إعادة تحميل التسجيل والنموذج"
+    [disabled]="
+      read.loading() ||
+      read.blocked() ||
+      write.status().busy ||
+      (write.status().failure?.status === 429 && write.status().blocked)
+    "
+    (onClick)="reload()"
+  />
+  @if (read.value(); as data) {
+    <section class="panel">
+      <h2>{{ data.student.fullName }}</h2>
+      @if (data.current.enrollment; as current) {
+        <p>
+          الحلقة الحالية: {{ current.circleName }} —
+          {{ current.isCircleActive ? 'فعالة' : 'موقوفة' }}
+        </p>
+        <p-button
+          label="إنهاء التسجيل الحالي"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="request('end')"
+        />
+      } @else {
+        <p>لا يوجد تسجيل حالي.</p>
+      }
+      @if (canEnroll()) {
+        <app-paged-picker
+          label="الحلقة المستهدفة"
+          [scope]="owner()"
+          [load]="circleSource"
+          [value]="target()"
+          [disabled]="write.status().busy || write.status().blocked"
+          (selected)="currentPick($event, owner()) && target.set($event)"
+        />
+        @if (data.current.enrollment) {
+          <label
+            >سبب النقل الاختياري<textarea
+              [formControl]="reason"
+              maxlength="500"
+              [readOnly]="write.status().busy || write.status().blocked"
+            ></textarea></label
+          ><p-button
+            label="نقل إلى الحلقة المختارة"
+            [disabled]="
+              !target() || reason.invalid || write.status().busy || write.status().blocked
+            "
+            (onClick)="request('transfer')"
+          />
+        } @else {
+          <p-button
+            label="تسجيل في الحلقة المختارة"
+            [disabled]="!target() || write.status().busy || write.status().blocked"
+            (onClick)="request('create')"
+          />
+        }
+      } @else {
+        <p class="hint">
+          إضافة التسجيل والنقل يحتاجان حساب طالب وعضوية وجامع فعالين. الإيقاف يحفظ التسجيل؛ انتهاء
+          العضوية يغلقه.
+        </p>
+      }
+    </section>
+  }
+  <section class="panel">
+    <h2>أرشيف التسجيلات</h2>
+    <app-request-feedback [failure]="history.failure()" /><p-button
+      label="تحديث الأرشيف"
+      [disabled]="history.loading() || history.blocked()"
+      (onClick)="history.reload()"
+    />
+    @if (history.value(); as p) {
+      @if (!p.items.length) {
+        <p>لا توجد فترات تسجيل.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الحلقة</th>
+              <th>بداية الفترة</th>
+              <th>نهاية الفترة</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of p.items; track row.id) {
+              <tr>
+                <th>{{ row.circleName }}</th>
+                <td>{{ row.enrolledAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td>{{ row.endedAt ? (row.endedAt | date: 'yyyy-MM-dd HH:mm') : 'حالية' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls [page]="p" [disabled]="history.blocked()" (changed)="page($event)" />
+    }
+  </section>
+  <app-confirm-action
+    [open]="!!action()"
+    [message]="message()"
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="confirm()"
+    (cancelled)="action.set(null)"
+  />
+}

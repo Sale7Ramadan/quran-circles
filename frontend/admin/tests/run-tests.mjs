@@ -6,9 +6,15 @@ import { fileURLToPath } from 'node:url';
 // Client suites use the existing Node runner; no browser or additional test framework.
 await mkdir(new URL('./.generated/', import.meta.url), { recursive: true });
 await build({
-  entryPoints: ['auth', 'mosques', 'administration', 'dictionaries', 'teachers', 'students'].map(
-    (name) => fileURLToPath(new URL(`./${name}.spec.ts`, import.meta.url)),
-  ),
+  entryPoints: [
+    'auth',
+    'mosques',
+    'administration',
+    'dictionaries',
+    'teachers',
+    'students',
+    'ready-features',
+  ].map((name) => fileURLToPath(new URL(`./${name}.spec.ts`, import.meta.url))),
   outdir: fileURLToPath(new URL('./.generated/', import.meta.url)),
   outExtension: { '.js': '.mjs' },
   bundle: true,
@@ -21,9 +27,15 @@ const result = spawnSync(
   process.execPath,
   [
     '--test',
-    ...['auth', 'mosques', 'administration', 'dictionaries', 'teachers', 'students'].map((name) =>
-      fileURLToPath(new URL(`./.generated/${name}.spec.mjs`, import.meta.url)),
-    ),
+    ...[
+      'auth',
+      'mosques',
+      'administration',
+      'dictionaries',
+      'teachers',
+      'students',
+      'ready-features',
+    ].map((name) => fileURLToPath(new URL(`./.generated/${name}.spec.mjs`, import.meta.url))),
   ],
   { stdio: 'inherit' },
 );

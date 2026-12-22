@@ -1,0 +1,87 @@
+<div class="heading">
+  <div>
+    <h1>أولياء الأمور</h1>
+    <p>{{ context.selected()?.name }}</p>
+  </div>
+  @if (owner()) {
+    <a routerLink="/guardians/new">إنشاء حساب وربطه بأول طالب</a>
+  }
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" />
+  <section class="panel">
+    <div class="filters">
+      <label
+        >البحث بالاسم<input
+          pInputText
+          [formControl]="search"
+          maxlength="200"
+          [readOnly]="read.blocked()" /></label
+      ><label
+        >حالة الحساب<select
+          [value]="query().isActive === null ? '' : query().isActive ? 'true' : 'false'"
+          [disabled]="read.blocked()"
+          (change)="status($event)"
+        >
+          <option value="">الكل</option>
+          <option value="true">فعال</option>
+          <option value="false">موقوف</option>
+        </select></label
+      ><label
+        >الترتيب<select
+          [value]="query().sortBy"
+          [disabled]="read.blocked()"
+          (change)="sort($event)"
+        >
+          <option value="createdAt">الأحدث</option>
+          <option value="fullName">الاسم</option>
+        </select></label
+      >
+    </div>
+    <p-button
+      label="تحديث القائمة"
+      [disabled]="read.loading() || read.blocked()"
+      (onClick)="read.reload()"
+    />
+    @if (read.loading()) {
+      <p role="status">جارٍ التحميل…</p>
+    }
+    @if (read.value(); as p) {
+      @if (!p.items.length) {
+        <p>لا يوجد أولياء مطابقون ضمن الجامع.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>اسم المستخدم</th>
+              <th>الهاتف</th>
+              <th>الحالة</th>
+              <th>الإدارة</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of p.items; track row.id) {
+              <tr>
+                <th scope="row">{{ row.fullName }}</th>
+                <td>
+                  <bdi>{{ row.userName }}</bdi>
+                </td>
+                <td>
+                  <bdi>{{ row.phoneNumber || '—' }}</bdi>
+                </td>
+                <td>{{ row.isActive ? 'فعال' : 'موقوف' }}</td>
+                <td><a [routerLink]="['/guardians', row.id]">عرض وتعديل</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls [page]="p" [disabled]="read.blocked()" (changed)="page($event)" />
+    }
+  </section>
+}

@@ -1,0 +1,193 @@
+<div class="heading">
+  <h1>{{ id() ? 'بيانات ولي الأمر' : 'إنشاء ولي أمر وربطه بأول طالب' }}</h1>
+  <a routerLink="/guardians">العودة للأولياء</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <p>{{ context.selected()?.name }}</p>
+  <app-request-feedback
+    [failure]="write.status().failure"
+    [notice]="write.status().notice"
+  /><app-request-feedback [failure]="read.failure()" />
+  @if (id() || !read.value()) {
+    <p-button
+      label="إعادة تحميل البيانات والنموذج"
+      [disabled]="
+        read.loading() ||
+        read.blocked() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  }
+  @if (read.loading()) {
+    <p role="status">جارٍ التحميل…</p>
+  }
+  @if (read.value(); as loaded) {
+    <section class="panel">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="write.status().busy || write.status().blocked">
+          <div class="form-grid">
+            <label
+              >الاسم الكامل *<input
+                pInputText
+                formControlName="fullName"
+                maxlength="200"
+                required /></label
+            ><label
+              >اسم المستخدم *<input
+                pInputText
+                formControlName="userName"
+                maxlength="50"
+                dir="ltr"
+                autocomplete="off"
+                required /></label
+            ><label
+              >الهاتف المطلوب *<input
+                pInputText
+                formControlName="phoneNumber"
+                maxlength="20"
+                type="tel"
+                dir="ltr"
+                required
+            /></label>
+            @if (!id()) {
+              <label
+                >كلمة المرور *<input
+                  pInputText
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  maxlength="256"
+                /><small>15–128 محرفاً؛ تُمسح عند الإرسال.</small></label
+              >
+              <div class="wide">
+                <app-paged-picker
+                  label="الطالب الأول"
+                  [scope]="owner()"
+                  [load]="studentSource"
+                  [value]="student()"
+                  [disabled]="write.status().busy || write.status().blocked"
+                  (selected)="currentPick($event, owner()) && student.set($event)"
+                /><label class="confirm"
+                  ><input type="checkbox" formControlName="relationshipConfirmed" />تأكدت من هوية
+                  الولي وعلاقته بالطالب.</label
+                >
+              </div>
+            }
+          </div>
+          @if (form.touched && (form.invalid || (!id() && !student()))) {
+            <p class="error" role="alert">
+              تحقق من الاسم واسم المستخدم والهاتف، ومن الطالب وتأكيد العلاقة وكلمة المرور عند
+              الإنشاء.
+            </p>
+          }
+          <p-button
+            type="submit"
+            [label]="id() ? 'حفظ البيانات' : 'إنشاء الحساب والربط'"
+            [disabled]="write.status().busy || write.status().blocked"
+            [loading]="write.status().busy"
+          />
+        </fieldset>
+      </form>
+      <p class="hint">
+        إذا ارتبط أبناء الولي بأكثر من جامع، إدارة الاسم والحساب لمدير النظام وفق تحقق الخادم. تغيير
+        اسم المستخدم يلغي الجلسات، والهاتف لا يلغيها.
+      </p>
+      @if (!id() && write.status().blocked) {
+        <p>راجع القائمة وتحقق من النتيجة قبل محاولة إنشاء جديدة.</p>
+      }
+    </section>
+    @if (loaded.guardian; as g) {
+      <section class="panel">
+        <h2>حالة الحساب</h2>
+        <p>{{ g.isActive ? 'فعال' : 'موقوف' }}</p>
+        <p-button
+          [label]="g.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="request('toggle')"
+        />
+      </section>
+      <section class="panel">
+        <h2>إعادة كلمة المرور</h2>
+        <label
+          >كلمة المرور الجديدة<input
+            pInputText
+            type="password"
+            [formControl]="password"
+            autocomplete="new-password"
+            maxlength="256"
+            [readOnly]="write.status().busy || write.status().blocked"
+        /></label>
+        <p>تُلغى الجلسات بعد نجاح العملية.</p>
+        <p-button
+          label="إعادة كلمة المرور"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="request('password')"
+        />
+      </section>
+    }
+  }
+  @if (id()) {
+    <section class="panel">
+      <h2>الأبناء المرتبطون في الجامع</h2>
+      <app-request-feedback [failure]="children.failure()" /><p-button
+        label="تحديث الأبناء"
+        [disabled]="children.loading() || children.blocked() || write.status().busy"
+        (onClick)="children.reload()"
+      />
+      @if (children.value(); as p) {
+        @if (!p.items.length) {
+          <p>لا يوجد أبناء مرتبطون ضمن النطاق.</p>
+        }
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الطالب</th>
+                <th>العضوية</th>
+                <th>الحلقة</th>
+                <th>الربط</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (child of p.items; track child.linkId) {
+                <tr>
+                  <th>
+                    <a [routerLink]="['/students', child.id]">{{ child.fullName }}</a>
+                  </th>
+                  <td>{{ child.status === 1 ? 'فعالة' : 'منتهية' }}</td>
+                  <td>{{ child.circleName || 'دون حلقة' }}</td>
+                  <td>
+                    <p-button
+                      label="فك الربط"
+                      severity="danger"
+                      [outlined]="true"
+                      [disabled]="write.status().busy || write.status().blocked"
+                      (onClick)="request(child)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-page-controls
+          [page]="p"
+          [disabled]="children.blocked() || write.status().busy"
+          (changed)="page($event)"
+        />
+      }
+    </section>
+  }
+  <app-confirm-action
+    [open]="!!action()"
+    [message]="message()"
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="confirm()"
+    (cancelled)="action.set(null)"
+  />
+}

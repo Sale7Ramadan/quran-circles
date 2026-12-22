@@ -1,0 +1,128 @@
+<div class="heading">
+  <div>
+    <h1>الحلقات</h1>
+    <p>{{ context.selected()?.name }}</p>
+  </div>
+  @if (owner()) {
+    <a routerLink="/circles/new">إنشاء حلقة</a>
+  }
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" />
+  <section class="panel">
+    <div class="filters">
+      <label
+        >الاسم<input
+          pInputText
+          [formControl]="search"
+          maxlength="150"
+          [readOnly]="read.blocked()" /></label
+      ><label
+        >الحالة<select
+          [value]="query().isActive === null ? '' : query().isActive ? 'true' : 'false'"
+          [disabled]="read.blocked()"
+          (change)="select($event, 'isActive')"
+        >
+          <option value="">الكل</option>
+          <option value="true">فعالة</option>
+          <option value="false">موقوفة</option>
+        </select></label
+      ><label
+        >الجنس<select
+          [value]="query().gender ?? ''"
+          [disabled]="read.blocked()"
+          (change)="select($event, 'gender')"
+        >
+          <option value="">الكل</option>
+          <option value="1">ذكر</option>
+          <option value="2">أنثى</option>
+        </select></label
+      ><label
+        >المستوى<select
+          [value]="query().levelId ?? ''"
+          [disabled]="read.blocked() || levels.loading() || !!levels.failure()"
+          (change)="select($event, 'levelId')"
+        >
+          <option value="">الكل</option>
+          @for (level of levels.value() ?? []; track level.id) {
+            <option [value]="level.id">
+              {{ level.name }}{{ level.isActive ? '' : ' (موقوف)' }}
+            </option>
+          }
+        </select></label
+      ><label
+        >الترتيب<select
+          [value]="query().sortBy"
+          [disabled]="read.blocked()"
+          (change)="select($event, 'sortBy')"
+        >
+          <option value="createdAt">الأحدث</option>
+          <option value="name">الاسم</option>
+        </select></label
+      >
+    </div>
+    <app-paged-picker
+      label="المعلم للفلترة"
+      [scope]="owner()"
+      [load]="teacherSource"
+      [value]="teacher()"
+      [disabled]="read.blocked()"
+      (selected)="currentPick($event, owner()) && selectTeacher($event)"
+    /><p-button
+      label="كل المعلمين"
+      severity="secondary"
+      [disabled]="read.blocked()"
+      (onClick)="selectTeacher(null)"
+    />
+    <app-request-feedback [failure]="levels.failure()" />
+    @if (levels.failure()) {
+      <p-button
+        label="تحديث المستويات"
+        [disabled]="levels.blocked() || levels.loading()"
+        (onClick)="levels.reload()"
+      />
+    }
+    <p-button
+      label="تحديث الحلقات"
+      [disabled]="read.blocked() || read.loading()"
+      (onClick)="read.reload()"
+    />
+    @if (read.loading()) {
+      <p role="status">جارٍ التحميل…</p>
+    }
+    @if (read.value(); as p) {
+      @if (!p.items.length) {
+        <p>لا توجد حلقات مطابقة.</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الحلقة</th>
+              <th>الجنس</th>
+              <th>الحالة</th>
+              <th>الإدارة</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of p.items; track row.id) {
+              <tr>
+                <th>{{ row.name }}</th>
+                <td>{{ row.gender === 1 ? 'ذكر' : 'أنثى' }}</td>
+                <td>{{ row.isActive ? 'فعالة' : 'موقوفة' }}</td>
+                <td>
+                  <a [routerLink]="['/circles', row.id]">البيانات والمعلم والمواعيد</a> ·
+                  <a [routerLink]="['/circles', row.id, 'students']">الطلاب والملخص</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-page-controls [page]="p" [disabled]="read.blocked()" (changed)="page($event)" />
+    }
+  </section>
+}

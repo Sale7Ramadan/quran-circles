@@ -97,6 +97,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'students/:id/examinations/new',
+        title: 'إضافة اختبار | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/examinations/examination-editor.component').then(
+            (m) => m.ExaminationEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id/examinations/:examId',
+        title: 'اختبار الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/examinations/examination-editor.component').then(
+            (m) => m.ExaminationEditorComponent,
+          ),
+      },
+      {
+        path: 'students/:id/examinations',
+        title: 'اختبارات الطالب | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/examinations/examination-list.component').then(
+            (m) => m.ExaminationListComponent,
+          ),
+      },
+      {
         path: 'guardians',
         title: 'أولياء الأمور | حلقات القرآن',
         loadComponent: () =>

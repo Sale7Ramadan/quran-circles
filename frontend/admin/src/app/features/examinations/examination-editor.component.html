@@ -1,0 +1,193 @@
+<div class="heading">
+  <h1>{{ id() ? 'اختبار' : 'إضافة اختبار' }}</h1>
+  <a [routerLink]="['/students', studentId(), 'examinations']">العودة للاختبارات</a>
+</div>
+@if (!owner()) {
+  <p>اختر جامعاً أولاً.</p>
+  <a routerLink="/mosques">اختيار الجامع</a>
+} @else {
+  <app-request-feedback [failure]="read.failure()" /><app-request-feedback
+    [failure]="write.status().failure"
+    [notice]="write.status().notice"
+  />
+  @if (id() || !read.value()) {
+    <p-button
+      label="إعادة تحميل الاختبار والنموذج"
+      [disabled]="
+        read.loading() ||
+        read.blocked() ||
+        write.status().busy ||
+        (write.status().failure?.status === 429 && write.status().blocked)
+      "
+      (onClick)="reload()"
+    />
+  }
+  @if (read.loading()) {
+    <p role="status">جارٍ تحميل الاختبار والسياق الحالي…</p>
+  }
+  @if (read.value(); as data) {
+    <section class="panel">
+      <h2>{{ data.record?.studentName || data.student?.fullName || 'الطالب' }}</h2>
+      @if (data.record; as record) {
+        <p>الحلقة: {{ record.circleName }} — المعلم المنسوب إليه السجل: {{ record.teacherName }}</p>
+        <p>
+          الحالة: {{ record.isClosed ? 'مغلق؛ قراءة فقط' : 'غير مغلق' }} — الوقت المحلي:
+          {{ record.examinationAt | date: 'yyyy-MM-dd HH:mm' }}
+        </p>
+        <p>
+          النتيجة:
+          <span [style.color]="record.result === 1 ? '#0a7a32' : '#b42318'">{{
+            results[record.result]
+          }}</span>
+          — النسبة: {{ record.percentage === null ? 'لا علامات' : record.percentage + '%' }}
+        </p>
+      } @else {
+        <p>
+          الحلقة الحالية: {{ data.current?.enrollment?.circleName || 'لا يوجد تسجيل' }} — المعلم:
+          {{ data.assignment?.teacher?.fullName || 'لا يوجد تعيين' }}
+        </p>
+      }
+      @if (!canWrite()) {
+        <p class="hint">
+          الكتابة غير متاحة في السياق الحالي. يلزم حساب وعضوية وتسجيل وتعيين وحلقة وجامع فعالون؛
+          السجل المغلق يبقى للقراءة.
+        </p>
+      }
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="!canWrite() || write.status().busy || write.status().blocked">
+          <div class="form-grid">
+            <label class="wide"
+              >العنوان *<input pInputText formControlName="title" maxlength="200" required
+            /></label>
+            <label
+              >الوقت المحلي<input
+                pInputText
+                type="datetime-local"
+                step="0.001"
+                formControlName="occurredAt"
+              /><small
+                >فارغ عند الإنشاء يعني الوقت الحالي من الخادم. يمكن تسجيل وقت سابق ضمن الفترة
+                المفتوحة.</small
+              ></label
+            >
+            <label
+              >النتيجة اليدوية *<select formControlName="result" required>
+                <option [ngValue]="1">ناجح</option>
+                <option [ngValue]="2">راسب</option>
+              </select></label
+            >
+            <label class="wide"
+              >ملاحظات الاختبار الاختيارية<textarea
+                formControlName="notes"
+                maxlength="10000"
+                rows="3"
+              ></textarea>
+            </label>
+          </div>
+          <div formArrayName="questions">
+            @for (question of questions.controls; track $index; let i = $index) {
+              <section class="panel" [formGroupName]="i">
+                <h3>سؤال {{ i + 1 }}</h3>
+                <div class="form-grid">
+                  <label
+                    >رقم السؤال *<input
+                      pInputText
+                      type="number"
+                      min="1"
+                      step="1"
+                      formControlName="questionNumber"
+                      required
+                  /></label>
+                  <label
+                    >العظمى الاختيارية<input
+                      pInputText
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      formControlName="maxScore"
+                  /></label>
+                  <label
+                    >المحصلة الاختيارية<input
+                      pInputText
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      formControlName="obtainedScore"
+                  /></label>
+                  <label class="wide"
+                    >نص السؤال الاختياري<textarea
+                      formControlName="questionText"
+                      maxlength="10000"
+                      rows="3"
+                    ></textarea>
+                  </label>
+                  <label class="wide"
+                    >ملاحظات السؤال الاختيارية<textarea
+                      formControlName="notes"
+                      maxlength="10000"
+                      rows="2"
+                    ></textarea>
+                  </label>
+                </div>
+                @if (canWrite() && questions.length > 1) {
+                  <p-button
+                    type="button"
+                    label="حذف السؤال"
+                    severity="secondary"
+                    [outlined]="true"
+                    (onClick)="removeQuestion(i)"
+                  />
+                }
+              </section>
+            }
+          </div>
+          @if (canWrite() && questions.length < 100) {
+            <p-button
+              type="button"
+              label="إضافة سؤال"
+              severity="secondary"
+              (onClick)="addQuestion()"
+            />
+          }
+          <p class="hint">
+            النتيجة يحددها المعلم يدوياً دون حد نجاح آلي. النسبة من الأسئلة ذات العلامات فقط. كل نص
+            حتى 10,000 محرف.
+          </p>
+          @if (form.touched && form.invalid) {
+            <p class="error" role="alert">تحقق من العنوان والأسئلة والعلامات.</p>
+          }
+          @if (validation()) {
+            <p class="error" role="alert">{{ validation() }}</p>
+          }
+          @if (canWrite()) {
+            <p-button
+              type="submit"
+              label="حفظ الاختبار"
+              [disabled]="write.status().busy || write.status().blocked"
+              [loading]="write.status().busy"
+            />
+          }
+        </fieldset>
+      </form>
+      @if (data.record && canWrite()) {
+        <p-button
+          label="حذف الاختبار"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="write.status().busy || write.status().blocked"
+          (onClick)="askDelete()"
+        />
+      }
+      @if (!id() && write.status().blocked) {
+        <p>راجع قائمة الاختبارات وتحقق من نتيجة الإنشاء قبل محاولة جديدة.</p>
+      }
+    </section>
+  }
+  <app-confirm-action
+    [open]="confirming()"
+    message="حذف هذا الاختبار؟ سيختفي من القوائم وتبقى آثاره التاريخية المحفوظة."
+    [disabled]="write.status().busy || write.status().blocked"
+    (confirmed)="remove()"
+    (cancelled)="confirming.set(false)"
+  />
+}

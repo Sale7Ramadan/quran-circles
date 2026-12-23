@@ -7,6 +7,7 @@ using QuranCircles.BS.Features.Circles;
 using QuranCircles.BS.Features.Education;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Enrollments;
+using QuranCircles.BS.Features.Examinations;
 using QuranCircles.BS.Features.Guardians;
 using QuranCircles.BS.Features.Homeworks;
 using QuranCircles.BS.Features.MosqueAdmins;
@@ -38,6 +39,8 @@ public static class DependencyInjection
             .AddScoped<RevisionReadService>()
             .AddScoped<HomeworkService>()
             .AddScoped<HomeworkReadService>()
+            .AddScoped<ExaminationService>()
+            .AddScoped<ExaminationReadService>()
             .AddScoped<AccountService>()
             .AddScoped<AuthService>()
             .AddScoped<SessionService>()

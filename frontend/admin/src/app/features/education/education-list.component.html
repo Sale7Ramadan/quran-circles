@@ -5,7 +5,8 @@
 <nav class="actions" aria-label="السجلات التعليمية">
   <a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
   ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
-  ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات</a>
+  ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات</a
+  ><a [routerLink]="['/students', id(), 'examinations']">الاختبارات</a>
 </nav>
 @if (!owner()) {
   <p>اختر جامعاً ونوع سجل صحيحاً.</p>

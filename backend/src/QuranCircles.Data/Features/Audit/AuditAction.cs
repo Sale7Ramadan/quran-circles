@@ -61,5 +61,8 @@ public enum AuditAction : short
     CircleSessionCreated = 57,
     AttendanceCreated = 58,
     AttendanceUpdated = 59,
-    AttendanceDeleted = 60
+    AttendanceDeleted = 60,
+    ExaminationCreated = 61,
+    ExaminationUpdated = 62,
+    ExaminationDeleted = 63
 }

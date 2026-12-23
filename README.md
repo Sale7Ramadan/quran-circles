@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · دُمجت دفعة الحضور M-06.1 + W-03.3 عبر PR30. يجهز feat/development-demo-data حسابات وبيانات تطوير عبر API ودليل تجربة يدوية؛ لا تغيير سياسات أو مخطط أو بدء للاختبارات. ابدأ من [دليل التجربة](MANUAL_TESTING_AR.md)، وبيانات الدخول على جهازك في backend/.local/demo-logins.txt. الدمج لصاحب المشروع.
+**الحالة الحالية** · دُمجت دفعة الحضور M-06.1 + W-03.3 عبر PR30 وبيانات التطوير بعدها. ينفذ feat/m06-exams الاختبارات M-06.2 + W-03.4 للمراجعة. ابدأ من [دليل التجربة](MANUAL_TESTING_AR.md)، وبيانات الدخول على جهازك في backend/.local/demo-logins.txt. الدمج لصاحب المشروع.
 
 ## تجربة واجهة الإدارة
 
@@ -54,22 +54,22 @@
 $data = 'backend/src/QuranCircles.Data'
 $api = 'backend/src/QuranCircles.Api'
 $sql = Join-Path $env:TEMP 'QuranCircles-Development.sql'
-dotnet ef migrations script 0 AddAttendance --project $data --startup-project $api --idempotent --no-transactions --output $sql
+dotnet ef migrations script 0 AddExaminations --project $data --startup-project $api --idempotent --no-transactions --output $sql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) و[صلاحيات المراجعة](backend/database/revisions-grants.sql) و[صلاحيات الواجبات](backend/database/homeworks-grants.sql) و[صلاحيات الحضور](backend/database/attendance-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) و[صلاحيات المراجعة](backend/database/revisions-grants.sql) و[صلاحيات الواجبات](backend/database/homeworks-grants.sql) و[صلاحيات الحضور](backend/database/attendance-grants.sql) و[صلاحيات الاختبارات](backend/database/examinations-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/recitations-grants.sql -f backend/database/revisions-grants.sql -f backend/database/homeworks-grants.sql -f backend/database/attendance-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/recitations-grants.sql -f backend/database/revisions-grants.sql -f backend/database/homeworks-grants.sql -f backend/database/attendance-grants.sql -f backend/database/examinations-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```
 
-ينبغي أن تظهر الترحيلات الستة عشر حتى `AddAttendance` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
+ينبغي أن تظهر الترحيلات السبعة عشر حتى `AddExaminations` دون علامة `Pending`. تضيف الترحيلات الأدوار الخمسة وقيم التحصيل الدراسي الأولية. أنشئ حساب التطوير كما في الخطوة الرابعة.
 
 ## تجربة إدارة الجوامع
 

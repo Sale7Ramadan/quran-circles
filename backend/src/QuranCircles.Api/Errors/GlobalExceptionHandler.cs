@@ -6,6 +6,7 @@ using QuranCircles.BS.Features.Education;
 using QuranCircles.BS.Features.EducationLevels;
 using QuranCircles.BS.Features.Enrollments;
 using QuranCircles.BS.Features.Guardians;
+using QuranCircles.BS.Features.Notifications;
 using QuranCircles.BS.Features.Mosques;
 using QuranCircles.BS.Features.Students;
 using QuranCircles.BS.Features.Teachers;
@@ -62,6 +63,13 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 _ => 400
             };
             await ApiProblemDetails.WriteAsync(httpContext, circleLevelFailure.SafeTitle);
+            return true;
+        }
+
+        if (exception is NotificationInboxException inboxFailure)
+        {
+            httpContext.Response.StatusCode = inboxFailure.Error == NotificationInboxError.Missing ? 404 : 400;
+            await ApiProblemDetails.WriteAsync(httpContext, inboxFailure.SafeTitle);
             return true;
         }
 

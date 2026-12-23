@@ -1,8 +1,22 @@
-# فحص الحضور والاختبارات — M-06
+# فحص الحضور والاختبارات وصندوق الإشعارات
+
+يشغل `notifications-inbox-integration.ps1` صندوق إشعارات الولي على PostgreSQL 16 مؤقتة، بلا أجهزة أو FCM أو تنظيف.
 
 يشغل سكربتا `attendance-integration.ps1` و`examinations-integration.ps1` سير عمل حقيقياً على PostgreSQL 16 مؤقتة ومنفذ عشوائي وAPI HTTPS منفصلة. لا يستخدمان قاعدة التطوير أو كلمة مرورها. كلمات المرور والمفاتيح مؤقتة مولدة عشوائياً، ولا تُطبع. يحتاجان شهادة ASP.NET محلية موثوقة وإتاحة خدمة فحص كلمات المرور الحالية، ولا يعطلان التحقق من TLS.
 
 من جذر المستودع، ولّد SQL من EF ثم شغّل السكربت المطلوب في عملية PowerShell مستقلة.
+
+## صندوق الإشعارات — M-07.1
+
+```powershell
+dotnet tool restore
+dotnet restore backend/QuranCircles.slnx
+dotnet build backend/QuranCircles.slnx --no-restore
+$probeSql = Join-Path $env:TEMP 'QuranCircles-Notifications-Up.sql'
+dotnet ef migrations script 0 AddExaminations --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
+pwsh -NoLogo -NoProfile -File backend/verification/notifications-inbox-integration.ps1 -SchemaSql $probeSql
+```
 
 ## الحضور — M-06.1
 

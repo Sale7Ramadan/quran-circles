@@ -7,6 +7,7 @@ using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.EducationLevels;
 using QuranCircles.Data.Features.Enrollments;
+using QuranCircles.Data.Features.Examinations;
 using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Features.Homeworks;
 using QuranCircles.Data.Features.MosqueAdmins;
@@ -54,6 +55,8 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<HomeworkRecord> HomeworkRecords => Set<HomeworkRecord>();
     public DbSet<CircleSession> CircleSessions => Set<CircleSession>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<Examination> Examinations => Set<Examination>();
+    public DbSet<ExaminationQuestion> ExaminationQuestions => Set<ExaminationQuestion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -107,6 +110,8 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new HomeworkRecordConfiguration());
         builder.ApplyConfiguration(new CircleSessionConfiguration());
         builder.ApplyConfiguration(new AttendanceRecordConfiguration());
+        builder.ApplyConfiguration(new ExaminationConfiguration());
+        builder.ApplyConfiguration(new ExaminationQuestionConfiguration());
     }
 
     // Identity generates a random stamp by default. Seed values must be stable across builds.

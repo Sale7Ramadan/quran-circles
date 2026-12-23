@@ -53,7 +53,7 @@ $sa=$null;$managerClient=$null;$guardianClient=$null;$studentClient=$null;$teach
 try{
   $env:PGPASSWORD|Set-Content -LiteralPath "$tempdir/private-init" -Encoding ascii
   try{& $initdb -D $cluster -U postgres -A scram-sha-256 --pwfile="$tempdir/private-init" -E UTF8 --no-locale --no-sync | Out-Null}finally{Remove-Item -LiteralPath "$tempdir/private-init"}
-  & $pgctl -D $cluster -l "$tempdir/postgres.log" -o "`"-p $env:PGPORT -h 127.0.0.1`"" -w start | Out-Null
+  & $pgctl -D $cluster -l "$tempdir/postgres.log" -o "-p $($env:PGPORT) -h 127.0.0.1 -k $tempdir" -w start | Out-Null
   $dbStarted=$true
   if((Sql 'SHOW data_directory').Replace('\','/')-ne $cluster.Replace('\','/')){throw 'Unexpected database target'}
   Sql "\getenv pw PROBE_LOGIN
@@ -66,7 +66,7 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   Push-Location $api
   try{& dotnet bin/Debug/net11.0/QuranCircles.Api.dll bootstrap-superadmin > "$tempdir/bootstrap.log" 2>&1}finally{Pop-Location}
   $dll=Join-Path $api 'bin/Debug/net11.0/QuranCircles.Api.dll'
-  $apiProc=Start-Process -FilePath (Get-Command dotnet).Source -WorkingDirectory $api -ArgumentList @($dll) -RedirectStandardOutput "$tempdir/api.log" -RedirectStandardError "$tempdir/api.err" -PassThru
+  $apiProc=Start-Process -FilePath (Get-Command dotnet).Source -WorkingDirectory $api -ArgumentList @($dll) -RedirectStandardOutput "$tempdir/api.log" -RedirectStandardError "$tempdir/api.err" -PassThru -NoNewWindow
   for($i=0;$i-lt 100;$i++){if($apiProc.HasExited){throw 'API stopped'};if((Get-Content -Raw "$tempdir/api.log" -ErrorAction SilentlyContinue)-match 'Now listening'){break};Start-Sleep -Milliseconds 150}
   $sa=NewClient;$csrf=(Send $sa GET '/api/v1/auth/csrf-token' 200).token
   $token=(Send $sa POST '/api/v1/auth/login' 200 @{userName='admin';password=$adminPassword} '' $csrf).accessToken

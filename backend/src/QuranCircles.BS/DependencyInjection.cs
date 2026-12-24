@@ -28,6 +28,7 @@ public static class DependencyInjection
             .AddSingleton<QuranPageRangeValidator>()
             .AddScoped<NotificationService>()
             .AddScoped<NotificationInboxService>()
+            .AddScoped<DeviceRegistrationService>()
             .AddScoped<EducationAccess>()
             .AddSingleton<AttendanceTime>()
             .AddScoped<AttendanceAccess>()

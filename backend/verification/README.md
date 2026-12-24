@@ -1,6 +1,8 @@
-# فحص الحضور والاختبارات وصندوق الإشعارات
+# فحص الحضور والاختبارات وصندوق الإشعارات والأجهزة
 
 يشغل `notifications-inbox-integration.ps1` صندوق إشعارات الولي على PostgreSQL 16 مؤقتة، بلا أجهزة أو FCM أو تنظيف.
+
+يشغل `devices-integration.ps1` تسجيل أجهزة ولي الأمر على PostgreSQL 16 مؤقتة، بلا عامل أو FCM أو تنظيف.
 
 يشغل سكربتا `attendance-integration.ps1` و`examinations-integration.ps1` سير عمل حقيقياً على PostgreSQL 16 مؤقتة ومنفذ عشوائي وAPI HTTPS منفصلة. لا يستخدمان قاعدة التطوير أو كلمة مرورها. كلمات المرور والمفاتيح مؤقتة مولدة عشوائياً، ولا تُطبع. يحتاجان شهادة ASP.NET محلية موثوقة وإتاحة خدمة فحص كلمات المرور الحالية، ولا يعطلان التحقق من TLS.
 
@@ -16,6 +18,18 @@ $probeSql = Join-Path $env:TEMP 'QuranCircles-Notifications-Up.sql'
 dotnet ef migrations script 0 AddExaminations --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/notifications-inbox-integration.ps1 -SchemaSql $probeSql
+```
+
+## تسجيل الأجهزة — M-07.2
+
+```powershell
+dotnet tool restore
+dotnet restore backend/QuranCircles.slnx
+dotnet build backend/QuranCircles.slnx --no-restore
+$probeSql = Join-Path $env:TEMP 'QuranCircles-Devices-Up.sql'
+dotnet ef migrations script 0 AddExaminations --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
+pwsh -NoLogo -NoProfile -File backend/verification/devices-integration.ps1 -SchemaSql $probeSql
 ```
 
 ## الحضور — M-06.1

@@ -73,6 +73,13 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             return true;
         }
 
+        if (exception is DeviceRegistrationException deviceFailure)
+        {
+            httpContext.Response.StatusCode = deviceFailure.Error == DeviceRegistrationError.Conflict ? 409 : 400;
+            await ApiProblemDetails.WriteAsync(httpContext, deviceFailure.SafeTitle);
+            return true;
+        }
+
         if (exception is GuardianException guardianFailure)
         {
             httpContext.Response.StatusCode = guardianFailure.Error switch

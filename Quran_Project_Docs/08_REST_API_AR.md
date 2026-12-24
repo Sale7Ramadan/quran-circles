@@ -430,6 +430,10 @@ PUT `/devices/current` `{fid}`، DELETE `/devices/current`. userId/sessionId/pla
 
 تنفذ مسارات القراءة والقراءة فقط للولي: GET `/notifications` و`/notifications/unread-count` و`/notifications/{id}`، وPATCH `/notifications/{id}/read` و`/notifications/read-all`. لا تسجيل أجهزة ولا عامل ولا FCM ولا تنظيف في هذه الدفعة. القائمة مرقمة 30/100، والفلاتر `type,studentId,read,fromDate,toDate`، والترتيب CreatedAt تنازلياً ثم Id. `type` نص ثابت مثل `recitation_created` ويقابل أرقام DB 1..14. GET التفاصيل لا يغيّر ReadAt. PATCH read يعيد التفاصيل ويحفظ أول ReadAt، والتكرار لا يغيّره. read-all يعيد 204. الإشعار ظاهر فقط للمستلم الحالي وارتباطه الأصلي غير المنتهي وقبل مرور ثلاثة أشهر تقويمية UTC من CreatedAt. فك الربط يحجب فوراً، وإعادة الربط لا تحيي الفترة السابقة. الأدوار الأخرى 403، والمفقود أو غير المخول أو المنتهي 404. كل القراءات no-store.
 
+### عقد تسجيل الأجهزة المنفذ في M-07.2
+
+PUT وDELETE `/devices/current` لـ Guardian فقط. PUT يحمل `{fid}` ويرفض الحقول غير المعروفة. النجاح 204 بلا جسم وبلا FID. نفس FID والتسجيل الفعال يحدّث `LastSeenAt` فقط. تغير FID أو انتقاله يعطّل التسجيل السابق ويمسح FID ويلغي Pending/Processing ثم ينشئ تسجيلاً جديداً. DELETE يعطّل تسجيل الجلسة الحالية ويلغي مهامها غير المكتملة، والتكرار المخوّل 204. FID فارغ 400، والجلسة غير الصالحة 401، وغير Guardian 403. لا عامل ولا FCM ولا تنظيف في هذه الدفعة.
+
 ## API-11 — المكتبة
 
 Public GET `/library/categories`, `/library/categories/{id}/contents`, `/library/contents`, `/library/contents/{id}`, `/library/contents/{id}/sections`, `/library/sections/{id}`, `/library/attachments/{id}`؛ منشور فقط (category active)، search/filter، بدون تسجيل دخول.

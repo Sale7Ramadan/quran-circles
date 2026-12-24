@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<IHomeworkRepository, HomeworkRepository>();
         services.AddScoped<IExaminationRepository, ExaminationRepository>();
         services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
+        services.AddScoped<INotificationDispatchRepository, NotificationDispatchRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddScoped<IEducationLevelRepository, EducationLevelRepository>();
         services.AddScoped<ICircleLevelRepository, CircleLevelRepository>();

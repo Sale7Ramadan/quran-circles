@@ -426,6 +426,10 @@ GET `/notifications`, `/notifications/{id}`, `/notifications/unread-count`; PATC
 
 PUT `/devices/current` `{fid}`، DELETE `/devices/current`. userId/sessionId/platform موثوقة من المصادقة/الجلسة لا من body. FCM push عام على شاشة القفل، التفاصيل من API بعد التحقق. worker + outbox لكل جهاز؛ لا SignalR أو polling زائد. claim/lease معتمدان في NOT-03.B؛ retry/backoff معتمدة في NOT-04 (5 محاولات، عمر أقصى 60 دقيقة لمحاولات push، لا تأثير على الإشعار الداخلي)؛ ملكية وجهة التسجيل معتمدة في NOT-05 (Guardian فقط، تسجيل فعال واحد لكل جلسة، PUT idempotent عند تطابق FID والجلسة، DELETE يعطل التسجيل ويلغي مهامه غير المكتملة، لا FID في response)؛ تصحيح الغياب معتمد في NOT-01.
 
+### عقد صندوق الإشعارات المنفذ في M-07.1
+
+تنفذ مسارات القراءة والقراءة فقط للولي: GET `/notifications` و`/notifications/unread-count` و`/notifications/{id}`، وPATCH `/notifications/{id}/read` و`/notifications/read-all`. لا تسجيل أجهزة ولا عامل ولا FCM ولا تنظيف في هذه الدفعة. القائمة مرقمة 30/100، والفلاتر `type,studentId,read,fromDate,toDate`، والترتيب CreatedAt تنازلياً ثم Id. `type` نص ثابت مثل `recitation_created` ويقابل أرقام DB 1..14. GET التفاصيل لا يغيّر ReadAt. PATCH read يعيد التفاصيل ويحفظ أول ReadAt، والتكرار لا يغيّره. read-all يعيد 204. الإشعار ظاهر فقط للمستلم الحالي وارتباطه الأصلي غير المنتهي وقبل مرور ثلاثة أشهر تقويمية UTC من CreatedAt. فك الربط يحجب فوراً، وإعادة الربط لا تحيي الفترة السابقة. الأدوار الأخرى 403، والمفقود أو غير المخول أو المنتهي 404. كل القراءات no-store.
+
 ## API-11 — المكتبة
 
 Public GET `/library/categories`, `/library/categories/{id}/contents`, `/library/contents`, `/library/contents/{id}`, `/library/contents/{id}/sections`, `/library/sections/{id}`, `/library/attachments/{id}`؛ منشور فقط (category active)، search/filter، بدون تسجيل دخول.

@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountRepository, IdentityAccountRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationInboxRepository, NotificationInboxRepository>();
         services.AddScoped<EducationQueries>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         services.AddScoped<IEducationContextRepository, EducationContextRepository>();

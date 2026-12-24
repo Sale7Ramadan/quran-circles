@@ -4,8 +4,10 @@ using Microsoft.OpenApi;
 using QuranCircles.Api.Authentication;
 using QuranCircles.Api.Bootstrap;
 using QuranCircles.Api.Errors;
+using QuranCircles.Api.Features.Notifications;
 using QuranCircles.BS;
 using QuranCircles.BS.Features.Auth;
+using QuranCircles.BS.Features.Notifications;
 using QuranCircles.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +32,9 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
 builder.Services.AddAccountAuthentication();
 builder.Services.AddAccountLimits();
+builder.Services.Configure<NotificationDispatchOptions>(builder.Configuration.GetSection("Notifications"));
+builder.Services.AddSingleton<IFcmSender, FirebaseFcmSender>();
+builder.Services.AddHostedService<NotificationWorker>();
 
 if (builder.Environment.IsDevelopment())
 {

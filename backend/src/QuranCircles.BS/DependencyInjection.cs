@@ -29,6 +29,8 @@ public static class DependencyInjection
             .AddScoped<NotificationService>()
             .AddScoped<NotificationInboxService>()
             .AddScoped<DeviceRegistrationService>()
+            .AddScoped<NotificationDispatchService>()
+            .AddScoped<NotificationCleanupService>()
             .AddScoped<EducationAccess>()
             .AddSingleton<AttendanceTime>()
             .AddScoped<AttendanceAccess>()

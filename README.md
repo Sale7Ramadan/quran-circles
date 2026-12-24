@@ -2,7 +2,7 @@
 
 منصة لإدارة حلقات القرآن الكريم في الجوامع، من تسجيل الطلاب وتنظيم الحلقات إلى متابعة الحضور والحفظ والمراجعة.
 
-**الحالة الحالية** · دُمج صندوق إشعارات الولي M-07.1 عبر PR32. ينفذ فرع تسجيل أجهزة ولي الأمر M-07.2 للمراجعة، بلا عامل أو FCM. ابدأ من [دليل التجربة](MANUAL_TESTING_AR.md). الدمج لصاحب المشروع.
+**الحالة الحالية** · دُمج تسجيل أجهزة ولي الأمر M-07.2 عبر PR33. ينفذ فرع العامل والإرسال والتنظيف M-07.3 للمراجعة. ابدأ من [دليل التجربة](MANUAL_TESTING_AR.md). الدمج لصاحب المشروع.
 
 ## تجربة واجهة الإدارة
 
@@ -39,8 +39,10 @@
 
    ```powershell
    dotnet run --project backend/src/QuranCircles.Api --no-build --launch-profile QuranCircles.Api -- bootstrap-superadmin
-   dotnet run --project backend/src/QuranCircles.Api --no-build --launch-profile QuranCircles.Api
-   ```
+dotnet run --project backend/src/QuranCircles.Api --no-build --launch-profile QuranCircles.Api
+```
+
+لإرسال Push محلياً احفظ حساب خدمة Firebase في User Secrets بالمفتاح `Firebase:CredentialsJson`. عند النشر استخدم متغير البيئة `Firebase__CredentialsJson`. غياب القيمة لا يمنع تشغيل API. لا تضع ملف الاعتماد أو قيمته في Git.
 
 افتح [Swagger UI](https://localhost:7143/swagger) أو [OpenAPI](https://localhost:7143/openapi/v1.json) في Development. جرّب `POST /api/v1/auth/login` باسم `admin` وكلمة المرور الأولية من المفتاح `DevelopmentAdmin:Password` عبر **Manage User Secrets** لمشروع API. انسخ `accessToken` إلى **Authorize** وجرّب `GET /api/v1/auth/me`. يضيف Swagger ترويسة CSRF تلقائياً لطلبات الويب التي تحتاجها. تغيير كلمة المرور لا يحدّث سر التهيئة ولا يعيد أمر التهيئة ضبط الحساب.
 
@@ -59,12 +61,12 @@ if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 Get-Content -LiteralPath $sql
 ```
 
-طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) و[صلاحيات المراجعة](backend/database/revisions-grants.sql) و[صلاحيات الواجبات](backend/database/homeworks-grants.sql) و[صلاحيات الحضور](backend/database/attendance-grants.sql) و[صلاحيات الاختبارات](backend/database/examinations-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
+طبّق SQL و[صلاحيات الهوية](backend/database/identity-grants.sql) و[صلاحيات التدقيق](backend/database/auth-grants.sql) و[صلاحيات الجوامع](backend/database/mosques-grants.sql) و[صلاحيات التحصيل الدراسي](backend/database/education-levels-grants.sql) و[صلاحيات المعلمين](backend/database/teachers-grants.sql) و[صلاحيات الطلاب](backend/database/students-grants.sql) و[صلاحيات الأولياء](backend/database/guardians-grants.sql) و[صلاحيات مستويات الحلقات](backend/database/circle-levels-grants.sql) و[صلاحيات الحلقات](backend/database/circles-grants.sql) و[صلاحيات التسجيلات](backend/database/enrollments-grants.sql) و[صلاحيات الإشعارات](backend/database/notifications-grants.sql) و[صلاحيات تنظيف الإشعارات](backend/database/notifications-cleanup-grants.sql) و[صلاحيات التسميع](backend/database/recitations-grants.sql) و[صلاحيات المراجعة](backend/database/revisions-grants.sql) و[صلاحيات الواجبات](backend/database/homeworks-grants.sql) و[صلاحيات الحضور](backend/database/attendance-grants.sql) و[صلاحيات الاختبارات](backend/database/examinations-grants.sql) معاً. يتولى `psql` إدارة معاملة واحدة ويتوقف عند أول خطأ. أدخل كلمة مرور `postgres` عند طلبها محلياً، وأبقِ سلسلة اتصال التطبيق على حسابه المحدود.
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -X -h localhost -p 5432 -U postgres -W `
     -d quran_circles_dev -v ON_ERROR_STOP=1 -v app_role=quran_circles_app_dev `
-    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/recitations-grants.sql -f backend/database/revisions-grants.sql -f backend/database/homeworks-grants.sql -f backend/database/attendance-grants.sql -f backend/database/examinations-grants.sql
+    --single-transaction -f $sql -f backend/database/identity-grants.sql -f backend/database/auth-grants.sql -f backend/database/mosques-grants.sql -f backend/database/education-levels-grants.sql -f backend/database/teachers-grants.sql -f backend/database/students-grants.sql -f backend/database/guardians-grants.sql -f backend/database/circle-levels-grants.sql -f backend/database/circles-grants.sql -f backend/database/enrollments-grants.sql -f backend/database/notifications-grants.sql -f backend/database/notifications-cleanup-grants.sql -f backend/database/recitations-grants.sql -f backend/database/revisions-grants.sql -f backend/database/homeworks-grants.sql -f backend/database/attendance-grants.sql -f backend/database/examinations-grants.sql
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 dotnet ef migrations list --project $data --startup-project $api
 ```

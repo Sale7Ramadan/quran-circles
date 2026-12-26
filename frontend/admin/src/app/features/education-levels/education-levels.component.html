@@ -1,9 +1,10 @@
 <div class="heading">
   <div>
+    <p class="eyebrow">القواميس والإعدادات</p>
     <h1>التحصيل الدراسي</h1>
     <p class="hint">قاموس مركزي لبيانات الطلاب. ترتيب العرض من الأصغر إلى الأكبر.</p>
   </div>
-  <a routerLink="/settings">العودة للإعدادات</a>
+  <a routerLink="/settings" data-back>العودة للإعدادات</a>
 </div>
 <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
 <section class="panel">
@@ -35,13 +36,18 @@
     />
   </div>
   @if (loading()) {
-    <p role="status">جارٍ تحميل التحصيل الدراسي…</p>
+    <p class="loading-state" role="status">جارٍ تحميل التحصيل الدراسي…</p>
   }
   @if (ready()) {
     @if (!rows().length) {
       <p class="empty">لا توجد قيم مطابقة.</p>
     } @else {
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
@@ -58,7 +64,11 @@
               <tr>
                 <th scope="row">{{ level.name }}</th>
                 <td>{{ level.displayOrder }}</td>
-                <td>{{ level.isActive ? 'فعال' : 'موقوف' }}</td>
+                <td>
+                  <span class="status-badge" [class.is-muted]="!level.isActive">{{
+                    level.isActive ? 'فعال' : 'موقوف'
+                  }}</span>
+                </td>
                 @if (canWrite()) {
                   <td>
                     <p-button
@@ -128,12 +138,14 @@
             الاسم مطلوب حتى 100 محرف، والترتيب عدد صحيح من 0 إلى 2147483647.
           </p>
         }
-        <p-button
-          type="submit"
-          [label]="base() ? 'حفظ التغييرات' : 'إضافة التحصيل الدراسي'"
-          [loading]="write.status().busy"
-          [disabled]="write.status().busy || write.status().blocked"
-        />
+        <div class="form-footer">
+          <p-button
+            type="submit"
+            [label]="base() ? 'حفظ التغييرات' : 'إضافة التحصيل الدراسي'"
+            [loading]="write.status().busy"
+            [disabled]="write.status().busy || write.status().blocked"
+          />
+        </div>
       </fieldset>
     </form>
     @if (base(); as level) {

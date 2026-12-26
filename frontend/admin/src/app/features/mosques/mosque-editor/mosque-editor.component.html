@@ -1,13 +1,14 @@
 <div class="heading">
   <div>
+    <p class="eyebrow">إدارة الجوامع</p>
     <h1>{{ id() ? 'بيانات الجامع' : 'إنشاء جامع' }}</h1>
     <p>بيانات الجامع ومديروه ضمن صلاحيات حسابك.</p>
   </div>
-  <a routerLink="/mosques">العودة للجوامع</a>
+  <a routerLink="/mosques" data-back>العودة للجوامع</a>
 </div>
 <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
 @if (loading()) {
-  <p role="status">جارٍ تحميل بيانات الجامع…</p>
+  <p class="loading-state" role="status">جارٍ تحميل بيانات الجامع…</p>
 }
 @if (id()) {
   <p-button
@@ -58,12 +59,14 @@
             الاسم مطلوب حتى 200 محرف، والعنوان حتى 500، والهاتف حتى 20.
           </p>
         }
-        <p-button
-          type="submit"
-          [label]="id() ? 'حفظ التغييرات' : 'إنشاء الجامع'"
-          [loading]="write.status().busy"
-          [disabled]="write.status().busy || write.status().blocked"
-        />
+        <div class="form-footer">
+          <p-button
+            type="submit"
+            [label]="id() ? 'حفظ التغييرات' : 'إنشاء الجامع'"
+            [loading]="write.status().busy"
+            [disabled]="write.status().busy || write.status().blocked"
+          />
+        </div>
       </fieldset>
     </form>
     @if (record(); as mosque) {

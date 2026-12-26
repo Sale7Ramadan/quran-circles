@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,9 +17,11 @@ import { StudentsApiService } from './students.api';
 import { PatchStudent, Student, StudentFields } from './students.models';
 
 type StudentAction = 'toggle' | 'reset-password' | 'end' | 'reactivate';
+
 @Component({
   selector: 'app-student-editor',
   imports: [
+    StudentNavigationComponent,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,

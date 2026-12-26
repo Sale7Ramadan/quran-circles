@@ -1,22 +1,16 @@
-@if (id() && mosque()) {
-  <nav class="actions" aria-label="متابعة الطالب">
-    <a [routerLink]="['/students', id(), 'guardian']">ولي الأمر</a
-    ><a [routerLink]="['/students', id(), 'enrollments']">التسجيل والنقل والأرشيف</a
-    ><a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
-    ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
-    ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات والملخص</a
-    ><a [routerLink]="['/students', id(), 'examinations']">الاختبارات</a>
-  </nav>
-}
 <div class="heading">
   <div>
+    <p class="eyebrow">شؤون الطلاب</p>
     <h1>{{ id() ? 'بيانات الطالب' : 'إنشاء حساب طالب' }}</h1>
     @if (mosque(); as mosque) {
       <p>{{ mosque.name }}</p>
     }
   </div>
-  <a routerLink="/students">العودة للطلاب</a>
+  <a routerLink="/students" data-back>العودة للطلاب</a>
 </div>
+@if (id() && mosque()) {
+  <app-student-navigation [studentId]="id()" />
+}
 @if (!mosque()) {
   <section class="panel">
     <p>اختر جامعاً أولاً.</p>
@@ -25,7 +19,7 @@
 } @else {
   <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
   @if (loading()) {
-    <p role="status">جارٍ تحميل بيانات الطالب والتحصيل الدراسي…</p>
+    <p class="loading-state" role="status">جارٍ تحميل بيانات الطالب والتحصيل الدراسي…</p>
   }
   @if (id() || !ready()) {
     <p-button
@@ -41,6 +35,22 @@
     />
   }
   @if (ready()) {
+    @if (record(); as student) {
+      <section class="student-overview" aria-label="ملخص ملف الطالب">
+        <div>
+          <p class="section-label">ملف الطالب</p>
+          <h2>{{ student.fullName }}</h2>
+          <p>{{ student.birthYear }} · {{ student.gender === 1 ? 'ذكر' : 'أنثى' }}</p>
+        </div>
+        <div class="actions">
+          <span class="status-badge" [class.is-muted]="!student.isActive"
+            >الحساب {{ student.isActive ? 'فعال' : 'موقوف' }}</span
+          ><span class="status-badge" [class.is-muted]="student.status !== 1"
+            >العضوية {{ student.status === 1 ? 'فعالة' : 'منتهية' }}</span
+          >
+        </div>
+      </section>
+    }
     @if (!canManage()) {
       <p class="hint">
         العضوية منتهية. تعديل الملف وإدارة الحساب لمدير النظام؛ يمكنك طلب العودة بعضوية جديدة إذا
@@ -52,6 +62,7 @@
       <form [formGroup]="form" (ngSubmit)="save()">
         <fieldset [disabled]="!canManage() || write.status().busy || write.status().blocked">
           <div class="form-grid">
+            <h3 class="form-section-label">البيانات الأساسية</h3>
             <div>
               <label for="student-full-name">الاسم الكامل *</label
               ><input
@@ -96,6 +107,7 @@
                 required
               />
             </div>
+            <h3 class="form-section-label">المعلومات الدراسية والتواصل</h3>
             <div>
               <label for="student-birth-year">سنة الميلاد *</label
               ><input
@@ -168,12 +180,14 @@
             </p>
           }
           @if (canManage()) {
-            <p-button
-              type="submit"
-              [label]="id() ? 'حفظ بيانات الطالب' : 'إنشاء الحساب والعضوية'"
-              [loading]="write.status().busy"
-              [disabled]="write.status().busy || write.status().blocked"
-            />
+            <div class="form-footer">
+              <p-button
+                type="submit"
+                [label]="id() ? 'حفظ بيانات الطالب' : 'إنشاء الحساب والعضوية'"
+                [loading]="write.status().busy"
+                [disabled]="write.status().busy || write.status().blocked"
+              />
+            </div>
           }
         </fieldset>
       </form>
@@ -191,8 +205,8 @@
       }
     </section>
     @if (record(); as student) {
-      <section class="panel">
-        <h2>حالة الحساب</h2>
+      <details class="panel danger-zone">
+        <summary>حالة الحساب <span>إجراءات الحساب</span></summary>
         <p>{{ student.isActive ? 'فعال' : 'موقوف' }}</p>
         <p class="hint">
           الإيقاف يلغي الجلسات ويمنع العمل التعليمي، ويحفظ العضوية والتسجيل. تفعيل الحساب مستقل عن
@@ -206,10 +220,10 @@
             (onClick)="requestAction('toggle')"
           />
         }
-      </section>
+      </details>
       @if (canManage()) {
-        <section class="panel">
-          <h2>إعادة تعيين كلمة المرور</h2>
+        <details class="panel danger-zone">
+          <summary>إعادة تعيين كلمة المرور <span>إجراءات الحساب</span></summary>
           <p class="hint">تُلغى جلسات الطالب بعد النجاح.</p>
           <form (submit)="$event.preventDefault(); requestAction('reset-password')">
             <fieldset [disabled]="write.status().busy || write.status().blocked">
@@ -226,14 +240,16 @@
               @if (password.touched && password.invalid) {
                 <p class="error" role="alert">أدخل كلمة مرور جديدة بطول مناسب.</p>
               }
-              <p-button
-                type="submit"
-                label="إعادة تعيين كلمة المرور"
-                [disabled]="write.status().busy || write.status().blocked"
-              />
+              <div class="form-footer">
+                <p-button
+                  type="submit"
+                  label="إعادة تعيين كلمة المرور"
+                  [disabled]="write.status().busy || write.status().blocked"
+                />
+              </div>
             </fieldset>
           </form>
-        </section>
+        </details>
       }
       <section class="panel">
         <h2>عضوية الجامع</h2>

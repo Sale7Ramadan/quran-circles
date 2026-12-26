@@ -1,7 +1,12 @@
 <div class="heading">
-  <h1>تسجيل الطالب وتاريخه</h1>
-  <a [routerLink]="['/students', id()]">بيانات الطالب</a>
+  <div class="heading-copy">
+    <p class="eyebrow">الحلقات والعضويات</p>
+    <h1>تسجيل الطالب وتاريخه</h1>
+    <p>تابع التسجيل الحالي، وارجع إلى الفترات السابقة عند الحاجة.</p>
+  </div>
+  <a [routerLink]="['/students', id()]" data-back>بيانات الطالب</a>
 </div>
+<app-student-navigation [studentId]="id()" />
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
   <a routerLink="/mosques">اختيار الجامع</a>
@@ -84,15 +89,20 @@
     />
     @if (history.value(); as p) {
       @if (!p.items.length) {
-        <p>لا توجد فترات تسجيل.</p>
+        <p class="empty-state">لا توجد فترات تسجيل.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>الحلقة</th>
-              <th>بداية الفترة</th>
-              <th>نهاية الفترة</th>
+              <th scope="col">الحلقة</th>
+              <th scope="col">بداية الفترة</th>
+              <th scope="col">نهاية الفترة</th>
             </tr>
           </thead>
           <tbody>

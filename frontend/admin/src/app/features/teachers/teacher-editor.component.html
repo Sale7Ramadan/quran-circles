@@ -5,12 +5,13 @@
 }
 <div class="heading">
   <div>
+    <p class="eyebrow">فريق الجامع</p>
     <h1>{{ id() ? 'بيانات المعلم' : 'إنشاء حساب معلم' }}</h1>
     @if (mosque(); as mosque) {
       <p>{{ mosque.name }}</p>
     }
   </div>
-  <a routerLink="/teachers">العودة للمعلمين</a>
+  <a routerLink="/teachers" data-back>العودة للمعلمين</a>
 </div>
 @if (!mosque()) {
   <section class="panel">
@@ -20,7 +21,7 @@
 } @else {
   <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
   @if (loading()) {
-    <p role="status">جارٍ تحميل المعلم…</p>
+    <p class="loading-state" role="status">جارٍ تحميل المعلم…</p>
   }
   @if (id()) {
     <p-button
@@ -41,6 +42,7 @@
       <form [formGroup]="form" (ngSubmit)="save()">
         <fieldset [disabled]="write.status().busy || write.status().blocked">
           <div class="form-grid">
+            <h3 class="form-section-label">البيانات الأساسية</h3>
             <div>
               <label for="teacher-full-name">الاسم الكامل *</label
               ><input
@@ -109,12 +111,14 @@
               تحقق من الاسم واسم المستخدم والهاتف، ومن الجنس وكلمة المرور عند الإنشاء.
             </p>
           }
-          <p-button
-            type="submit"
-            [label]="id() ? 'حفظ بيانات المعلم' : 'إنشاء الحساب والعضوية'"
-            [loading]="write.status().busy"
-            [disabled]="write.status().busy || write.status().blocked"
-          />
+          <div class="form-footer">
+            <p-button
+              type="submit"
+              [label]="id() ? 'حفظ بيانات المعلم' : 'إنشاء الحساب والعضوية'"
+              [loading]="write.status().busy"
+              [disabled]="write.status().busy || write.status().blocked"
+            />
+          </div>
         </fieldset>
       </form>
       @if (id()) {
@@ -128,8 +132,8 @@
       }
     </section>
     @if (record(); as teacher) {
-      <section class="panel">
-        <h2>حالة الحساب</h2>
+      <details class="panel danger-zone">
+        <summary>حالة الحساب <span>إجراءات الحساب</span></summary>
         <p>{{ teacher.isActive ? 'فعال' : 'موقوف' }}</p>
         <p class="hint">
           إيقاف الحساب يلغي جلساته ويوقف حلقاته مع حفظ التعيينات. تفعيل الحساب لا يعيد تفعيل الحلقات
@@ -141,9 +145,9 @@
           [disabled]="write.status().busy || write.status().blocked"
           (onClick)="requestAction('toggle')"
         />
-      </section>
-      <section class="panel">
-        <h2>إعادة تعيين كلمة المرور</h2>
+      </details>
+      <details class="panel danger-zone">
+        <summary>إعادة تعيين كلمة المرور <span>إجراءات الحساب</span></summary>
         <p class="hint">تلغى جلسات المعلم بعد نجاح العملية.</p>
         <form (submit)="$event.preventDefault(); requestAction('reset-password')">
           <fieldset [disabled]="write.status().busy || write.status().blocked">
@@ -160,14 +164,16 @@
             @if (password.touched && password.invalid) {
               <p class="error" role="alert">أدخل كلمة مرور جديدة بطول مناسب.</p>
             }
-            <p-button
-              type="submit"
-              label="إعادة تعيين كلمة المرور"
-              [disabled]="write.status().busy || write.status().blocked"
-            />
+            <div class="form-footer">
+              <p-button
+                type="submit"
+                label="إعادة تعيين كلمة المرور"
+                [disabled]="write.status().busy || write.status().blocked"
+              />
+            </div>
           </fieldset>
         </form>
-      </section>
+      </details>
       <section class="panel">
         <h2>عضوية الجامع</h2>
         <p class="hint">

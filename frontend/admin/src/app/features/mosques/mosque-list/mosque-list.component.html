@@ -1,5 +1,6 @@
 <div class="page-heading">
   <div>
+    <p class="eyebrow">مساحة العمل</p>
     <h1>الجوامع المتاحة</h1>
     <p>اختر الجامع الذي تريد متابعة إدارته.</p>
   </div>
@@ -20,13 +21,17 @@
     <div>
       <p class="selection-label">الجامع الحالي</p>
       <h2>{{ mosque.name }}</h2>
+      <p class="hint">مساحة العمل المختارة لمتابعة شؤون الجامع.</p>
     </div>
     <p-tag
       [value]="mosque.isActive ? 'فعال' : 'موقوف'"
       [severity]="mosque.isActive ? 'success' : 'secondary'"
     />
+    <div class="mosque-shortcuts">
+      <a routerLink="/circles">متابعة الحلقات</a><a routerLink="/students">الطلاب</a>
+    </div>
   } @else if (directory.selection().pendingId) {
-    <p role="status">جارٍ التحقق من الجامع المختار…</p>
+    <p class="loading-state" role="status">جارٍ التحقق من الجامع المختار…</p>
   } @else {
     <p>لم يتم اختيار جامع بعد. اختر من القائمة أدناه.</p>
   }
@@ -120,9 +125,9 @@
     @if (result.totalCount === 0) {
       <div class="page-state">
         @if (directory.query().search || directory.query().isActive !== null) {
-          <p>لا توجد جوامع مطابقة. جرّب تغيير البحث أو الحالة.</p>
+          <p class="empty-state">لا توجد جوامع مطابقة. جرّب تغيير البحث أو الحالة.</p>
         } @else {
-          <p>لا توجد جوامع متاحة لهذا الحساب. تواصل مع مدير النظام.</p>
+          <p class="empty-state">لا توجد جوامع متاحة لهذا الحساب. تواصل مع مدير النظام.</p>
         }
       </div>
     } @else {
@@ -138,10 +143,13 @@
         </ng-template>
         <ng-template #body let-mosque>
           <tr [class.selected-row]="directory.context.selected()?.id === mosque.id">
-            <th scope="row">{{ mosque.name }}</th>
+            <th scope="row">
+              <a class="table-primary" [routerLink]="['/mosques', mosque.id]">{{
+                mosque.name
+              }}</a><span class="table-secondary">عرض وتعديل البيانات</span>
+            </th>
             <td>{{ mosque.address || '—' }}</td>
             <td>
-              <a [routerLink]="['/mosques', mosque.id]">عرض وتعديل</a>
               <bdi>{{ mosque.phoneNumber || '—' }}</bdi>
             </td>
             <td>

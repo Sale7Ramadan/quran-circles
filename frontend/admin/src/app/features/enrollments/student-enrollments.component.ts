@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,9 +21,11 @@ import { RequestFeedbackComponent } from '../../shared/request-feedback.componen
 import { StudentsApiService } from '../students/students.api';
 import { CirclesApiService } from '../circles/circles.api';
 import { EnrollmentsApiService } from './enrollments.api';
+
 @Component({
   selector: 'app-student-enrollments',
   imports: [
+    StudentNavigationComponent,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

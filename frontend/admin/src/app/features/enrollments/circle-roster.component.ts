@@ -31,7 +31,11 @@ import { EnrollmentsApiService } from './enrollments.api';
   ],
   template: `
     <div class="heading">
-      <h1>طلاب الحلقة وملخص التسجيلات</h1>
+      <div class="heading-copy">
+        <p class="eyebrow">المتابعة اليومية</p>
+        <h1>طلاب الحلقة وملخص التسجيلات</h1>
+        <p>طلاب الحلقة وتسجيلاتهم، مع ملخص واضح للحضور والعضويات.</p>
+      </div>
       <a [routerLink]="['/circles', id()]">إدارة الحلقة</a>
     </div>
     @if (!owner()) {
@@ -63,17 +67,17 @@ import { EnrollmentsApiService } from './enrollments.api';
         </section>
         <section class="panel">
           @if (!data.roster.items.length) {
-            <p>لا يوجد طلاب مطابقون.</p>
+            <p class="empty-state">لا يوجد طلاب مطابقون.</p>
           }
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>الطالب</th>
-                  <th>التحصيل</th>
-                  <th>حساب الطالب</th>
-                  <th>منذ</th>
-                  <th>المتابعة</th>
+                  <th scope="col">الطالب</th>
+                  <th scope="col">التحصيل</th>
+                  <th scope="col">حساب الطالب</th>
+                  <th scope="col">منذ</th>
+                  <th scope="col">المتابعة</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,20 +1,19 @@
 <div class="heading">
-  <h1>اختبارات الطالب</h1>
-  <a [routerLink]="['/students', id()]">بيانات الطالب</a>
+  <div class="heading-copy">
+    <p class="eyebrow">متابعة التعلّم</p>
+    <h1>اختبارات الطالب</h1>
+    <p>الأسئلة والعلامات والنتيجة ضمن سجل الطالب.</p>
+  </div>
+  <a [routerLink]="['/students', id()]" data-back>بيانات الطالب</a>
 </div>
-<nav class="actions" aria-label="السجلات التعليمية">
-  <a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
-  ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
-  ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات</a
-  ><a [routerLink]="['/students', id(), 'examinations']">الاختبارات</a>
-</nav>
+<app-student-navigation [studentId]="id()" />
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
   <a routerLink="/mosques">اختيار الجامع</a>
 } @else {
   <app-request-feedback [failure]="read.failure()" />
-  <section class="panel">
-    <h2>الفترة والتسجيل والنتيجة</h2>
+  <details class="panel record-filters">
+    <summary>تصفية السجلات <span>الفترة والتسجيل والنتيجة</span></summary>
     <form [formGroup]="filters" (ngSubmit)="apply()">
       <fieldset [disabled]="read.blocked()">
         <div class="form-grid">
@@ -38,7 +37,9 @@
             </select></label
           >
         </div>
-        <p-button type="submit" label="تطبيق الفلاتر" [disabled]="read.blocked()" />
+        <div class="form-footer">
+          <p-button type="submit" label="تطبيق الفلاتر" [disabled]="read.blocked()" />
+        </div>
       </fieldset>
     </form>
     <app-paged-picker
@@ -58,9 +59,9 @@
     @if (validation()) {
       <p class="error">{{ validation() }}</p>
     }
-  </section>
+  </details>
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل الاختبارات…</p>
+    <p class="loading-state" role="status">جارٍ تحميل الاختبارات…</p>
   }
   @if (read.value(); as data) {
     <section class="panel">
@@ -73,19 +74,24 @@
         }
       </div>
       @if (!data.records.items.length) {
-        <p>لا توجد اختبارات مطابقة.</p>
+        <p class="empty-state">لا توجد اختبارات مطابقة.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>الوقت المحلي</th>
-              <th>العنوان</th>
-              <th>الحلقة والمعلم</th>
-              <th>النتيجة</th>
-              <th>النسبة</th>
-              <th>الحالة</th>
-              <th>التفاصيل</th>
+              <th scope="col">الوقت المحلي</th>
+              <th scope="col">العنوان</th>
+              <th scope="col">الحلقة والمعلم</th>
+              <th scope="col">النتيجة</th>
+              <th scope="col">النسبة</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">التفاصيل</th>
             </tr>
           </thead>
           <tbody>

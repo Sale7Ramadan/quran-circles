@@ -34,7 +34,7 @@ import { EnrollmentsApiService } from './enrollments.api';
       <div class="heading-copy">
         <p class="eyebrow">المتابعة اليومية</p>
         <h1>طلاب الحلقة وملخص التسجيلات</h1>
-        <p>طلاب الحلقة وتسجيلاتهم، مع ملخص واضح للحضور والعضويات.</p>
+        <p>طلاب الحلقة وتسجيلاتهم الحالية والسابقة داخل الجامع.</p>
       </div>
       <a [routerLink]="['/circles', id()]">إدارة الحلقة</a>
     </div>

@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -27,9 +28,11 @@ function visibleOrNull<T>(request: Observable<T>) {
     ),
   );
 }
+
 @Component({
   selector: 'app-education-editor',
   imports: [
+    StudentNavigationComponent,
     InputTextModule,
     DatePipe,
     ReactiveFormsModule,

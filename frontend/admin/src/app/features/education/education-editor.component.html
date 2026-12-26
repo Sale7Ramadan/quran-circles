@@ -1,7 +1,12 @@
 <div class="heading">
-  <h1>{{ id() ? 'سجل' : 'إضافة' }} {{ label() }}</h1>
-  <a [routerLink]="['/students', studentId(), 'education', kind()]">العودة للسجلات</a>
+  <div class="heading-copy">
+    <p class="eyebrow">متابعة التعلّم</p>
+    <h1>{{ id() ? 'سجل' : 'إضافة' }} {{ label() }}</h1>
+    <p>سجل الطالب التعليمي، ضمن الفترة والتسجيل المختارين.</p>
+  </div>
+  <a [routerLink]="['/students', studentId(), 'education', kind()]" data-back>العودة للسجلات</a>
 </div>
+<app-student-navigation [studentId]="studentId()" />
 @if (!owner()) {
   <p>اختر جامعاً ونوع سجل صحيحاً.</p>
   <a routerLink="/mosques">اختيار الجامع</a>
@@ -23,7 +28,7 @@
     />
   }
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل السجل والسياق الحالي…</p>
+    <p class="loading-state" role="status">جارٍ تحميل السجل والسياق الحالي…</p>
   }
   @if (read.value(); as data) {
     <section class="panel">
@@ -138,23 +143,30 @@
             <p class="error" role="alert">{{ validation() }}</p>
           }
           @if (canWrite()) {
-            <p-button
-              type="submit"
-              label="حفظ السجل"
-              [disabled]="write.status().busy || write.status().blocked"
-              [loading]="write.status().busy"
-            />
+            <div class="form-footer">
+              <p-button
+                type="submit"
+                label="حفظ السجل"
+                [disabled]="write.status().busy || write.status().blocked"
+                [loading]="write.status().busy"
+              />
+            </div>
           }
         </fieldset>
       </form>
       @if (data.record && canWrite()) {
-        <p-button
-          label="حذف السجل"
-          severity="danger"
-          [outlined]="true"
-          [disabled]="write.status().busy || write.status().blocked"
-          (onClick)="askDelete()"
-        />
+        <div class="record-danger">
+          <p class="hint">
+            الحذف يُخفي السجل مع الاحتفاظ بأثره التاريخي. راجع البيانات قبل التأكيد.
+          </p>
+          <p-button
+            label="حذف السجل"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="askDelete()"
+          />
+        </div>
       }
       @if (!id() && write.status().blocked) {
         <p>راجع قائمة السجلات وتحقق من نتيجة الإنشاء قبل محاولة جديدة.</p>

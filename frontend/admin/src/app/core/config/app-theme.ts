@@ -4,17 +4,17 @@ import Aura from '@primeuix/themes/aura';
 export const appTheme = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#eff8f5',
-      100: '#d9eee6',
-      200: '#b5ddce',
-      300: '#85c4b0',
-      400: '#52a38d',
-      500: '#318570',
-      600: '#216b5c',
-      700: '#145249',
-      800: '#123f39',
-      900: '#10332f',
-      950: '#071e1b',
+      50: '#f2f7ef',
+      100: '#e4eedf',
+      200: '#cadcc2',
+      300: '#a6c39b',
+      400: '#7aa570',
+      500: '#59894f',
+      600: '#3d6c3c',
+      700: '#174c3c',
+      800: '#123f32',
+      900: '#0e3027',
+      950: '#071d17',
     },
     colorScheme: {
       light: {

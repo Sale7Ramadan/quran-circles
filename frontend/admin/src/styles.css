@@ -1,5 +1,4 @@
 @layer base, bootstrap, primeng, utilities;
-
 @import '@fontsource/ibm-plex-sans-arabic/arabic-400.css' layer(base);
 @import '@fontsource/ibm-plex-sans-arabic/arabic-500.css' layer(base);
 @import '@fontsource/ibm-plex-sans-arabic/arabic-600.css' layer(base);
@@ -9,103 +8,367 @@
 @import 'bootstrap/dist/css/bootstrap-grid.rtl.min.css' layer(bootstrap);
 @import 'tailwindcss/theme.css' layer(base) prefix(tw);
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(tw);
+@import './styles/admin-pages.css';
 
 @layer base {
   :root {
     color-scheme: light;
-    --app-primary: #145249;
-    --app-accent: #b68a35;
-    --app-background: #f5f7f6;
+    --app-primary: #174c3c;
+    --app-primary-hover: #103c2e;
+    --app-primary-soft: #edf3ed;
+    --app-primary-ring: #174c3c26;
+    --app-accent: #89662f;
+    --app-accent-soft: #f6f0e3;
+    --app-background: #f6f5f0;
+    --app-sidebar: #fbfaf7;
     --app-surface: #fff;
-    --app-text: #172f2b;
-    --app-muted: #526762;
-    --app-border: #dce4e1;
+    --app-surface-subtle: #f9f9f5;
+    --app-row-hover: #f7faf6;
+    --app-text: #23392f;
+    --app-muted: #627067;
+    --app-border: #e3e7df;
+    --app-border-strong: #bdc9be;
+    --app-radius: 0.7rem;
+    --app-shadow-sm: 0 2px 8px #23392f04;
+    --app-shadow-md: 0 14px 38px #23392f0a;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
     font-size: 16px;
     color: var(--app-text);
     background: var(--app-background);
     line-height: 1.7;
   }
-
   *,
   *::before,
   *::after {
     box-sizing: border-box;
   }
-
   body {
     margin: 0;
+    background: var(--app-background);
   }
-
   button,
   input,
   select,
   textarea {
     font: inherit;
   }
-
-  a {
-    color: inherit;
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
   }
-
   h1,
   h2,
   h3,
   p {
     margin-block: 0;
   }
-
-  h1,
-  h2,
-  h3 {
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
   h1 {
-    font-size: clamp(1.65rem, 3vw, 1.875rem);
+    font-size: clamp(1.65rem, 2.5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.55;
+    letter-spacing: -0.04em;
   }
-
   h2 {
-    font-size: 1.25rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.7;
   }
-
-  :focus-visible {
-    outline: 3px solid var(--app-primary);
+  h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  a {
+    color: var(--app-primary);
+    text-underline-offset: 0.22em;
+  }
+  a,
+  button {
+    touch-action: manipulation;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--app-primary);
     outline-offset: 4px;
   }
-
-  [id] {
-    scroll-margin-block-start: 6rem;
+  input,
+  select,
+  textarea {
+    accent-color: var(--app-primary);
+  }
+  select,
+  textarea {
+    min-block-size: 2.8rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--app-border-strong);
+    border-radius: 0.4rem;
+    background: var(--app-surface);
+    color: var(--app-text);
+  }
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    opacity: 0.7;
+    background: var(--app-surface-subtle);
+    cursor: not-allowed;
+  }
+  textarea {
+    resize: vertical;
+  }
+  input[dir='ltr'] {
+    text-align: start;
+  }
+  small {
+    font-size: 0.78rem;
+  }
+  ::selection {
+    background: #dce9db;
   }
 }
-
-/* Overlays attach to body, so their font is inherited from the document. */
-.p-component {
-  font-family: inherit;
+.eyebrow {
+  color: var(--app-accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
-
-.app-muted {
+.app-muted,
+.app-readonly-note {
   color: var(--app-muted);
 }
-
 .app-readonly-note {
   max-inline-size: 70ch;
+}
+.field-error,
+.error {
+  color: #a72e26;
+  font-size: 0.83rem;
+}
+.field-hint {
+  display: block;
+  margin-block-start: 0.3rem;
+  color: var(--app-muted);
+  font-size: 0.78rem;
+}
+.required-note {
+  color: #8d2a23;
+  font-size: 0.75rem;
+}
+.notice {
+  display: block;
+  margin-block: 1rem;
+}
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.7rem;
+  block-size: 2.7rem;
+  padding: 0.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.4rem;
+  color: var(--app-primary);
+  background: var(--app-surface);
+  cursor: pointer;
+}
+.p-button {
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  min-block-size: 2.6rem;
+}
+.p-inputtext {
+  font-family: inherit;
+  font-size: 0.87rem;
+  min-block-size: 2.8rem;
+  box-shadow: none;
+}
+.p-message {
+  font-size: 0.85rem;
+}
+.p-dialog {
+  max-inline-size: calc(100vw - 2rem);
+}
+.p-dialog-content {
+  overflow-wrap: anywhere;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.4rem 1.75rem;
+  color: var(--app-primary);
+  text-decoration: none;
+}
+.brand-symbol {
+  display: grid;
+  place-items: center;
+  inline-size: 2.8rem;
+  block-size: 2.8rem;
+  flex-shrink: 0;
+  color: #fff;
+  background: var(--app-primary);
+  border-radius: 0.75rem 0.2rem 0.75rem 0.2rem;
+}
+.brand-symbol app-icon {
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+}
+.nav-brand strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.nav-brand small {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-size: 0.67rem;
   color: var(--app-muted);
 }
-
-.app-preview-drawer {
-  --p-drawer-background: var(--app-primary);
-  --p-drawer-color: white;
-  --p-drawer-border-color: transparent;
-  --p-button-text-secondary-color: white;
-  --p-button-text-secondary-hover-background: #ffffff1a;
+.nav-context {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.55rem;
+  background: var(--app-surface);
 }
-
-.app-preview-drawer a:focus-visible {
-  outline-color: white;
+.nav-context .eyebrow {
+  color: var(--app-muted);
+  font-size: 0.65rem;
 }
-
+.nav-context strong {
+  font-size: 0.85rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.nav-context > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.3rem;
+  font-size: 0.68rem;
+  text-decoration: none;
+  color: var(--app-muted);
+}
+.nav-context > a:hover {
+  color: var(--app-primary);
+}
+.nav-context > a app-icon {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+.main-nav {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 1.5rem;
+}
+.nav-section-label {
+  padding: 0.8rem 0.8rem 0.35rem;
+  color: var(--app-muted);
+  font-size: 0.65rem;
+}
+.nav-section-label:first-child {
+  padding-block-start: 0;
+}
+.main-nav > a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 2.8rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.4rem;
+  color: #53645a;
+  font-size: 0.85rem;
+  text-decoration: none;
+  border-inline-start: 2px solid transparent;
+}
+.main-nav > a:hover {
+  background: #f0f1e9;
+  color: var(--app-primary);
+}
+.main-nav > a.current {
+  color: var(--app-primary);
+  background: #e8efe4;
+  border-inline-start-color: var(--app-primary);
+  font-weight: 600;
+}
+.main-nav > a app-icon {
+  opacity: 0.8;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.nav-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-start: auto;
+  padding: 1.1rem 0.35rem 0;
+  border-block-start: 1px solid var(--app-border);
+  font-size: 0.7rem;
+  color: var(--app-primary);
+}
+.nav-footer-mark {
+  inline-size: 0.4rem;
+  block-size: 1.8rem;
+  background: var(--app-accent);
+  border-radius: 1px;
+}
+.nav-footer small {
+  display: block;
+  color: var(--app-muted);
+  font-size: 0.63rem;
+}
+.nav-footer > a {
+  display: inline-flex;
+  padding: 0.55rem;
+  margin-inline-start: auto;
+  color: var(--app-muted);
+}
+.admin-navigation-drawer {
+  --p-drawer-background: var(--app-sidebar);
+}
+.admin-navigation-drawer .p-drawer-content {
+  display: flex;
+  flex-direction: column;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 0.3rem;
+  background: #edf4ec;
+  color: #2f633c;
+  font-size: 0.73rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.status-badge::before {
+  content: '';
+  inline-size: 0.33rem;
+  block-size: 0.33rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-badge.is-muted {
+  background: #f0f0eb;
+  color: #687169;
+}
+.status-badge.is-warning {
+  background: #fbf1df;
+  color: #855f21;
+}
+.status-badge.is-danger {
+  background: #fbeeea;
+  color: #a13a2e;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

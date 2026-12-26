@@ -6,6 +6,7 @@ import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabels } from '../../core/auth/auth.models';
 import { MosqueContextService } from '../../core/mosque-context.service';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'app-admin-layout',
@@ -16,6 +17,7 @@ import { MosqueContextService } from '../../core/mosque-context.service';
     RouterOutlet,
     ButtonModule,
     DrawerModule,
+    IconComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',

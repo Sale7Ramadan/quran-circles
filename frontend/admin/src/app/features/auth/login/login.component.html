@@ -1,19 +1,33 @@
 <div class="login-page">
   <aside class="identity-panel" aria-label="حلقات القرآن">
-    <div class="identity">
-      <span class="identity-bookmark" aria-hidden="true"></span>
-      <p class="project-name">حلقات القرآن</p>
-      <p>لوحة إدارة الجامع</p>
+    <a class="login-brand" href="/login"
+      ><span class="brand-symbol"><app-icon name="book" /></span
+      ><span>حلقات القرآن<small>منصة إدارة الجوامع والحلقات</small></span></a
+    >
+    <div class="identity-copy">
+      <p class="identity-eyebrow">مساحة لكل حلقة، ومتابعة لكل طالب</p>
+      <h2>إدارة أقرب.<br />وأثرٌ يمتد.</h2>
+      <p>
+        من تنظيم الحلقة إلى متابعة مسيرة الطالب،<br />كل ما تحتاجه لإدارة الجامع في مساحة واحدة.
+      </p>
+      <div class="identity-line" aria-hidden="true"></div>
+      <ul>
+        <li><app-icon name="circles" />حلقات منظّمة ومواعيد واضحة</li>
+        <li><app-icon name="students" />ملف متكامل لكل طالب</li>
+        <li><app-icon name="book" />متابعة الحفظ والحضور والاختبارات</li>
+      </ul>
     </div>
-    <p class="identity-note">إدارة الحلقات ومتابعة شؤونها من مكان واحد.</p>
+    <p class="identity-note">حلقات القرآن الكريم <span>لوحة الإدارة</span></p>
+    <div class="identity-arch" aria-hidden="true"></div>
   </aside>
   <main class="login-main">
-    <div class="login-content">
-      <p class="mobile-brand">حلقات القرآن</p>
+    <div class="login-card">
+      <p class="mobile-brand">حلقات القرآن الكريم</p>
+      <p class="eyebrow">أهلاً بعودتك</p>
       <h1>تسجيل الدخول</h1>
-      <p class="login-intro">أدخل بيانات حساب الإدارة للمتابعة.</p>
+      <p class="login-intro">أدخل بياناتك للمتابعة إلى مساحة إدارة الجامع.</p>
       @if (!auth.supported) {
-        <p-message severity="error"
+        <p-message severity="error" class="notice"
           >افتح الواجهة عبر HTTPS بمتصفح حديث يسمح بالتخزين المحلي.</p-message
         >
       }
@@ -32,6 +46,7 @@
             [spellcheck]="false"
             maxlength="50"
             dir="ltr"
+            placeholder="admin"
             [invalid]="form.controls.userName.touched && form.controls.userName.invalid"
             [attr.aria-invalid]="form.controls.userName.touched && form.controls.userName.invalid"
             [attr.aria-describedby]="
@@ -55,6 +70,7 @@
             formControlName="password"
             autocomplete="current-password"
             maxlength="256"
+            placeholder="••••••••"
             [invalid]="form.controls.password.touched && form.controls.password.invalid"
             [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
             [attr.aria-describedby]="
@@ -75,7 +91,8 @@
           [fluid]="true"
         />
       </form>
-      <p class="login-help">إذا فقدت بيانات الدخول، تواصل مع المسؤول عن حسابك.</p>
+      <p class="login-help">تحتاج مساعدة بالدخول؟<br />تواصل مع المسؤول عن حسابك.</p>
+      <p class="login-role-note">هذه المساحة لمدير النظام ومدير الجامع.</p>
     </div>
   </main>
 </div>

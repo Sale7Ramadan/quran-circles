@@ -6,7 +6,9 @@
 
 ## تجربة واجهة الإدارة
 
-شغّل Backend بإعداد Origin للواجهة، ثم `npm ci` و`npm start` داخل frontend/admin وافتح [الدخول المحلي](https://localhost:4200/login). الأوامر الكاملة وإعداد HTTPS في [دليل التشغيل](frontend/admin/README.md)، و[ترتيب القراءة وخطورة كل ملف](frontend/admin/REVIEW.md). تحتاج الخدمتين للمصادقة الفعلية. أبقي Node 24.11.1 حسب قرار صاحبه، والتنبيه المتبقي في أدوات التطوير موثق في [سجل المكتبات](frontend/admin/DEPENDENCIES.md).
+**على الجهاز المجهّز** افتح `C:\Projects\QuranCircles` واضغط مرتين على [Start.cmd](Start.cmd). بعد التجربة اضغط مرتين على [Stop.cmd](Stop.cmd). تُحفظ البيانات محلياً داخل `backend/.local` خارج Git. راجع [دليل التجربة](MANUAL_TESTING_AR.md) للحسابات وحدود التشغيل.
+
+**للإعداد اليدوي** شغّل Backend بإعداد Origin للواجهة، ثم `npm ci` و`npm start` داخل frontend/admin وافتح [الدخول المحلي](https://localhost:4200/login). الأوامر الكاملة وإعداد HTTPS في [دليل التشغيل](frontend/admin/README.md)، و[ترتيب القراءة وخطورة كل ملف](frontend/admin/REVIEW.md). تحتاج الخدمتين للمصادقة الفعلية. أبقي Node 24.11.1 حسب قرار صاحبه، والتنبيه المتبقي في أدوات التطوير موثق في [سجل المكتبات](frontend/admin/DEPENDENCIES.md).
 
 ## تشغيل الباك إند محلياً
 

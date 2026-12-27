@@ -12,7 +12,9 @@ import { PageChange, validPage } from './scoped-read';
         [disabled]="disabled() || !p.hasPreviousPage"
         (onClick)="send(p.page - 1, p.pageSize)"
       />
-      <span>الصفحة {{ p.page }} من {{ p.totalPages || 1 }} — {{ p.totalCount }} نتيجة</span>
+      <span class="page-count"
+        >الصفحة {{ p.page }} من {{ p.totalPages || 1 }} — {{ p.totalCount }} نتيجة</span
+      >
       <p-button
         label="التالي"
         severity="secondary"

@@ -14,7 +14,11 @@ import { EnrollmentsApiService } from './enrollments.api';
   imports: [DatePipe, RouterLink, ButtonModule, PageControlsComponent, RequestFeedbackComponent],
   template: `
     <div class="heading">
-      <h1>حلقات المعلم وتاريخ تعييناته</h1>
+      <div class="heading-copy">
+        <p class="eyebrow">فريق الجامع</p>
+        <h1>حلقات المعلم وتاريخ تعييناته</h1>
+        <p>التعيينات الحالية والسابقة للمعلم داخل الجامع.</p>
+      </div>
       <a [routerLink]="['/teachers', id()]">بيانات المعلم</a>
     </div>
     @if (!owner()) {
@@ -37,17 +41,17 @@ import { EnrollmentsApiService } from './enrollments.api';
       />
       @if (read.value(); as p) {
         @if (!p.items.length) {
-          <p>لا توجد تعيينات مطابقة ضمن الجامع.</p>
+          <p class="empty-state">لا توجد تعيينات مطابقة ضمن الجامع.</p>
         }
         <section class="panel">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>الحلقة</th>
-                  <th>حالتها</th>
-                  <th>بداية التعيين</th>
-                  <th>نهايته</th>
+                  <th scope="col">الحلقة</th>
+                  <th scope="col">حالتها</th>
+                  <th scope="col">بداية التعيين</th>
+                  <th scope="col">نهايته</th>
                 </tr>
               </thead>
               <tbody>

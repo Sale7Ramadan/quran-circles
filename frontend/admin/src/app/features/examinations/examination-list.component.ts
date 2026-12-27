@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -26,6 +27,7 @@ import { instant } from './examination-form';
 @Component({
   selector: 'app-examination-list',
   imports: [
+    StudentNavigationComponent,
     InputTextModule,
     DatePipe,
     ReactiveFormsModule,

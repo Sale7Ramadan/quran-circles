@@ -1,49 +1,67 @@
 @if (auth.isAdministrator()) {
-  <a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">
-    انتقل إلى المحتوى
-  </a>
-
+  <a class="skip-link" href="#main-content">انتقل إلى المحتوى</a>
   <ng-template #navigation>
-    <div class="brand">
-      <span class="bookmark" aria-hidden="true"></span>
-      <span class="brand-name">حلقات القرآن</span>
-      <span class="brand-caption">لوحة الإدارة</span>
+    <a
+      class="nav-brand"
+      routerLink="/mosques"
+      (click)="closeMenu()"
+      aria-label="حلقات القرآن — اختيار الجامع"
+    >
+      <span class="brand-symbol"><app-icon name="book" /></span>
+      <span><strong>حلقات القرآن</strong><small>إدارة تُعين على الأثر</small></span>
+    </a>
+    <div class="nav-context" aria-live="polite">
+      <span class="eyebrow">مساحة العمل</span>
+      @if (mosqueContext.selected(); as mosque) {
+        <strong>{{ mosque.name }}</strong>
+        @if (!mosque.isActive) {
+          <span class="status-badge is-muted">الجامع موقوف</span>
+        }
+      } @else {
+        <strong>اختر جامعاً للمتابعة</strong>
+      }
+      <a routerLink="/mosques" (click)="closeMenu()"
+        >اختيار أو تبديل الجامع <app-icon name="arrow"
+      /></a>
     </div>
-    <nav aria-label="القائمة الرئيسية" class="navigation">
-      <a
-        routerLink="/guardians"
-        routerLinkActive="current"
-        ariaCurrentWhenActive="page"
-        (click)="closeMenu()"
-        >أولياء الأمور</a
-      >
+    <nav class="main-nav" aria-label="القائمة الرئيسية">
+      <p class="nav-section-label">المتابعة اليومية</p>
       <a
         routerLink="/circles"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         (click)="closeMenu()"
-        >الحلقات</a
+        ><app-icon name="circles" />الحلقات</a
       >
       <a
         routerLink="/students"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         (click)="closeMenu()"
-        >الطلاب</a
+        ><app-icon name="students" />الطلاب</a
       >
+      <p class="nav-section-label">فريق الجامع</p>
       <a
         routerLink="/teachers"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         (click)="closeMenu()"
-        >المعلمون</a
+        ><app-icon name="teachers" />المعلمون</a
       >
       <a
-        routerLink="/settings"
+        routerLink="/guardians"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         (click)="closeMenu()"
-        >القواميس والإعدادات</a
+        ><app-icon name="guardians" />أولياء الأمور</a
+      >
+      <p class="nav-section-label">الإدارة</p>
+      <a
+        routerLink="/mosques"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        ><app-icon name="mosque" />الجوامع المتاحة</a
       >
       @if (auth.user()?.role === 'SuperAdmin') {
         <a
@@ -51,88 +69,82 @@
           routerLinkActive="current"
           ariaCurrentWhenActive="page"
           (click)="closeMenu()"
-          >مديرو الجوامع</a
+          ><app-icon name="admins" />مديرو الجوامع</a
         >
       }
       <a
-        routerLink="/mosques"
+        routerLink="/settings"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         (click)="closeMenu()"
+        ><app-icon name="settings" />القواميس والإعدادات</a
       >
-        الجوامع المتاحة
-      </a>
-      <a
-        routerLink="/preview"
-        routerLinkActive="current"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        (click)="closeMenu()"
-      >
-        معاينة الواجهة
-      </a>
     </nav>
-    <div class="mosque-context" aria-live="polite">
-      <span>الجامع الحالي</span>
-      @if (mosqueContext.selected(); as mosque) {
-        <strong>{{ mosque.name }}</strong>
-        @if (!mosque.isActive) {
-          <span>موقوف</span>
-        }
-      } @else {
-        <strong>لم يتم الاختيار</strong>
-      }
+    <div class="nav-footer">
+      <span class="nav-footer-mark" aria-hidden="true"></span>
+      <span>كل حلقة، بداية أثر.<small>لوحة الإدارة</small></span>
+      <a routerLink="/preview" (click)="closeMenu()" aria-label="دليل مكونات الواجهة"
+        ><app-icon name="grid"
+      /></a>
     </div>
-    <p class="sidebar-note">قائمة الجوامع مرتبطة بحسابك.<br />صفحة المعاينة أمثلة للمكونات فقط.</p>
   </ng-template>
 
   <div class="admin-shell">
-    <aside class="desktop-sidebar">
-      <ng-container [ngTemplateOutlet]="navigation" />
-    </aside>
-    <div class="workspace">
+    <aside class="desktop-sidebar"><ng-container [ngTemplateOutlet]="navigation" /></aside>
+    <div class="admin-workspace">
       <header class="topbar">
-        <div class="tw:flex tw:items-center tw:gap-3">
+        <div class="topbar-start">
           <button
-            pButton
+            class="mobile-menu icon-button"
             type="button"
-            class="mobile-menu"
-            severity="secondary"
-            [outlined]="true"
+            aria-label="فتح القائمة"
+            aria-controls="admin-mobile-navigation"
             [attr.aria-expanded]="menuVisible()"
             (click)="menuVisible.set(true)"
           >
-            القائمة
+            <app-icon name="menu" />
           </button>
-          <span class="topbar-title">لوحة إدارة حلقات القرآن</span>
+          <span class="topbar-caption">لوحة الإدارة</span>
+          <span class="topbar-divider" aria-hidden="true">/</span>
+          @if (mosqueContext.selected(); as mosque) {
+            <span class="topbar-mosque">{{ mosque.name }}</span>
+          } @else {
+            <span class="topbar-mosque">اختيار مساحة العمل</span>
+          }
         </div>
         <div class="account-actions">
           @if (auth.user(); as user) {
+            <span class="account-avatar" aria-hidden="true">{{
+              user.userName.slice(0, 1).toUpperCase()
+            }}</span>
             <span class="account-name"
-              >{{ user.userName }} <small>{{ roleLabels[user.role] }}</small></span
+              ><bdi>{{ user.userName }}</bdi
+              ><small>{{ roleLabels[user.role] }}</small></span
             >
           }
-          <p-button
-            label="تسجيل الخروج"
-            severity="secondary"
-            [outlined]="true"
+          <button
+            type="button"
+            class="logout-button"
+            aria-label="تسجيل الخروج"
             [disabled]="auth.busy()"
-            (onClick)="auth.logout()"
-          />
+            (click)="auth.logout()"
+          >
+            <app-icon name="logout" /><span>تسجيل الخروج</span>
+          </button>
         </div>
       </header>
-      <main #mainContent id="main-content" tabindex="-1">
-        <router-outlet />
-      </main>
-      <footer>حلقات القرآن <span aria-hidden="true">/</span> أساس واجهة الإدارة</footer>
+      <main id="main-content" class="admin-content" tabindex="-1"><router-outlet /></main>
+      <footer class="workspace-footer">
+        <span>حلقات القرآن الكريم</span><span>تنظيم أوضح، ومتابعة أقرب.</span>
+      </footer>
     </div>
   </div>
-
   <p-drawer
-    header="التنقل"
+    id="admin-mobile-navigation"
+    header="مساحة العمل"
     ariaCloseLabel="إغلاق القائمة"
     position="right"
-    styleClass="app-preview-drawer"
+    styleClass="admin-navigation-drawer"
     [visible]="menuVisible()"
     (visibleChange)="menuVisible.set($event)"
     [modal]="true"

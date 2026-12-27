@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -13,9 +14,11 @@ import { ConfirmActionComponent } from '../../shared/confirm-action.component';
 import { RequestFeedbackComponent } from '../../shared/request-feedback.component';
 import { StudentsApiService } from '../students/students.api';
 import { GuardiansApiService } from './guardians.api';
+
 @Component({
   selector: 'app-student-guardian',
   imports: [
+    StudentNavigationComponent,
     InputTextModule,
     ReactiveFormsModule,
     RouterLink,
@@ -25,9 +28,14 @@ import { GuardiansApiService } from './guardians.api';
   ],
   template: `
     <div class="heading">
-      <h1>ولي أمر الطالب</h1>
+      <div class="heading-copy">
+        <p class="eyebrow">ملف الطالب</p>
+        <h1>ولي أمر الطالب</h1>
+        <p>ربط ولي الأمر بالطالب وإدارة وصوله.</p>
+      </div>
       <a [routerLink]="['/students', id()]">بيانات الطالب</a>
     </div>
+    <app-student-navigation [studentId]="id()" />
     @if (!owner()) {
       <p>اختر جامعاً أولاً.</p>
       <a routerLink="/mosques">اختيار الجامع</a>

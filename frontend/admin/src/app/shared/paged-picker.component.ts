@@ -32,7 +32,7 @@ export type PickerLoader = (
     PageControlsComponent,
     RequestFeedbackComponent,
   ],
-  template: ` <div class="actions">
+  template: ` <div class="picker-field">
       <span>{{ label() }}: {{ value()?.label || 'لم يتم الاختيار' }}</span
       ><p-button
         [label]="'اختيار ' + label()"
@@ -76,9 +76,9 @@ export type PickerLoader = (
         }
         @if (read.value(); as page) {
           @if (!page.items.length) {
-            <p>لا توجد نتائج مطابقة.</p>
+            <p class="empty-state">لا توجد نتائج مطابقة.</p>
           }
-          <ul>
+          <ul class="picker-results">
             @for (option of page.items; track option.id) {
               <li>
                 {{ option.label }}

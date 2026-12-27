@@ -1,7 +1,12 @@
 <div class="heading">
-  <h1>{{ id() ? 'اختبار' : 'إضافة اختبار' }}</h1>
-  <a [routerLink]="['/students', studentId(), 'examinations']">العودة للاختبارات</a>
+  <div class="heading-copy">
+    <p class="eyebrow">متابعة التعلّم</p>
+    <h1>{{ id() ? 'اختبار' : 'إضافة اختبار' }}</h1>
+    <p>الأسئلة والعلامات والنتيجة ضمن سجل الطالب.</p>
+  </div>
+  <a [routerLink]="['/students', studentId(), 'examinations']" data-back>العودة للاختبارات</a>
 </div>
+<app-student-navigation [studentId]="studentId()" />
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
   <a routerLink="/mosques">اختيار الجامع</a>
@@ -23,7 +28,7 @@
     />
   }
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل الاختبار والسياق الحالي…</p>
+    <p class="loading-state" role="status">جارٍ تحميل الاختبار والسياق الحالي…</p>
   }
   @if (read.value(); as data) {
     <section class="panel">
@@ -86,7 +91,7 @@
           </div>
           <div formArrayName="questions">
             @for (question of questions.controls; track $index; let i = $index) {
-              <section class="panel" [formGroupName]="i">
+              <section class="panel question-item" [formGroupName]="i">
                 <h3>سؤال {{ i + 1 }}</h3>
                 <div class="form-grid">
                   <label
@@ -160,23 +165,30 @@
             <p class="error" role="alert">{{ validation() }}</p>
           }
           @if (canWrite()) {
-            <p-button
-              type="submit"
-              label="حفظ الاختبار"
-              [disabled]="write.status().busy || write.status().blocked"
-              [loading]="write.status().busy"
-            />
+            <div class="form-footer">
+              <p-button
+                type="submit"
+                label="حفظ الاختبار"
+                [disabled]="write.status().busy || write.status().blocked"
+                [loading]="write.status().busy"
+              />
+            </div>
           }
         </fieldset>
       </form>
       @if (data.record && canWrite()) {
-        <p-button
-          label="حذف الاختبار"
-          severity="danger"
-          [outlined]="true"
-          [disabled]="write.status().busy || write.status().blocked"
-          (onClick)="askDelete()"
-        />
+        <div class="record-danger">
+          <p class="hint">
+            الحذف يُخفي السجل مع الاحتفاظ بأثره التاريخي. راجع البيانات قبل التأكيد.
+          </p>
+          <p-button
+            label="حذف الاختبار"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="write.status().busy || write.status().blocked"
+            (onClick)="askDelete()"
+          />
+        </div>
       }
       @if (!id() && write.status().blocked) {
         <p>راجع قائمة الاختبارات وتحقق من نتيجة الإنشاء قبل محاولة جديدة.</p>

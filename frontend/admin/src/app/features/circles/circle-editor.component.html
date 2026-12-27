@@ -1,9 +1,15 @@
 <div class="heading">
-  @if (id()) {
-    <a [routerLink]="['/circles', id(), 'attendance']">حضور الحلقة</a>
-  }
-  <h1>{{ id() ? 'إدارة الحلقة' : 'إنشاء حلقة' }}</h1>
-  <a routerLink="/circles">العودة للحلقات</a>
+  <div>
+    <p class="eyebrow">المتابعة اليومية</p>
+    <h1>{{ id() ? 'إدارة الحلقة' : 'إنشاء حلقة' }}</h1>
+    <p>بيانات الحلقة ومعلمها ومواعيدها، مع الوصول المباشر إلى الحضور.</p>
+  </div>
+  <div class="actions">
+    @if (id()) {
+      <a class="page-action-primary" [routerLink]="['/circles', id(), 'attendance']">حضور الحلقة</a>
+    }
+    <a routerLink="/circles">العودة للحلقات</a>
+  </div>
 </div>
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
@@ -27,7 +33,7 @@
     />
   }
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل الحلقة…</p>
+    <p class="loading-state" role="status">جارٍ تحميل الحلقة…</p>
   }
   @if (validation()) {
     <p class="error" role="alert">{{ validation() }}</p>
@@ -65,11 +71,13 @@
           @if (form.touched && form.invalid) {
             <p class="error">الاسم مطلوب حتى150 محرفاً والجنس مطلوب.</p>
           }
-          <p-button
-            type="submit"
-            [label]="id() ? 'حفظ البيانات' : 'إنشاء حلقة موقوفة'"
-            [disabled]="write.status().busy || write.status().blocked"
-          />
+          <div class="form-footer">
+            <p-button
+              type="submit"
+              [label]="id() ? 'حفظ البيانات' : 'إنشاء حلقة موقوفة'"
+              [disabled]="write.status().busy || write.status().blocked"
+            />
+          </div>
         </fieldset>
       </form>
       <p class="hint">
@@ -191,13 +199,18 @@
           @if (!p.items.length) {
             <p>لا يوجد تاريخ تعيينات.</p>
           }
-          <div class="table-wrap">
+          <div
+            class="table-wrap"
+            role="region"
+            aria-label="جدول البيانات، يمكن تمريره أفقياً"
+            tabindex="0"
+          >
             <table>
               <thead>
                 <tr>
-                  <th>المعلم</th>
-                  <th>بداية الفترة UTC</th>
-                  <th>نهايتها UTC</th>
+                  <th scope="col">المعلم</th>
+                  <th scope="col">بداية الفترة UTC</th>
+                  <th scope="col">نهايتها UTC</th>
                 </tr>
               </thead>
               <tbody>

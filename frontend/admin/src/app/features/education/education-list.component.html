@@ -1,20 +1,19 @@
 <div class="heading">
-  <h1>{{ label() }}</h1>
-  <a [routerLink]="['/students', id()]">بيانات الطالب</a>
+  <div class="heading-copy">
+    <p class="eyebrow">متابعة التعلّم</p>
+    <h1>{{ label() }}</h1>
+    <p>سجل الطالب التعليمي، ضمن الفترة والتسجيل المختارين.</p>
+  </div>
+  <a [routerLink]="['/students', id()]" data-back>بيانات الطالب</a>
 </div>
-<nav class="actions" aria-label="السجلات التعليمية">
-  <a [routerLink]="['/students', id(), 'education', 'recitations']">التسميع</a
-  ><a [routerLink]="['/students', id(), 'education', 'revisions']">المراجعة</a
-  ><a [routerLink]="['/students', id(), 'education', 'homeworks']">الواجبات</a
-  ><a [routerLink]="['/students', id(), 'examinations']">الاختبارات</a>
-</nav>
+<app-student-navigation [studentId]="id()" />
 @if (!owner()) {
   <p>اختر جامعاً ونوع سجل صحيحاً.</p>
   <a routerLink="/mosques">اختيار الجامع</a>
 } @else {
   <app-request-feedback [failure]="read.failure()" />
-  <section class="panel">
-    <h2>الفترة والتسجيل</h2>
+  <details class="panel record-filters">
+    <summary>تصفية السجلات <span>الفترة والتسجيل</span></summary>
     <form [formGroup]="filters" (ngSubmit)="apply()">
       <fieldset [disabled]="read.blocked() || summary.blocked()">
         <div class="form-grid">
@@ -32,11 +31,13 @@
               formControlName="toDate"
           /></label>
         </div>
-        <p-button
-          type="submit"
-          label="تطبيق الفترة"
-          [disabled]="read.blocked() || summary.blocked()"
-        />
+        <div class="form-footer">
+          <p-button
+            type="submit"
+            label="تطبيق الفترة"
+            [disabled]="read.blocked() || summary.blocked()"
+          />
+        </div>
       </fieldset>
     </form>
     <app-paged-picker
@@ -56,9 +57,9 @@
     @if (validation()) {
       <p class="error">{{ validation() }}</p>
     }
-  </section>
+  </details>
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل السجلات…</p>
+    <p class="loading-state" role="status">جارٍ تحميل السجلات…</p>
   }
   @if (read.value(); as data) {
     <section class="panel">
@@ -71,17 +72,22 @@
         }
       </div>
       @if (!data.records.items.length) {
-        <p>لا توجد سجلات مطابقة.</p>
+        <p class="empty-state">لا توجد سجلات مطابقة.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>الوقت المحلي</th>
-              <th>الحلقة والمعلم</th>
-              <th>الجزء والصفحات</th>
-              <th>الحالة</th>
-              <th>التفاصيل</th>
+              <th scope="col">الوقت المحلي</th>
+              <th scope="col">الحلقة والمعلم</th>
+              <th scope="col">الجزء والصفحات</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">التفاصيل</th>
             </tr>
           </thead>
           <tbody>
@@ -117,14 +123,19 @@
       (onClick)="summary.reload()"
     />
     @if (summary.value(); as s) {
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>النوع</th>
-              <th>السجلات</th>
-              <th>مجموع الصفحات مع التكرار</th>
-              <th>الصفحات المختلفة</th>
+              <th scope="col">النوع</th>
+              <th scope="col">السجلات</th>
+              <th scope="col">مجموع الصفحات مع التكرار</th>
+              <th scope="col">الصفحات المختلفة</th>
             </tr>
           </thead>
           <tbody>

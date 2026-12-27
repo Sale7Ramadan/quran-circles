@@ -11,13 +11,18 @@
   </div>
   <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
   @if (loading()) {
-    <p role="status">جارٍ تحميل التعيينات…</p>
+    <p class="loading-state" role="status">جارٍ تحميل التعيينات…</p>
   }
   @if (result(); as list) {
     @if (!list.totalCount) {
       <p class="empty">لا يوجد مديرون معيّنون لهذا الجامع.</p>
     }
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      role="region"
+      aria-label="جدول البيانات، يمكن تمريره أفقياً"
+      tabindex="0"
+    >
       <table>
         <thead>
           <tr>
@@ -82,13 +87,18 @@
       />
       <app-request-feedback [failure]="directory.error()" />
       @if (directory.loading()) {
-        <p role="status">جارٍ تحميل الحسابات…</p>
+        <p class="loading-state" role="status">جارٍ تحميل الحسابات…</p>
       }
       @if (directory.result(); as accounts) {
         @if (!accounts.totalCount) {
-          <p>لا توجد حسابات مطابقة.</p>
+          <p class="empty-state">لا توجد حسابات مطابقة.</p>
         }
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          role="region"
+          aria-label="جدول البيانات، يمكن تمريره أفقياً"
+          tabindex="0"
+        >
           <table>
             <thead>
               <tr>
@@ -101,7 +111,11 @@
               @for (admin of accounts.items; track admin.id) {
                 <tr>
                   <th scope="row">{{ admin.userName }}</th>
-                  <td>{{ admin.isActive ? 'فعال' : 'موقوف' }}</td>
+                  <td>
+                    <span class="status-badge" [class.is-muted]="!admin.isActive">{{
+                      admin.isActive ? 'فعال' : 'موقوف'
+                    }}</span>
+                  </td>
                   <td>
                     <p-button
                       label="ربط بالجامع"

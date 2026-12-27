@@ -1,6 +1,10 @@
 <div class="heading">
-  <h1>حضور الحلقة</h1>
-  <a [routerLink]="['/circles', id()]">إدارة الحلقة</a>
+  <div class="heading-copy">
+    <p class="eyebrow">المتابعة اليومية</p>
+    <h1>حضور الحلقة</h1>
+    <p>سجّل حضور الطلاب وراجع الجلسات بتوقيت دمشق.</p>
+  </div>
+  <a [routerLink]="['/circles', id()]" data-back>إدارة الحلقة</a>
 </div>
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
@@ -48,7 +52,7 @@
     <p role="status">{{ write.status().notice }}</p>
   }
   @if (read.loading()) {
-    <p role="status">جارٍ تحميل حضور الجلسة…</p>
+    <p class="loading-state" role="status">جارٍ تحميل حضور الجلسة…</p>
   }
   @if (read.value(); as data) {
     <section class="panel">
@@ -61,10 +65,17 @@
       @if (!data.board.canWrite) {
         <p role="status">{{ data.board.writeBlockedReason }}</p>
       }
-      <p>
-        حاضر: {{ data.summary.present }} — غائب: {{ data.summary.absent }} — بعذر:
-        {{ data.summary.excused }}
-      </p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <span>حاضر</span><strong>{{ data.summary.present }}</strong>
+        </div>
+        <div class="summary-stat">
+          <span>غائب</span><strong>{{ data.summary.absent }}</strong>
+        </div>
+        <div class="summary-stat">
+          <span>بعذر</span><strong>{{ data.summary.excused }}</strong>
+        </div>
+      </div>
       <p>
         نسبة الحضور من الحالات المسجلة:
         {{
@@ -77,16 +88,21 @@
     <section class="panel">
       <h2>طلاب الجلسة</h2>
       @if (!data.board.students.items.length) {
-        <p>لا يوجد طلاب مسجلون في الحلقة عند بداية هذا الموعد.</p>
+        <p class="empty-state">لا يوجد طلاب مسجلون في الحلقة عند بداية هذا الموعد.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>الطالب</th>
-              <th>الحالة</th>
-              <th>الملاحظات</th>
-              <th>إجراء</th>
+              <th scope="col">الطالب</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الملاحظات</th>
+              <th scope="col">إجراء</th>
             </tr>
           </thead>
           <tbody>
@@ -188,13 +204,18 @@
       @if (!page.items.length) {
         <p>لم تُحفظ جلسات لهذه الحلقة بعد.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>التاريخ</th>
-              <th>الموعد بتوقيت دمشق</th>
-              <th>إجراء</th>
+              <th scope="col">التاريخ</th>
+              <th scope="col">الموعد بتوقيت دمشق</th>
+              <th scope="col">إجراء</th>
             </tr>
           </thead>
           <tbody>

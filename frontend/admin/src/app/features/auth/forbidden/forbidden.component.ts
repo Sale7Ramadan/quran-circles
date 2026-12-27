@@ -7,26 +7,19 @@ import { AuthService } from '../../../core/auth/auth.service';
   selector: 'app-forbidden',
   imports: [ButtonModule, RouterLink],
   template: `
-    <main class="forbidden">
-      <h1>لوحة الإدارة غير متاحة لهذا الحساب</h1>
-      <p>هذه الواجهة لمدير النظام ومدير الجامع.</p>
+    <main class="status-page">
+      <span class="status-code">وصول مقيّد</span>
+      <h1>هذه الصفحة غير متاحة لحسابك</h1>
+      <p>الوصول مرتبط بدور حسابك وصلاحياته. لوحة الإدارة مخصصة لمدير النظام ومدير الجامع.</p>
+      @if (auth.isAdministrator()) {
+        <p-button label="العودة إلى مساحة العمل" routerLink="/mosques" severity="secondary" />
+      }
       @if (auth.user()) {
         <p-button label="تسجيل الخروج" [disabled]="auth.busy()" (onClick)="auth.logout()" />
       } @else {
         <p-button label="تسجيل الدخول" routerLink="/login" />
       }
     </main>
-  `,
-  styles: `
-    .forbidden {
-      max-inline-size: 42rem;
-      margin: 4rem auto;
-      padding: 1.5rem;
-    }
-    p {
-      margin-block: 1rem 2rem;
-      color: var(--app-muted);
-    }
   `,
 })
 export class ForbiddenComponent {

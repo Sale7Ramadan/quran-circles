@@ -1,98 +1,94 @@
 :host {
   display: block;
-}
-
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-block-end: 1.75rem;
-  p {
-    margin-block-start: 0.5rem;
-    color: var(--app-muted);
-  }
-}
-
-.current-mosque {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  margin-block-end: 1.5rem;
-  border-inline-start: 0.25rem solid var(--app-accent);
-  background: var(--app-surface);
-  .selection-label {
-    color: var(--app-muted);
-    font-size: 0.8125rem;
-    margin-block-end: 0.25rem;
-  }
-  h2 {
-    overflow-wrap: anywhere;
-  }
-}
-
-.page-message {
-  display: block;
-  margin-block-end: 1rem;
-}
-.directory {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-.filters {
-  margin: 0;
-  padding: 0.25rem 0.5rem 1.25rem;
-  border-block-end: 1px solid var(--app-border);
-}
-label {
-  display: block;
-  font-size: 0.875rem;
-  margin-block-end: 0.5rem;
-}
-input,
-select {
-  inline-size: 100%;
   min-inline-size: 0;
 }
-select {
-  min-block-size: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--app-border);
-  border-radius: 0.375rem;
-  color: var(--app-text);
+.current-mosque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.4rem 1.5rem;
+  margin-block-end: 1.5rem;
+  border-inline-start: 3px solid var(--app-accent);
+  border-radius: 0.5rem;
   background: var(--app-surface);
+  border-block: 1px solid var(--app-border);
+  border-inline-end: 1px solid var(--app-border);
+}
+.selection-label {
+  color: var(--app-muted);
+  font-size: 0.72rem;
+  margin-block-end: 0.35rem;
+}
+.current-mosque h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mosque-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.mosque-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.mosque-shortcuts a:first-child {
+  color: white;
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+}
+.page-message {
+  display: block;
+  margin-block: 1rem;
+}
+.directory {
+  margin-block: 0;
+}
+.filters {
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--app-border);
+  margin: 0;
+}
+.filters input {
+  inline-size: 100%;
+}
+.filters label {
+  display: block;
+  margin-block-end: 0.4rem;
+  font-size: 0.8rem;
 }
 .result-count {
-  padding: 1rem 1.25rem;
+  margin-block: 1rem;
   color: var(--app-muted);
-  font-size: 0.875rem;
+  font-size: 0.78rem;
 }
 .page-state {
-  padding: 3rem 1.25rem;
-  text-align: center;
-  color: var(--app-muted);
-  p {
-    margin-block-end: 1rem;
-  }
+  padding-block: 1rem;
 }
-th[scope='row'] {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  max-inline-size: 20rem;
+.table-primary {
+  display: block;
 }
 .selected-row {
-  background: #edf5f1;
+  background: var(--app-primary-soft);
 }
-
-@media (max-width: 575.98px) {
-  .page-heading {
-    flex-direction: column;
-  }
+@media (max-width: 600px) {
   .current-mosque {
     padding: 1rem;
+  }
+  .mosque-shortcuts {
+    inline-size: 100%;
+  }
+  .mosque-shortcuts a {
+    flex: 1;
   }
 }

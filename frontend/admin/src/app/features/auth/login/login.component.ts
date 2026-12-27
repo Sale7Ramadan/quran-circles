@@ -6,9 +6,11 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { AuthService } from '../../../core/auth/auth.service';
 
+import { IconComponent } from '../../../shared/icon.component';
+
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule],
+  imports: [IconComponent, ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })

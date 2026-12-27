@@ -1,3 +1,4 @@
+import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -22,9 +23,11 @@ import { EnrollmentsApiService } from '../enrollments/enrollments.api';
 import { EducationApiService } from './education.api';
 import { EducationQuery, EducationRecord, educationLabels } from './education.models';
 import { instant, kindValue } from './education-form';
+
 @Component({
   selector: 'app-education-list',
   imports: [
+    StudentNavigationComponent,
     InputTextModule,
     DatePipe,
     ReactiveFormsModule,

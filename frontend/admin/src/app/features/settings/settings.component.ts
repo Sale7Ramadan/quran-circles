@@ -1,44 +1,68 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MosqueContextService } from '../../core/mosque-context.service';
+import { IconComponent } from '../../shared/icon.component';
+
 @Component({
   selector: 'app-settings',
-  imports: [RouterLink],
+  imports: [RouterLink, IconComponent],
   styleUrl: '../../shared/admin-pages.scss',
-  template: ` <div class="heading">
+  template: `
+    <div class="heading">
       <div>
+        <p class="eyebrow">إدارة مساحة العمل</p>
         <h1>القواميس والإعدادات</h1>
-        <p>القيم المعتمدة لبيانات الطلاب ومستويات الحلقات، وبيانات الجامع.</p>
+        <p>مراجع منظمة للبيانات، وإعدادات خاصة بالجامع.</p>
       </div>
     </div>
-    <div class="form-grid">
-      <section class="panel">
-        <h2>التحصيل الدراسي</h2>
-        <p class="hint">قاموس موحد لجميع الجوامع. التعديل لمدير النظام.</p>
-        <a routerLink="/settings/education-levels">عرض التحصيل الدراسي</a>
-      </section>
-      <section class="panel">
-        <h2>مستويات الحلقات</h2>
+    <section class="settings-section" aria-labelledby="mosque-settings-title">
+      <div class="settings-intro">
+        <span class="section-label">01 / مساحة العمل</span>
+        <h2 id="mosque-settings-title">إعدادات الجامع</h2>
+        <p>البيانات الأساسية والمستويات الخاصة بالجامع المختار.</p>
+      </div>
+      <div class="settings-items">
         @if (context.selected(); as mosque) {
-          <p>{{ mosque.name }}</p>
-          <p class="hint">مستويات هذا الجامع وترتيب عرضها وحالتها.</p>
-          <a routerLink="/settings/circle-levels">إدارة مستويات الحلقات</a>
+          <a class="settings-item" [routerLink]="['/mosques', mosque.id]"
+            ><span class="settings-icon"><app-icon name="mosque" /></span
+            ><span
+              ><strong>بيانات الجامع</strong
+              ><small>{{ mosque.name }} — عرض البيانات وتعديلها.</small></span
+            ><app-icon name="arrow"
+          /></a>
+          <a class="settings-item" routerLink="/settings/circle-levels"
+            ><span class="settings-icon"><app-icon name="circles" /></span
+            ><span
+              ><strong>مستويات الحلقات</strong
+              ><small>المستويات وترتيب عرضها وحالتها داخل الجامع.</small></span
+            ><app-icon name="arrow"
+          /></a>
         } @else {
-          <p class="hint">اختر جامعاً لعرض مستوياته.</p>
-          <a routerLink="/mosques">اختيار الجامع</a>
+          <div class="empty-state">
+            <strong>اختر مساحة عمل أولاً</strong>
+            <p>اختر جامعاً للوصول إلى بياناته ومستويات حلقاته.</p>
+            <a routerLink="/mosques">اختيار الجامع</a>
+          </div>
         }
-      </section>
-      <section class="panel">
-        <h2>بيانات الجامع</h2>
-        @if (context.selected(); as mosque) {
-          <p>{{ mosque.name }}</p>
-          <a [routerLink]="['/mosques', mosque.id]">عرض وتعديل بيانات الجامع</a>
-        } @else {
-          <p class="hint">اختر جامعاً للوصول إلى بياناته.</p>
-          <a routerLink="/mosques">اختيار الجامع</a>
-        }
-      </section>
-    </div>`,
+      </div>
+    </section>
+    <section class="settings-section" aria-labelledby="dictionary-settings-title">
+      <div class="settings-intro">
+        <span class="section-label">02 / القواميس</span>
+        <h2 id="dictionary-settings-title">مراجع البيانات</h2>
+        <p>قيم موحّدة تسهّل إدخال البيانات وقراءتها.</p>
+      </div>
+      <div class="settings-items">
+        <a class="settings-item" routerLink="/settings/education-levels"
+          ><span class="settings-icon"><app-icon name="book" /></span
+          ><span
+            ><strong>التحصيل الدراسي</strong
+            ><small>قاموس مشترك لجميع الجوامع. التعديل لمدير النظام.</small></span
+          ><app-icon name="arrow"
+        /></a>
+      </div>
+    </section>
+  `,
 })
 export class SettingsComponent {
   protected readonly context = inject(MosqueContextService);

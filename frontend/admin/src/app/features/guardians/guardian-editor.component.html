@@ -1,6 +1,10 @@
 <div class="heading">
-  <h1>{{ id() ? 'بيانات ولي الأمر' : 'إنشاء ولي أمر وربطه بأول طالب' }}</h1>
-  <a routerLink="/guardians">العودة للأولياء</a>
+  <div class="heading-copy">
+    <p class="eyebrow">التواصل والمتابعة</p>
+    <h1>{{ id() ? 'بيانات ولي الأمر' : 'إنشاء ولي أمر وربطه بأول طالب' }}</h1>
+    <p>إدارة أولياء الأمور وروابطهم بالطلاب ضمن الجامع.</p>
+  </div>
+  <a routerLink="/guardians" data-back>العودة للأولياء</a>
 </div>
 @if (!owner()) {
   <p>اختر جامعاً أولاً.</p>
@@ -24,7 +28,7 @@
     />
   }
   @if (read.loading()) {
-    <p role="status">جارٍ التحميل…</p>
+    <p class="loading-state" role="status">جارٍ التحميل…</p>
   }
   @if (read.value(); as loaded) {
     <section class="panel">
@@ -85,12 +89,14 @@
               الإنشاء.
             </p>
           }
-          <p-button
-            type="submit"
-            [label]="id() ? 'حفظ البيانات' : 'إنشاء الحساب والربط'"
-            [disabled]="write.status().busy || write.status().blocked"
-            [loading]="write.status().busy"
-          />
+          <div class="form-footer">
+            <p-button
+              type="submit"
+              [label]="id() ? 'حفظ البيانات' : 'إنشاء الحساب والربط'"
+              [disabled]="write.status().busy || write.status().blocked"
+              [loading]="write.status().busy"
+            />
+          </div>
         </fieldset>
       </form>
       <p class="hint">
@@ -102,17 +108,17 @@
       }
     </section>
     @if (loaded.guardian; as g) {
-      <section class="panel">
-        <h2>حالة الحساب</h2>
+      <details class="panel danger-zone">
+        <summary>حالة الحساب <span>إجراءات الحساب</span></summary>
         <p>{{ g.isActive ? 'فعال' : 'موقوف' }}</p>
         <p-button
           [label]="g.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'"
           [disabled]="write.status().busy || write.status().blocked"
           (onClick)="request('toggle')"
         />
-      </section>
-      <section class="panel">
-        <h2>إعادة كلمة المرور</h2>
+      </details>
+      <details class="panel danger-zone">
+        <summary>إعادة كلمة المرور <span>إجراءات الحساب</span></summary>
         <label
           >كلمة المرور الجديدة<input
             pInputText
@@ -128,7 +134,7 @@
           [disabled]="write.status().busy || write.status().blocked"
           (onClick)="request('password')"
         />
-      </section>
+      </details>
     }
   }
   @if (id()) {
@@ -141,16 +147,21 @@
       />
       @if (children.value(); as p) {
         @if (!p.items.length) {
-          <p>لا يوجد أبناء مرتبطون ضمن النطاق.</p>
+          <p class="empty-state">لا يوجد أبناء مرتبطون ضمن النطاق.</p>
         }
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          role="region"
+          aria-label="جدول البيانات، يمكن تمريره أفقياً"
+          tabindex="0"
+        >
           <table>
             <thead>
               <tr>
-                <th>الطالب</th>
-                <th>العضوية</th>
-                <th>الحلقة</th>
-                <th>الربط</th>
+                <th scope="col">الطالب</th>
+                <th scope="col">العضوية</th>
+                <th scope="col">الحلقة</th>
+                <th scope="col">الربط</th>
               </tr>
             </thead>
             <tbody>
@@ -159,7 +170,11 @@
                   <th>
                     <a [routerLink]="['/students', child.id]">{{ child.fullName }}</a>
                   </th>
-                  <td>{{ child.status === 1 ? 'فعالة' : 'منتهية' }}</td>
+                  <td>
+                    <span class="status-badge" [class.is-muted]="child.status !== 1">{{
+                      child.status === 1 ? 'فعالة' : 'منتهية'
+                    }}</span>
+                  </td>
                   <td>{{ child.circleName || 'دون حلقة' }}</td>
                   <td>
                     <p-button

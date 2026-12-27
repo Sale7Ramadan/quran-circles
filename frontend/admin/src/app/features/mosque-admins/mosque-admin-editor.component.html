@@ -1,10 +1,14 @@
 <div class="heading">
-  <h1>{{ id() ? 'بيانات مدير الجامع' : 'إنشاء حساب مدير' }}</h1>
-  <a routerLink="/mosque-admins">العودة للمديرين</a>
+  <div class="heading-copy">
+    <p class="eyebrow">إدارة النظام</p>
+    <h1>{{ id() ? 'بيانات مدير الجامع' : 'إنشاء حساب مدير' }}</h1>
+    <p>حسابات المديرين وتعييناتهم في الجوامع.</p>
+  </div>
+  <a routerLink="/mosque-admins" data-back>العودة للمديرين</a>
 </div>
 <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
 @if (loading()) {
-  <p role="status">جارٍ تحميل الحساب…</p>
+  <p class="loading-state" role="status">جارٍ تحميل الحساب…</p>
 }
 @if (id()) {
   <p-button
@@ -60,12 +64,14 @@
         @if (form.touched && form.invalid) {
           <p class="error" role="alert">تحقق من اسم المستخدم وكلمة المرور المطلوبة عند الإنشاء.</p>
         }
-        <p-button
-          type="submit"
-          [label]="id() ? 'حفظ بيانات الحساب' : 'إنشاء الحساب'"
-          [loading]="write.status().busy"
-          [disabled]="write.status().busy || write.status().blocked"
-        />
+        <div class="form-footer">
+          <p-button
+            type="submit"
+            [label]="id() ? 'حفظ بيانات الحساب' : 'إنشاء الحساب'"
+            [loading]="write.status().busy"
+            [disabled]="write.status().busy || write.status().blocked"
+          />
+        </div>
       </fieldset>
     </form>
     @if (id()) {
@@ -73,8 +79,8 @@
     }
   </section>
   @if (record(); as admin) {
-    <section class="panel">
-      <h2>حالة الحساب</h2>
+    <details class="panel danger-zone">
+      <summary>حالة الحساب <span>إجراءات الحساب</span></summary>
       <p>{{ admin.isActive ? 'فعال' : 'موقوف' }}</p>
       <details>
         <summary>{{ admin.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب' }}</summary>
@@ -86,9 +92,9 @@
           (onClick)="setActive()"
         />
       </details>
-    </section>
-    <section class="panel">
-      <h2>إعادة تعيين كلمة المرور</h2>
+    </details>
+    <details class="panel danger-zone">
+      <summary>إعادة تعيين كلمة المرور <span>إجراءات الحساب</span></summary>
       <p class="hint">تُلغى جلسات المدير بعد نجاح العملية. لا تظهر كلمة المرور الحالية.</p>
       <form (submit)="$event.preventDefault(); resetPassword()">
         <fieldset [disabled]="write.status().busy || write.status().blocked">
@@ -107,14 +113,16 @@
           }
           <details>
             <summary>تأكيد إعادة التعيين وإلغاء الجلسات</summary>
-            <p-button
-              type="submit"
-              label="تأكيد إعادة تعيين كلمة المرور"
-              [disabled]="write.status().busy || write.status().blocked"
-            />
+            <div class="form-footer">
+              <p-button
+                type="submit"
+                label="تأكيد إعادة تعيين كلمة المرور"
+                [disabled]="write.status().busy || write.status().blocked"
+              />
+            </div>
           </details>
         </fieldset>
       </form>
-    </section>
+    </details>
   }
 }

@@ -1,5 +1,6 @@
 <div class="heading">
   <div>
+    <p class="eyebrow">إدارة النظام</p>
     <h1>مديرو الجوامع</h1>
     <p>حسابات المديرين وتفعيلها وربطها بالجوامع.</p>
   </div>
@@ -7,60 +8,86 @@
 </div>
 <app-request-feedback [failure]="directory.error()" />
 <section class="panel">
-  <div class="filters">
-    <div>
-      <label for="admin-search">البحث باسم المستخدم</label
-      ><input
-        pInputText
-        id="admin-search"
-        [formControl]="directory.search"
-        maxlength="50"
-        [readOnly]="directory.blocked()"
-      />
+  <div class="directory-tools">
+    <div class="directory-search">
+      <div>
+        <label for="admin-search">البحث باسم المستخدم</label
+        ><input
+          pInputText
+          id="admin-search"
+          [formControl]="directory.search"
+          maxlength="50"
+          [readOnly]="directory.blocked()"
+        />
+      </div>
     </div>
-    <div>
-      <label for="admin-status">الحالة</label
-      ><select
-        id="admin-status"
-        [value]="
-          directory.query().isActive === null ? '' : directory.query().isActive ? 'true' : 'false'
-        "
-        [disabled]="directory.blocked()"
-        (change)="status($event)"
-      >
-        <option value="">الكل</option>
-        <option value="true">فعال</option>
-        <option value="false">موقوف</option>
-      </select>
-    </div>
-    <div>
-      <label for="admin-sort">الترتيب</label
-      ><select
-        id="admin-sort"
-        [value]="directory.query().sortBy"
-        [disabled]="directory.blocked()"
-        (change)="sort($event)"
-      >
-        <option value="createdAt">الأحدث أولاً</option>
-        <option value="userName">اسم المستخدم</option>
-      </select>
-    </div>
+    <details class="advanced-filters" [class.has-filters]="directory.query().isActive !== null">
+      <summary>
+        <span>التصفية والترتيب</span>
+        @if (directory.query().isActive !== null) {
+          <span class="active-filter-note">تصفية مفعّلة</span>
+        }
+      </summary>
+      <div class="filters">
+        <div>
+          <label for="admin-status">الحالة</label
+          ><select
+            id="admin-status"
+            [value]="
+              directory.query().isActive === null
+                ? ''
+                : directory.query().isActive
+                  ? 'true'
+                  : 'false'
+            "
+            [disabled]="directory.blocked()"
+            (change)="status($event)"
+          >
+            <option value="">الكل</option>
+            <option value="true">فعال</option>
+            <option value="false">موقوف</option>
+          </select>
+        </div>
+        <div>
+          <label for="admin-sort">الترتيب</label
+          ><select
+            id="admin-sort"
+            [value]="directory.query().sortBy"
+            [disabled]="directory.blocked()"
+            (change)="sort($event)"
+          >
+            <option value="createdAt">الأحدث أولاً</option>
+            <option value="userName">اسم المستخدم</option>
+          </select>
+        </div>
+      </div>
+    </details>
   </div>
-  <p-button
-    label="تحديث القائمة"
-    severity="secondary"
-    [outlined]="true"
-    [disabled]="directory.loading() || directory.blocked()"
-    (onClick)="directory.reload()"
-  />
+  <div class="results-toolbar">
+    <p class="hint">
+      النتائج <strong>{{ directory.result()?.totalCount ?? 0 }}</strong>
+    </p>
+    <p-button
+      label="تحديث القائمة"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="directory.loading() || directory.blocked()"
+      (onClick)="directory.reload()"
+    />
+  </div>
   @if (directory.loading()) {
-    <p class="empty" role="status">جارٍ تحميل المديرين…</p>
+    <p class="loading-state" role="status">جارٍ تحميل المديرين…</p>
   }
   @if (directory.result(); as page) {
     @if (!page.totalCount) {
       <p class="empty">لا توجد حسابات مطابقة.</p>
     } @else {
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
@@ -77,7 +104,11 @@
                 <td>
                   <bdi>{{ admin.phoneNumber || '—' }}</bdi>
                 </td>
-                <td>{{ admin.isActive ? 'فعال' : 'موقوف' }}</td>
+                <td>
+                  <span class="status-badge" [class.is-muted]="!admin.isActive">{{
+                    admin.isActive ? 'فعال' : 'موقوف'
+                  }}</span>
+                </td>
                 <td><a [routerLink]="['/mosque-admins', admin.id]">عرض وتعديل</a></td>
               </tr>
             }

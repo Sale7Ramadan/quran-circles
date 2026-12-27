@@ -1,5 +1,6 @@
 <div class="heading">
   <div>
+    <p class="eyebrow">التواصل والمتابعة</p>
     <h1>أولياء الأمور</h1>
     <p>{{ context.selected()?.name }}</p>
   </div>
@@ -13,68 +14,99 @@
 } @else {
   <app-request-feedback [failure]="read.failure()" />
   <section class="panel">
-    <div class="filters">
-      <label
-        >البحث بالاسم<input
-          pInputText
-          [formControl]="search"
-          maxlength="200"
-          [readOnly]="read.blocked()" /></label
-      ><label
-        >حالة الحساب<select
-          [value]="query().isActive === null ? '' : query().isActive ? 'true' : 'false'"
-          [disabled]="read.blocked()"
-          (change)="status($event)"
-        >
-          <option value="">الكل</option>
-          <option value="true">فعال</option>
-          <option value="false">موقوف</option>
-        </select></label
-      ><label
-        >الترتيب<select
-          [value]="query().sortBy"
-          [disabled]="read.blocked()"
-          (change)="sort($event)"
-        >
-          <option value="createdAt">الأحدث</option>
-          <option value="fullName">الاسم</option>
-        </select></label
-      >
+    <div class="directory-tools">
+      <div class="directory-search">
+        <label
+          >البحث بالاسم<input
+            pInputText
+            [formControl]="search"
+            maxlength="200"
+            [readOnly]="read.blocked()"
+        /></label>
+      </div>
+      <details class="advanced-filters" [class.has-filters]="query().isActive !== null">
+        <summary>
+          <span>التصفية والترتيب</span>
+          @if (query().isActive !== null) {
+            <span class="active-filter-note">تصفية مفعّلة</span>
+          }
+        </summary>
+        <div class="filters">
+          <label
+            >حالة الحساب<select
+              [value]="query().isActive === null ? '' : query().isActive ? 'true' : 'false'"
+              [disabled]="read.blocked()"
+              (change)="status($event)"
+            >
+              <option value="">الكل</option>
+              <option value="true">فعال</option>
+              <option value="false">موقوف</option>
+            </select></label
+          ><label
+            >الترتيب<select
+              [value]="query().sortBy"
+              [disabled]="read.blocked()"
+              (change)="sort($event)"
+            >
+              <option value="createdAt">الأحدث</option>
+              <option value="fullName">الاسم</option>
+            </select></label
+          >
+        </div>
+      </details>
     </div>
-    <p-button
-      label="تحديث القائمة"
-      [disabled]="read.loading() || read.blocked()"
-      (onClick)="read.reload()"
-    />
+    <div class="results-toolbar">
+      <p class="hint">
+        النتائج <strong>{{ read.value()?.totalCount ?? 0 }}</strong>
+      </p>
+      <p-button
+        label="تحديث القائمة"
+        [disabled]="read.loading() || read.blocked()"
+        (onClick)="read.reload()"
+      />
+    </div>
     @if (read.loading()) {
-      <p role="status">جارٍ التحميل…</p>
+      <p class="loading-state" role="status">جارٍ التحميل…</p>
     }
     @if (read.value(); as p) {
       @if (!p.items.length) {
         <p>لا يوجد أولياء مطابقون ضمن الجامع.</p>
       }
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>
-              <th>الاسم</th>
-              <th>اسم المستخدم</th>
-              <th>الهاتف</th>
-              <th>الحالة</th>
-              <th>الإدارة</th>
+              <th scope="col">الاسم</th>
+              <th scope="col">اسم المستخدم</th>
+              <th scope="col">الهاتف</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الإدارة</th>
             </tr>
           </thead>
           <tbody>
             @for (row of p.items; track row.id) {
               <tr>
-                <th scope="row">{{ row.fullName }}</th>
+                <th scope="row">
+                  <a class="table-primary" [routerLink]="['/guardians', row.id]">{{
+                    row.fullName
+                  }}</a>
+                </th>
                 <td>
                   <bdi>{{ row.userName }}</bdi>
                 </td>
                 <td>
                   <bdi>{{ row.phoneNumber || '—' }}</bdi>
                 </td>
-                <td>{{ row.isActive ? 'فعال' : 'موقوف' }}</td>
+                <td>
+                  <span class="status-badge" [class.is-muted]="!row.isActive">{{
+                    row.isActive ? 'فعال' : 'موقوف'
+                  }}</span>
+                </td>
                 <td><a [routerLink]="['/guardians', row.id]">عرض وتعديل</a></td>
               </tr>
             }

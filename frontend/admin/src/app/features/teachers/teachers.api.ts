@@ -1,3 +1,4 @@
+import { changeImage } from '../../shared/image-picker/image-change';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { CreateTeacher, PatchTeacher, Teacher, TeacherPage, TeacherQuery } from './teachers.models';
@@ -23,6 +24,21 @@ export class TeachersApiService {
     return this.http.get<Teacher>(`${this.path(mosqueId)}/${encodeURIComponent(teacherId)}`, {
       timeout: 15_000,
     });
+  }
+  photo(mosqueId: string, id: string) {
+    return this.http.get(`${this.path(mosqueId)}/${encodeURIComponent(id)}/photo`, {
+      responseType: 'blob',
+      timeout: 15_000,
+    });
+  }
+  changeImage(mosqueId: string, record: Teacher, change: File | 'remove') {
+    const id = record.id;
+    return changeImage<Teacher>(
+      this.http,
+      `${this.path(mosqueId)}/${encodeURIComponent(id)}/photo`,
+      record.version ?? '',
+      change,
+    );
   }
   create(mosqueId: string, body: CreateTeacher) {
     return this.http.post<Teacher>(this.path(mosqueId), body, { timeout: 30_000 });

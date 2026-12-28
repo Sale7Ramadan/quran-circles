@@ -1,3 +1,4 @@
+using QuranCircles.Api.Features.Files;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -12,6 +13,21 @@ namespace QuranCircles.Api.Features.Teachers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class TeachersController(TeacherService teachers, TeacherMembershipService memberships) : ControllerBase
 {
+    [HttpGet("{teacherId:guid}/photo")]
+    public async Task<IActionResult> GetPhoto(Guid mosqueId, Guid teacherId, CancellationToken ct) =>
+        File(await teachers.OpenPhotoAsync(mosqueId, teacherId, ct), "image/webp");
+
+    [HttpPut("{teacherId:guid}/photo"), Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImageUploadRequest.RequestLimit), EnableRateLimiting(ImageUploadRequest.Policy)]
+    public Task<TeacherDetails> UploadPhoto(Guid mosqueId, Guid teacherId, [FromHeader(Name = "X-Record-Version")] string version,
+        [FromForm] ImageUploadRequest request, CancellationToken ct) =>
+        request.ReadAsync(Request.Form, file => teachers.ChangePhotoAsync(mosqueId, teacherId, version,
+            file, HttpContext.Connection.RemoteIpAddress, ct));
+
+    [HttpDelete("{teacherId:guid}/photo")]
+    public Task<TeacherDetails> DeletePhoto(Guid mosqueId, Guid teacherId, [FromHeader(Name = "X-Record-Version")] string version, CancellationToken ct) =>
+        teachers.ChangePhotoAsync(mosqueId, teacherId, version, null, HttpContext.Connection.RemoteIpAddress, ct);
+
     [HttpGet]
     public Task<TeacherListResponse> List(Guid mosqueId, [FromQuery] TeacherListQuery query, CancellationToken ct) =>
         teachers.ListAsync(mosqueId, query.Page, query.PageSize, query.Search, query.IsActive,

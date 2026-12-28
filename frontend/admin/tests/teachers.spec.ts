@@ -516,3 +516,64 @@ test('duplicate or uncertain link blocks repeat requests without claiming succes
   assert.equal(f.navigations.length, 0);
   f.requests.expectNone((r) => r.url.startsWith('/api/'));
 });
+test('a photo waits for save and uses the profile version returned by PATCH', async () => {
+  const f = fixture(),
+    view = await editor(f);
+  const file = new File(['sample'], 'test.png', { type: 'image/png' });
+  view.imageChange.set(file);
+  f.requests.expectNone((r) => r.method === 'PUT');
+  view.form.controls.fullName.setValue('اسم جديد');
+  view.save();
+  const patch = f.requests.expectOne(path + '/' + teacher.id);
+  assert.equal(patch.request.method, 'PATCH');
+  patch.flush({ ...teacher, version: 'stamp-b' });
+  const upload = f.requests.expectOne(path + '/' + teacher.id + '/photo');
+  assert.equal(upload.request.method, 'PUT');
+  assert.equal(upload.request.headers.get('X-Record-Version'), 'stamp-b');
+  assert.equal(upload.request.body.get('file').name, 'test.png');
+  upload.flush({ ...teacher, version: 'stamp-c', hasPhoto: true });
+  assert.equal(view.record()?.version, 'stamp-c');
+  assert.equal(view.imageChange(), null);
+});
+test('no photo is sent after changing to female on creation', async () => {
+  const f = fixture('SuperAdmin', null),
+    view = f.make(() => new TeacherEditorComponent());
+  await tick();
+  fillNew(view);
+  view.imageChange.set(new File(['test'], 'old.png'));
+  view.save();
+  f.requests.expectOne(path).flush({ ...teacher, gender: 2 });
+  f.requests.expectNone((r) => r.method === 'PUT');
+});
+test('photo upload stops if mosque changes during creation', async () => {
+  const f = fixture('SuperAdmin', null),
+    view = f.make(() => new TeacherEditorComponent());
+  await tick();
+  fillNew(view);
+  view.form.controls.gender.setValue(1);
+  view.imageChange.set(new File(['test'], 'old.png'));
+  view.save();
+  const pending = f.requests.expectOne(path);
+  f.switchMosque();
+  pending.flush(teacher);
+  f.requests.expectNone((r) => r.method === 'PUT');
+  assert.equal(view.imageChange(), null);
+  assert.equal(f.navigations.length, 0);
+});
+test('a failed photo after creation opens the existing teacher and cannot duplicate the account', async () => {
+  const f = fixture('SuperAdmin', null),
+    view = f.make(() => new TeacherEditorComponent());
+  await tick();
+  fillNew(view);
+  view.form.controls.gender.setValue(1);
+  view.imageChange.set(new File(['test'], 'test.png'));
+  view.save();
+  f.requests.expectOne(path).flush(teacher);
+  f.requests
+    .expectOne(path + '/' + teacher.id + '/photo')
+    .flush({}, { status: 415, statusText: 'Unsupported' });
+  assert.deepEqual(f.navigations, [['/teachers', teacher.id]]);
+  assert.equal(view.ready(), false);
+  view.save();
+  f.requests.expectNone((r) => r.method === 'POST');
+});

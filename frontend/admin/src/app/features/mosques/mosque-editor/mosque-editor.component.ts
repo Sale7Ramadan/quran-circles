@@ -1,8 +1,10 @@
+import { ImagePickerComponent } from '../../../shared/image-picker/image-picker.component';
+import { ImageChange, saveWithImage } from '../../../shared/image-picker/image-change';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, EMPTY, catchError, map, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of, EMPTY, catchError, map, switchMap, tap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -21,6 +23,7 @@ import { MosqueDetails, MosqueFields } from '../mosques.models';
     ButtonModule,
     InputTextModule,
     RequestFeedbackComponent,
+    ImagePickerComponent,
     MosqueAssignmentsComponent,
   ],
   templateUrl: './mosque-editor.component.html',
@@ -46,6 +49,21 @@ export class MosqueEditorComponent {
     this.scope();
     return null as MosqueDetails | null;
   });
+  readonly imageChange = linkedSignal<ImageChange>(() => {
+    this.scope();
+    return null;
+  });
+  readonly currentImage = computed(() => {
+    const item = this.record();
+
+    return item?.hasLogo ? this.api.logo(item.id) : null;
+  });
+  private readonly arrivalScope = this.scope();
+  private readonly arrival = this.router.currentNavigation?.()?.extras.info as
+    { imageIssue?: string } | undefined;
+  readonly imageIssue = linkedSignal(() =>
+    this.scope() === this.arrivalScope ? (this.arrival?.imageIssue ?? '') : '',
+  );
   readonly ready = linkedSignal(() => {
     this.scope();
     return false;
@@ -125,8 +143,11 @@ export class MosqueEditorComponent {
     if (
       !this.write.status().busy &&
       !(this.write.status().failure?.status === 429 && this.write.status().blocked)
-    )
+    ) {
+      this.imageIssue.set('');
+      this.imageChange.set(null);
       this.reloads.next(this.reloads.value + 1);
+    }
   }
   save() {
     this.form.markAllAsTouched();
@@ -141,22 +162,19 @@ export class MosqueEditorComponent {
     const base = this.record();
     if (!base) {
       if (!this.isSuper()) return;
-      this.write.run(
-        () => this.api.create({ ...fields, isActive: value.isActive }),
-        (created) => {
-          this.ready.set(false);
-          void this.router.navigate(['/mosques', created.id]);
-        },
-      );
+      this.saveRecord(() => this.api.create({ ...fields, isActive: value.isActive }), true);
       return;
     }
     const patch: Partial<MosqueFields> & { version: number } = { version: base.version };
     if (fields.name !== base.name) patch.name = fields.name;
     for (const key of ['description', 'address', 'phoneNumber'] as const)
       if (fields[key] !== base[key]) patch[key] = fields[key];
-    this.write.run(
-      () => this.api.patch(base.id, patch),
-      (saved) => this.accept(saved),
+    this.saveRecord(
+      () =>
+        this.imageChange() && Object.keys(patch).length === 1
+          ? of(base)
+          : this.api.patch(base.id, patch),
+      false,
     );
   }
   setActive() {
@@ -166,6 +184,33 @@ export class MosqueEditorComponent {
       () => this.api.setActive(base.id, base.version, !base.isActive),
       () => {
         this.reload();
+      },
+    );
+  }
+  private saveRecord(save: () => Observable<MosqueDetails>, creating: boolean) {
+    const scope = this.scope();
+    const change = this.imageChange();
+    this.imageIssue.set('');
+    this.write.run(
+      () =>
+        saveWithImage(
+          save(),
+          change,
+          () => this.scope() === scope,
+          (record, pending) => this.api.changeImage(record, pending),
+        ),
+      ({ record, failure }) => {
+        if (creating) {
+          this.ready.set(false);
+          void this.router.navigate(['/mosques', record.id], {
+            info: failure ? { imageIssue: 'تم إنشاء الجامع. ' + failure.message } : undefined,
+          });
+          return;
+        }
+        this.accept(record);
+        if (failure) {
+          this.write.report(failure.error, true, 'البيانات محفوظة. ' + failure.message);
+        } else this.imageChange.set(null);
       },
     );
   }

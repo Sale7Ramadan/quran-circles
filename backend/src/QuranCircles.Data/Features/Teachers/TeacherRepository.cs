@@ -16,7 +16,7 @@ internal sealed class TeacherRepository(QuranCirclesDbContext db) : ITeacherRepo
         select new TeacherAccount
         {
             Id = teacher.Id, UserId = user.Id, FullName = teacher.FullName, Gender = teacher.Gender,
-            UserName = user.UserName!, PhoneNumber = user.PhoneNumber, IsActive = user.IsActive,
+            ProfileImagePath = teacher.ProfileImagePath, UserName = user.UserName!, PhoneNumber = user.PhoneNumber, IsActive = user.IsActive,
             CreatedAt = teacher.CreatedAt, UpdatedAt = user.UpdatedAt ?? teacher.UpdatedAt, Version = user.ConcurrencyStamp
         };
 
@@ -97,6 +97,9 @@ internal sealed class TeacherRepository(QuranCirclesDbContext db) : ITeacherRepo
              mosque.IsActive && db.MosqueAdmins.Any(a => a.UserId == actorId &&
                  a.MosqueId == mosque.Id && a.EndedAt == null)
          select (Guid?)mosque.Id).SingleOrDefaultAsync(ct);
+
+    public Task<bool> UsesPhotoAsync(string key, CancellationToken ct) =>
+        db.Teachers.AnyAsync(t => t.ProfileImagePath == key, ct);
 
     public void Add(Teacher teacher) => db.Teachers.Add(teacher);
     public void AddMembership(TeacherMosqueMembership membership) => db.TeacherMosques.Add(membership);

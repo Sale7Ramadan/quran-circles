@@ -1,3 +1,5 @@
+using QuranCircles.Api.Features.Files;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuranCircles.BS.Features.Accounts;
@@ -9,6 +11,21 @@ namespace QuranCircles.Api.Features.Mosques;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class MosquesController(MosqueService mosques) : ControllerBase
 {
+    [HttpGet("{mosqueId:guid}/logo")]
+    public async Task<IActionResult> GetLogo(Guid mosqueId, CancellationToken ct) =>
+        File(await mosques.OpenLogoAsync(mosqueId, ct), "image/webp");
+
+    [HttpPut("{mosqueId:guid}/logo"), Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImageUploadRequest.RequestLimit), EnableRateLimiting(ImageUploadRequest.Policy)]
+    public Task<MosqueDetails> UploadLogo(Guid mosqueId, [FromHeader(Name = "X-Record-Version")] uint version,
+        [FromForm] ImageUploadRequest request, CancellationToken ct) =>
+        request.ReadAsync(Request.Form, file => mosques.ChangeLogoAsync(mosqueId, version,
+            file, HttpContext.Connection.RemoteIpAddress, ct));
+
+    [HttpDelete("{mosqueId:guid}/logo")]
+    public Task<MosqueDetails> DeleteLogo(Guid mosqueId, [FromHeader(Name = "X-Record-Version")] uint version, CancellationToken ct) =>
+        mosques.ChangeLogoAsync(mosqueId, version, null, HttpContext.Connection.RemoteIpAddress, ct);
+
     [HttpGet]
     public Task<MosqueListResponse> List([FromQuery] MosqueListQuery query, CancellationToken ct) =>
         mosques.ListAsync(query.Page, query.PageSize, query.Search, query.IsActive,

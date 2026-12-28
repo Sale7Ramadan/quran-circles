@@ -1,4 +1,5 @@
 using System.Net;
+using QuranCircles.BS.Features.Files;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
@@ -7,6 +8,7 @@ using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Features.Teachers;
+using QuranCircles.Data.Features.Teachers.Models;
 using QuranCircles.Data.Identity;
 using QuranCircles.Data.Persistence;
 using static QuranCircles.BS.Features.Accounts.IdentityResultGuard;
@@ -16,7 +18,7 @@ namespace QuranCircles.BS.Features.Teachers;
 
 public sealed class TeacherService(ITeacherRepository teachers, IAccountRepository users,
     IMosqueRepository mosques, ISessionRepository sessions, IAuditRepository audit,
-    IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    IUnitOfWork work, ICurrentUser current, TimeProvider clock, ImageService images)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -140,6 +142,59 @@ public sealed class TeacherService(ITeacherRepository teachers, IAccountReposito
             return TeacherMapping.Details(await teachers.GetAsync(scope, mosqueId, teacherId, ct)
                 ?? throw new TeacherException(TeacherError.Missing));
         }, ct);
+
+    public async Task<Stream> OpenPhotoAsync(Guid mosqueId, Guid id, CancellationToken ct)
+    {
+        var scope = Scope(current.Session.UserId, current.Session.Role);
+        var entry = await teachers.GetAsync(scope, mosqueId, id, ct);
+        if (entry?.Account.Gender != TeacherGender.Male) throw new TeacherException(TeacherError.Missing);
+        return images.OpenRead(ImageService.Photos, entry.Account.ProfileImagePath);
+    }
+
+    public async Task<TeacherDetails> ChangePhotoAsync(Guid mosqueId, Guid id, string version,
+        UploadedFile? file, IPAddress? ip, CancellationToken ct)
+    {
+        var caller = Scope(current.Session.UserId, current.Session.Role);
+        var visible = await PhotoTargetAsync(caller, mosqueId, id, version, ct);
+        return await images.ChangeAsync<TeacherDetails>(ImageService.Photos, file, async key =>
+        {
+            var scope = await LockActorAsync(ct);
+            var user = await users.LockUserAsync(visible.UserId, ct)
+                ?? throw new TeacherException(TeacherError.Missing);
+            if (await mosques.LockAsync(scope, mosqueId, ct) == null)
+                throw new TeacherException(TeacherError.Missing);
+            var teacher = await teachers.LockAsync(id, ct) ?? throw new TeacherException(TeacherError.Missing);
+            await PhotoTargetAsync(scope, mosqueId, id, version, ct);
+            string? previous = teacher.ProfileImagePath;
+            if (previous != key)
+            {
+                teacher.ProfileImagePath = key;
+                teacher.UpdatedAt = user.UpdatedAt = Now;
+                // The same public stamp must also invalidate stale profile forms.
+                Ensure(await users.UpdateAsync(user));
+                Append(scope.UserId, mosqueId, id, AuditAction.TeacherUpdated, ip,
+                    new() { ["hasPhoto"] = previous != null }, new() { ["hasPhoto"] = key != null,
+                        ["photoAction"] = key == null ? "remove" : previous == null ? "add" : "replace" });
+                await work.SaveChangesAsync(ct);
+            }
+            var saved = await teachers.GetAsync(scope, mosqueId, id, ct)
+                ?? throw new TeacherException(TeacherError.Missing);
+            return (TeacherMapping.Details(saved), previous);
+        }, teachers.UsesPhotoAsync, ct);
+    }
+
+    private async Task<TeacherAccount> PhotoTargetAsync(MosqueScope scope, Guid mosqueId, Guid id,
+        string version, CancellationToken ct)
+    {
+        var entry = await teachers.GetAsync(scope, mosqueId, id, ct)
+            ?? throw new TeacherException(TeacherError.Missing);
+        var target = entry.Account;
+        if (!scope.IsSuperAdmin && await teachers.ManagedAccountMosqueAsync(scope.UserId, target.UserId, ct) != mosqueId)
+            throw new AccountException(AccountError.Forbidden);
+        if (target.Gender != TeacherGender.Male) throw new TeacherException(TeacherError.InvalidInput);
+        if (target.Version != version) throw new TeacherException(TeacherError.Conflict);
+        return target;
+    }
 
     private async Task<MosqueScope> LockActorAsync(CancellationToken ct)
     {

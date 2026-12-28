@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using QuranCircles.Api.Features.Files;
+using QuranCircles.Data.FileStorage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
 using QuranCircles.Api.Authentication;
@@ -32,6 +34,7 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
 builder.Services.AddAccountAuthentication();
 builder.Services.AddAccountLimits();
+builder.AddImages();
 builder.Services.Configure<NotificationDispatchOptions>(builder.Configuration.GetSection("Notifications"));
 builder.Services.AddSingleton<IFcmSender, FirebaseFcmSender>();
 builder.Services.AddHostedService<NotificationWorker>();
@@ -104,6 +107,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.Services.GetRequiredService<LocalFileStorage>().ClearInterruptedUploads();
 _ = app.Services.GetRequiredService<AccessTokens>();
 app.UseRouting();
 app.Use(async (context, next) =>

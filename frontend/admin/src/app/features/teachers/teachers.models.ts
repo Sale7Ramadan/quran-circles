@@ -1,4 +1,5 @@
 export interface Teacher {
+  hasPhoto?: boolean;
   id: string;
   userId: string;
   userName: string;

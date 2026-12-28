@@ -50,6 +50,9 @@ internal sealed class MosqueRepository(QuranCirclesDbContext db) : IMosqueReposi
         return mosque;
     }
 
+    public Task<bool> UsesLogoAsync(string key, CancellationToken ct) =>
+        db.Mosques.AnyAsync(m => m.LogoPath == key, ct);
+
     public void Add(Mosque mosque) => db.Mosques.Add(mosque);
 
     public void ExpectVersion(Mosque mosque, uint version) =>

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using QuranCircles.BS.Features.Files;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.CircleLevels;
 using QuranCircles.BS.Features.Circles;
@@ -18,6 +19,26 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is ImageException image)
+        {
+            httpContext.Response.StatusCode = image.Error switch
+            {
+                ImageError.TooLarge => 413,
+                ImageError.Unsupported => 415,
+                ImageError.ScanUnavailable => 503,
+                ImageError.Missing => 404,
+                ImageError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, image.Error switch
+            {
+                ImageError.ScanUnavailable => "تعذّر فحص الصورة مؤقتاً.",
+                ImageError.Invalid => "الصورة تالفة أو متحركة أو خارج الحدود المسموحة.",
+                _ => null
+            });
+            return true;
+        }
+
         if (exception is EducationException educationFailure)
         {
             httpContext.Response.StatusCode = educationFailure.Error switch

@@ -15,6 +15,7 @@ public interface ITeacherRepository
         Guid teacherId, Guid membershipId, CancellationToken ct);
     Task<IReadOnlyList<TeacherMosqueItem>> ListMosquesAsync(Guid userId, CancellationToken ct);
     Task<Guid?> ManagedAccountMosqueAsync(Guid actorId, Guid userId, CancellationToken ct);
+    Task<bool> UsesPhotoAsync(string key, CancellationToken ct);
     void Add(Teacher teacher);
     void AddMembership(TeacherMosqueMembership membership);
     void EndMembership(TeacherMosqueMembership membership, Guid actorId, DateTime endedAt);

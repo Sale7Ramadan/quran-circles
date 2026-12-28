@@ -19,6 +19,9 @@
     <a routerLink="/mosques">اختيار الجامع</a>
   </section>
 } @else {
+  @if (imageIssue()) {
+    <p class="error" role="alert">{{ imageIssue() }}</p>
+  }
   <app-request-feedback [failure]="write.status().failure" [notice]="write.status().notice" />
   @if (loading()) {
     <p class="loading-state" role="status">جارٍ تحميل المعلم…</p>
@@ -81,7 +84,12 @@
             @if (!id()) {
               <div>
                 <label for="teacher-gender">الجنس *</label
-                ><select id="teacher-gender" formControlName="gender" required>
+                ><select
+                  id="teacher-gender"
+                  (change)="imageChange.set(null)"
+                  formControlName="gender"
+                  required
+                >
                   <option [ngValue]="null">اختر الجنس</option>
                   <option [ngValue]="1">ذكر</option>
                   <option [ngValue]="2">أنثى</option>
@@ -106,6 +114,9 @@
               </div>
             }
           </div>
+          @if ((record()?.gender ?? selectedGender()) === 1) {
+            <app-image-picker [photo]="true" [saved]="currentImage()" [(change)]="imageChange" />
+          }
           @if (form.touched && form.invalid) {
             <p class="error" role="alert">
               تحقق من الاسم واسم المستخدم والهاتف، ومن الجنس وكلمة المرور عند الإنشاء.

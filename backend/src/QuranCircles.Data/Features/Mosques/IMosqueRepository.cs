@@ -8,6 +8,7 @@ public interface IMosqueRepository
         bool? isActive, string sortBy, bool descending, CancellationToken ct);
     Task<Mosque?> GetAsync(MosqueScope scope, Guid id, CancellationToken ct);
     Task<Mosque?> LockAsync(MosqueScope scope, Guid id, CancellationToken ct);
+    Task<bool> UsesLogoAsync(string key, CancellationToken ct);
     void Add(Mosque mosque);
     void ExpectVersion(Mosque mosque, uint version);
 }

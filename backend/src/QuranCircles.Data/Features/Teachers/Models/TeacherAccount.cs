@@ -11,5 +11,6 @@ public sealed record TeacherAccount
     public bool IsActive { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
+    public string? ProfileImagePath { get; init; }
     public string? Version { get; init; }
 }

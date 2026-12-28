@@ -1,8 +1,10 @@
+import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
+import { ImageChange, saveWithImage } from '../../shared/image-picker/image-change';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, EMPTY, catchError, map, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of, EMPTY, catchError, map, switchMap, tap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
@@ -22,6 +24,7 @@ import { PatchTeacher, Teacher } from './teachers.models';
     InputTextModule,
     DialogModule,
     RequestFeedbackComponent,
+    ImagePickerComponent,
   ],
   templateUrl: './teacher-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',
@@ -47,6 +50,21 @@ export class TeacherEditorComponent {
     this.scope();
     return null as Teacher | null;
   });
+  readonly imageChange = linkedSignal<ImageChange>(() => {
+    this.scope();
+    return null;
+  });
+  readonly currentImage = computed(() => {
+    const item = this.record();
+    const mosqueId = this.mosque()?.id;
+    return mosqueId && item?.hasPhoto ? this.api.photo(mosqueId, item.id) : null;
+  });
+  private readonly arrivalScope = this.scope();
+  private readonly arrival = this.router.currentNavigation?.()?.extras.info as
+    { imageIssue?: string } | undefined;
+  readonly imageIssue = linkedSignal(() =>
+    this.scope() === this.arrivalScope ? (this.arrival?.imageIssue ?? '') : '',
+  );
   readonly ready = linkedSignal(() => {
     this.scope();
     return false;
@@ -88,6 +106,7 @@ export class TeacherEditorComponent {
     validators: [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
   });
   private readonly reloads = new BehaviorSubject(0);
+  readonly selectedGender = toSignal(this.form.controls.gender.valueChanges);
   constructor() {
     toObservable(this.scope)
       .pipe(
@@ -155,8 +174,11 @@ export class TeacherEditorComponent {
       this.scope() &&
       !this.write.status().busy &&
       !(this.write.status().failure?.status === 429 && this.write.status().blocked)
-    )
+    ) {
+      this.imageIssue.set('');
+      this.imageChange.set(null);
       this.reloads.next(this.reloads.value + 1);
+    }
   }
   save() {
     this.form.markAllAsTouched();
@@ -165,7 +187,7 @@ export class TeacherEditorComponent {
     const value = this.form.getRawValue(),
       base = this.record();
     if (!this.id()) {
-      this.write.run(
+      this.saveRecord(
         () => {
           this.form.controls.password.reset();
           return this.api.create(mosqueId, {
@@ -176,10 +198,8 @@ export class TeacherEditorComponent {
             password: value.password,
           });
         },
-        (created) => {
-          this.ready.set(false);
-          void this.router.navigate(['/teachers', created.id]);
-        },
+        true,
+        mosqueId,
       );
       return;
     }
@@ -189,9 +209,13 @@ export class TeacherEditorComponent {
     if (value.userName !== base.userName) patch.userName = value.userName;
     const phone = value.phoneNumber.trim() || null;
     if (phone !== base.phoneNumber) patch.phoneNumber = phone;
-    this.write.run(
-      () => this.api.patch(mosqueId, base.id, patch),
-      (saved) => this.accept(saved),
+    this.saveRecord(
+      () =>
+        this.imageChange() && Object.keys(patch).length === 1
+          ? of(base)
+          : this.api.patch(mosqueId, base.id, patch),
+      false,
+      mosqueId,
     );
   }
   requestAction(action: 'toggle' | 'reset-password' | 'end') {
@@ -227,6 +251,34 @@ export class TeacherEditorComponent {
           this.ready.set(false);
           void this.router.navigate(['/teachers']);
         } else this.reload();
+      },
+    );
+  }
+  private saveRecord(save: () => Observable<Teacher>, creating: boolean, mosqueId: string) {
+    const scope = this.scope();
+    const change =
+      (this.record()?.gender ?? this.form.controls.gender.value) === 1 ? this.imageChange() : null;
+    this.imageIssue.set('');
+    this.write.run(
+      () =>
+        saveWithImage(
+          save(),
+          change,
+          () => this.scope() === scope,
+          (record, pending) => this.api.changeImage(mosqueId, record, pending),
+        ),
+      ({ record, failure }) => {
+        if (creating) {
+          this.ready.set(false);
+          void this.router.navigate(['/teachers', record.id], {
+            info: failure ? { imageIssue: 'تم إنشاء حساب المعلم. ' + failure.message } : undefined,
+          });
+          return;
+        }
+        this.accept(record);
+        if (failure) {
+          this.write.report(failure.error, true, 'البيانات محفوظة. ' + failure.message);
+        } else this.imageChange.set(null);
       },
     );
   }

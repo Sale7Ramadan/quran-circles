@@ -52,7 +52,7 @@ export class WriteOperation {
       });
   }
 
-  report(error: unknown, writing = false): void {
+  report(error: unknown, writing = false, message?: string): void {
     const failure = apiFailure(error);
     const uncertain =
       writing &&
@@ -63,6 +63,7 @@ export class WriteOperation {
         failure.status >= 500);
     if (uncertain)
       failure.message = 'لم تتأكد نتيجة الحفظ. أعد قراءة البيانات وتحقق منها قبل أي محاولة جديدة.';
+    if (message) failure.message = message;
     const failed = {
       busy: false,
       blocked: uncertain || [401, 403, 404, 409, 429].includes(failure.status),

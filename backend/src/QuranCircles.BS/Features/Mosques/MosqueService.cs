@@ -1,4 +1,5 @@
 using System.Net;
+using QuranCircles.BS.Features.Files;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
@@ -13,7 +14,7 @@ namespace QuranCircles.BS.Features.Mosques;
 
 public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository users,
     ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work,
-    ICurrentUser current, TimeProvider clock)
+    ICurrentUser current, TimeProvider clock, ImageService images)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -134,6 +135,42 @@ public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository 
             return true;
         }, ct);
 
+    public async Task<Stream> OpenLogoAsync(Guid id, CancellationToken ct)
+    {
+        var actor = current.Session;
+        var mosque = await mosques.GetAsync(Scope(actor.UserId, actor.Role), id, ct)
+            ?? throw new MosqueException(MosqueError.NotFound);
+        return images.OpenRead(ImageService.Logos, mosque.LogoPath);
+    }
+
+    public async Task<MosqueDetails> ChangeLogoAsync(Guid id, uint version, UploadedFile? file,
+        IPAddress? ip, CancellationToken ct)
+    {
+        var actor = current.Session;
+        var visible = await mosques.GetAsync(Scope(actor.UserId, actor.Role), id, ct)
+            ?? throw new MosqueException(MosqueError.NotFound);
+        CheckVersion(visible, version);
+
+        return await images.ChangeAsync<MosqueDetails>(ImageService.Logos, file, async key =>
+        {
+            var scope = await LockScopeAsync(ct);
+            var mosque = await mosques.LockAsync(scope, id, ct) ?? throw new MosqueException(MosqueError.NotFound);
+            CheckVersion(mosque, version);
+            var previous = mosque.LogoPath;
+            if (previous == key) return (Details(mosque), null);
+
+            mosque.LogoPath = key;
+            mosque.UpdatedByUserId = scope.UserId;
+            mosque.UpdatedAt = Now;
+            mosques.ExpectVersion(mosque, version);
+            Append(scope.UserId, id, AuditAction.MosqueUpdated, ip,
+                new() { ["hasLogo"] = previous != null }, new() { ["hasLogo"] = key != null,
+                    ["logoAction"] = key == null ? "remove" : previous == null ? "add" : "replace" });
+            await work.SaveChangesAsync(ct);
+            return (Details(mosque), previous);
+        }, mosques.UsesLogoAsync, ct);
+    }
+
     private async Task<MosqueScope> LockScopeAsync(CancellationToken ct)
     {
         var actor = current.Session;
@@ -195,5 +232,5 @@ public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository 
 
     private static MosqueDetails Details(Mosque mosque) => new(mosque.Id, mosque.Name,
         mosque.Description, mosque.Address, mosque.PhoneNumber, mosque.IsActive,
-        mosque.CreatedAt, mosque.UpdatedAt, mosque.Version);
+        mosque.CreatedAt, mosque.UpdatedAt, mosque.Version, mosque.LogoPath != null);
 }

@@ -1,0 +1,73 @@
+.picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  margin-block: 0 1.25rem;
+  background: var(--app-surface-subtle);
+  border-block: 1px solid var(--app-border);
+}
+.portrait {
+  inline-size: 5.5rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+  border-radius: var(--app-radius);
+  overflow: hidden;
+}
+.photo .portrait {
+  border-radius: 50%;
+}
+.portrait app-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+img {
+  inline-size: 100%;
+  block-size: 5.5rem;
+  object-fit: contain;
+}
+.body {
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+}
+small {
+  display: block;
+  color: var(--app-muted);
+}
+.choices {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+button {
+  background: var(--app-surface);
+  color: var(--app-primary);
+  border: 1px solid var(--app-border-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: var(--app-primary-soft);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.remove {
+  color: #98392f;
+}
+@media (pointer: coarse) {
+  button {
+    min-height: 44px;
+  }
+}

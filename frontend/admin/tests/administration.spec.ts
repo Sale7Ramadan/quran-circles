@@ -582,3 +582,29 @@ test('manager search is cancelled and reconciled with the applied query after 42
   assert.equal(directory.search.value, directory.query().search);
   directory.reload();
 });
+test('logo-only changes skip PATCH and reject a stale version without an automatic retry', async () => {
+  const f = fixture('SuperAdmin'),
+    view = await mosqueEditor(f);
+  view.imageChange.set(new File(['logo'], 'logo.png'));
+  view.save();
+  const upload = f.requests.expectOne('/api/v1/mosques/mosque-a/logo');
+  assert.equal(upload.request.method, 'PUT');
+  assert.equal(upload.request.headers.get('X-Record-Version'), '7');
+  upload.flush({}, { status: 409, statusText: 'Conflict' });
+  assert.equal(view.write.status().blocked, true);
+  view.save();
+  f.requests.expectNone((r) => r.method === 'PUT');
+});
+test('logo deletion sends only a scoped DELETE with version', async () => {
+  const f = fixture('SuperAdmin'),
+    view = await mosqueEditor(f);
+  view.imageChange.set('remove');
+  f.requests.expectNone((r) => r.method === 'DELETE');
+  view.save();
+  const request = f.requests.expectOne('/api/v1/mosques/mosque-a/logo');
+  assert.equal(request.request.method, 'DELETE');
+  assert.equal(request.request.headers.get('X-Record-Version'), '7');
+  request.flush({ ...mosque, version: 8, hasLogo: false });
+  assert.equal(view.record()?.version, 8);
+  assert.equal(view.imageChange(), null);
+});

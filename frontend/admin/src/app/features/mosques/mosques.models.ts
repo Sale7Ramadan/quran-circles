@@ -9,6 +9,7 @@ export interface MosqueSummary {
 }
 
 export interface MosqueDetails extends MosqueSummary {
+  hasLogo?: boolean;
   description: string | null;
   updatedAt: string | null;
 }

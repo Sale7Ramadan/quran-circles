@@ -1,3 +1,4 @@
+import { changeImage } from '../../shared/image-picker/image-change';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { MosqueDetails, MosqueFields, MosqueListQuery, MosqueListResponse } from './mosques.models';
@@ -6,6 +7,21 @@ import { MosqueDetails, MosqueFields, MosqueListQuery, MosqueListResponse } from
 export class MosquesApiService {
   private readonly http = inject(HttpClient);
 
+  logo(id: string) {
+    return this.http.get(`/api/v1/mosques/${encodeURIComponent(id)}/logo`, {
+      responseType: 'blob',
+      timeout: 15_000,
+    });
+  }
+  changeImage(record: MosqueDetails, change: File | 'remove') {
+    const id = record.id;
+    return changeImage<MosqueDetails>(
+      this.http,
+      `/api/v1/mosques/${encodeURIComponent(id)}/logo`,
+      record.version,
+      change,
+    );
+  }
   create(body: MosqueFields & { isActive: boolean }) {
     return this.http.post<MosqueDetails>('/api/v1/mosques', body, { timeout: 15_000 });
   }

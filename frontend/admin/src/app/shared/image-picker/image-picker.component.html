@@ -1,0 +1,56 @@
+<div class="picker" [class.photo]="photo()">
+  <div class="portrait">
+    @if (preview()) {
+      <img
+        [src]="preview()"
+        [alt]="photo() ? 'معاينة صورة المعلم' : 'معاينة شعار الجامع'"
+        (error)="error.set('تعذّرت معاينة الصورة. تأكد من سلامة الملف.')"
+      />
+    } @else {
+      <app-icon [name]="photo() ? 'teachers' : 'mosque'" />
+    }
+  </div>
+  <div class="body">
+    <strong>{{ photo() ? 'صورة المعلم' : 'شعار الجامع' }}</strong>
+    <small>اختياري · <bdi>JPG، PNG، WebP</bdi> حتى 5 ميغابايت</small>
+    <input #picker type="file" hidden accept=".jpg,.jpeg,.png,.webp" (change)="choose(picker)" />
+    <div class="choices">
+      @if (confirming()) {
+        <span>حذف الصورة عند الحفظ؟</span>
+        <button type="button" class="remove" (click)="change.set('remove')">تأكيد الحذف</button>
+        <button type="button" (click)="confirming.set(false)">إلغاء</button>
+      } @else {
+        <button type="button" (click)="picker.click()">
+          {{ saved() || change() ? 'اختيار صورة بديلة' : 'اختيار صورة' }}
+        </button>
+        @if (change()) {
+          <button type="button" (click)="change.set(null)">تراجع</button>
+        } @else if (saved()) {
+          <button
+            type="button"
+            class="remove"
+            (click)="selectionError.set(''); confirming.set(true)"
+          >
+            حذف الصورة
+          </button>
+        }
+      }
+    </div>
+    <div aria-live="polite">
+      @if (loading()) {
+        <small>جارٍ تحميل الصورة…</small>
+      }
+      @if (change()) {
+        <small>{{
+          change() === 'remove' ? 'ستُحذف الصورة عند الحفظ.' : 'معاينة فقط. تُرفع الصورة عند الحفظ.'
+        }}</small>
+      }
+      @if (selectionError()) {
+        <small class="remove" role="alert">{{ selectionError() }}</small>
+      }
+      @if (error()) {
+        <small class="remove" role="alert">{{ error() }}</small>
+      }
+    </div>
+  </div>
+</div>

@@ -65,6 +65,13 @@
       >
       @if (auth.user()?.role === 'SuperAdmin') {
         <a
+          routerLink="/library"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+          ><app-icon name="book" />المكتبة التعليمية</a
+        >
+        <a
           routerLink="/mosque-admins"
           routerLinkActive="current"
           ariaCurrentWhenActive="page"

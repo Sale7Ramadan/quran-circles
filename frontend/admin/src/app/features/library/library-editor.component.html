@@ -1,0 +1,79 @@
+@let e = editor();
+<p-dialog
+  [visible]="true"
+  [modal]="true"
+  [rtl]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="(e.item ? 'تعديل ' : 'إضافة ') + names[e.kind]"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
+  [style]="{ width: 'min(36rem, calc(100vw - 2rem))' }"
+  closeAriaLabel="إلغاء"
+  (visibleChange)="!$event && !busy() && cancelled.emit()"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    @if (
+      (e.kind === 'lesson' && e.item?.isPublished) || (e.kind === 'section' && e.parent.isPublished)
+    ) {
+      <p class="warning">الدرس منشور. يسري التعديل فور الحفظ.</p>
+    }
+    <fieldset [disabled]="busy()">
+      @if (e.kind === 'lesson') {
+        <label
+          >التصنيف<select formControlName="categoryId">
+            <option value="">اختر التصنيف</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}{{ c.isActive ? '' : ' (موقوف)' }}</option>
+            }
+          </select></label
+        >
+      }
+      <label
+        >{{
+          e.kind === 'category'
+            ? 'اسم التصنيف'
+            : e.kind === 'section'
+              ? 'عنوان القسم'
+              : 'عنوان الدرس'
+        }}
+        <input
+          pInputText
+          formControlName="title"
+          [maxLength]="e.kind === 'category' ? 150 : 200"
+          required
+      /></label>
+      <label
+        >{{ e.kind === 'section' ? 'نص القسم' : 'الوصف' }} (اختياري)
+        <textarea formControlName="text" [rows]="e.kind === 'section' ? 7 : 3"></textarea>
+      </label>
+      <label
+        >ترتيب العرض<input
+          pInputText
+          formControlName="displayOrder"
+          type="number"
+          min="0"
+          max="2147483647"
+          required
+      /></label>
+      @if (form.touched && form.invalid) {
+        <p role="alert">تحقّق من الحقول المطلوبة واكتب ترتيباً صحيحاً من صفر فما فوق.</p>
+      }
+    </fieldset>
+    <app-request-feedback [failure]="failure() ?? null" />
+    <div class="actions">
+      <p-button
+        type="submit"
+        [label]="e.kind === 'lesson' && !e.item ? 'حفظ كمسودة' : 'حفظ'"
+        [disabled]="busy()"
+      />
+      <p-button
+        label="إلغاء"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="busy()"
+        (onClick)="cancelled.emit()"
+      />
+    </div>
+  </form>
+</p-dialog>

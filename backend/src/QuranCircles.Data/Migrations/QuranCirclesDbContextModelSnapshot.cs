@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223214130_AddExaminations";
+    public override string LastMigrationId => "20261228221610_AddLibrary";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -367,7 +367,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AuditLogs", t =>
                     {
-                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63)");
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75)");
                     });
             });
 
@@ -1017,6 +1017,161 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_HomeworkRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
                         t.HasCheckConstraint("CK_HomeworkRecords_Text", "(\"Description\" IS NULL OR length(\"Description\") <= 10000)");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalCategory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ImagePath")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder", "Id");
+
+                b.ToTable("EducationalCategories", t =>
+                    {
+                        t.HasCheckConstraint("CK_EducationalCategories_DisplayOrder", "\"DisplayOrder\" >= 0");
+
+                        t.HasCheckConstraint("CK_EducationalCategories_Name", "btrim(\"Name\") <> ''");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalContent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CoverImagePath")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("UpdatedByUserId");
+
+                b.HasIndex("DisplayOrder", "Id");
+
+                b.HasIndex("CategoryId", "DisplayOrder", "Id");
+
+                b.ToTable("EducationalContents", t =>
+                    {
+                        t.HasCheckConstraint("CK_EducationalContents_DisplayOrder", "\"DisplayOrder\" >= 0");
+
+                        t.HasCheckConstraint("CK_EducationalContents_Title", "btrim(\"Title\") <> ''");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalSection", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Body")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("ContentId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ContentId", "DisplayOrder", "Id");
+
+                b.ToTable("EducationalSections", t =>
+                    {
+                        t.HasCheckConstraint("CK_EducationalSections_DisplayOrder", "\"DisplayOrder\" >= 0");
+
+                        t.HasCheckConstraint("CK_EducationalSections_Title", "btrim(\"Title\") <> ''");
                     });
             });
 
@@ -2169,6 +2324,37 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("StudentEnrollmentId", "CircleId")
                     .HasPrincipalKey("Id", "CircleId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalContent", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Library.EducationalCategory", "Category")
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("QuranCircles.Data.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Category");
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalSection", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Library.EducationalContent", null)
+                    .WithMany()
+                    .HasForeignKey("ContentId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

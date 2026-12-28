@@ -22,6 +22,13 @@ export const routes: Routes = [
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
+        path: 'library',
+        canMatch: [superAdministratorGuard],
+        title: 'المكتبة التعليمية | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/library/library.component').then((m) => m.LibraryComponent),
+      },
+      {
         path: 'circles/:id/attendance',
         title: 'حضور الحلقة | حلقات القرآن',
         loadComponent: () =>

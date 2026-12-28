@@ -64,5 +64,17 @@ public enum AuditAction : short
     AttendanceDeleted = 60,
     ExaminationCreated = 61,
     ExaminationUpdated = 62,
-    ExaminationDeleted = 63
+    ExaminationDeleted = 63,
+    LibraryCategoryCreated = 64,
+    LibraryCategoryUpdated = 65,
+    LibraryCategoryDeleted = 66,
+    LibraryContentCreated = 67,
+    LibraryContentUpdated = 68,
+    LibraryContentDeleted = 69,
+    LibraryContentPublished = 70,
+    LibraryContentUnpublished = 71,
+    LibrarySectionCreated = 72,
+    LibrarySectionUpdated = 73,
+    LibrarySectionDeleted = 74,
+    LibrarySectionsReordered = 75
 }

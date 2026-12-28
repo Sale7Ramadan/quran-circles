@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using QuranCircles.BS.Features.Library;
 using QuranCircles.BS.Features.Files;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.CircleLevels;
@@ -72,6 +73,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 _ => 400
             };
             await ApiProblemDetails.WriteAsync(httpContext, circleFailure.SafeTitle);
+            return true;
+        }
+
+        if (exception is LibraryException library)
+        {
+            httpContext.Response.StatusCode = library.Error switch
+            {
+                LibraryError.NotFound => 404,
+                LibraryError.Conflict => 409,
+                _ => 400
+            };
+            await ApiProblemDetails.WriteAsync(httpContext, library.Message);
             return true;
         }
 

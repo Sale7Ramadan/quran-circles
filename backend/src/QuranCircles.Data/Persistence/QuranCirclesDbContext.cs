@@ -11,6 +11,7 @@ using QuranCircles.Data.Features.Examinations;
 using QuranCircles.Data.Features.Guardians;
 using QuranCircles.Data.Features.Homeworks;
 using QuranCircles.Data.Features.MosqueAdmins;
+using QuranCircles.Data.Features.Library;
 using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Notifications;
 using QuranCircles.Data.Features.Recitations;
@@ -33,6 +34,9 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EducationalCategory> EducationalCategories => Set<EducationalCategory>();
+    public DbSet<EducationalContent> EducationalContents => Set<EducationalContent>();
+    public DbSet<EducationalSection> EducationalSections => Set<EducationalSection>();
     public DbSet<CircleLevel> CircleLevels => Set<CircleLevel>();
     public DbSet<Circle> Circles => Set<Circle>();
     public DbSet<CircleTeacherAssignment> CircleTeachers => Set<CircleTeacherAssignment>();
@@ -88,6 +92,9 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new UserSessionConfiguration());
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
         builder.ApplyConfiguration(new AuditLogConfiguration());
+        builder.ApplyConfiguration(new EducationalCategoryConfiguration());
+        builder.ApplyConfiguration(new EducationalContentConfiguration());
+        builder.ApplyConfiguration(new EducationalSectionConfiguration());
         builder.ApplyConfiguration(new CircleLevelConfiguration());
         builder.ApplyConfiguration(new CircleConfiguration());
         builder.ApplyConfiguration(new CircleTeacherAssignmentConfiguration());

@@ -1,0 +1,217 @@
+<div class="heading">
+  <div>
+    <p class="eyebrow">إدارة المحتوى</p>
+    <h1>المكتبة التعليمية</h1>
+  </div>
+  @if (lesson() || (failure() && !page())) {
+    <button class="secondary" [disabled]="busy()" (click)="open('')">العودة إلى المكتبة</button>
+  } @else if (page()) {
+    <button
+      class="primary"
+      [disabled]="busy()"
+      (click)="
+        categories().length
+          ? edit({ kind: 'lesson', categoryId: categoryId() })
+          : edit({ kind: 'category' })
+      "
+    >
+      <app-icon name="plus" />{{ categories().length ? 'إضافة درس' : 'إضافة تصنيف' }}
+    </button>
+  }
+</div>
+@if (!editor()) {
+  <app-request-feedback [notice]="notice()" [failure]="failure()" />
+  @if (failure()) {
+    <button class="secondary" (click)="reload()">تحديث البيانات</button>
+  }
+}
+@if (busy()) {
+  <p class="hint" role="status">جارٍ تنفيذ الطلب…</p>
+}
+@if (page(); as result) {
+  @if (categories().length) {
+    <div class="catalog">
+      <aside aria-label="فهرس التصنيفات">
+        <div class="section-heading">
+          <h2>التصنيفات</h2>
+          <button class="link" (click)="edit({ kind: 'category' })">
+            <app-icon name="plus" /> إضافة تصنيف
+          </button>
+        </div>
+        <button class="category" [attr.aria-pressed]="!categoryId()" (click)="choose('')">
+          كل الدروس
+        </button>
+        @for (c of categories(); track c.id) {
+          <button
+            class="category"
+            [attr.aria-pressed]="categoryId() === c.id"
+            (click)="choose(c.id)"
+          >
+            {{ c.name }}
+            @if (!c.isActive) {
+              <span>موقوف</span>
+            }
+          </button>
+        }
+      </aside>
+      <section class="panel">
+        <div class="section-heading">
+          <h2>
+            {{ category()?.name ?? 'كل الدروس' }} <small>({{ result.totalCount }})</small>
+          </h2>
+          @if (category(); as c) {
+            <div class="actions">
+              <button class="link" (click)="edit({ kind: 'category', item: c })">
+                تعديل التصنيف
+              </button>
+              <button class="link" (click)="activate(c)">
+                {{ c.isActive ? 'إيقاف' : 'تفعيل' }}
+              </button>
+              <button class="link danger" (click)="removeCategory(c)">حذف التصنيف</button>
+            </div>
+          }
+        </div>
+        @if (category()?.description) {
+          <p class="hint">{{ category()?.description }}</p>
+        }
+        <form class="search" [formGroup]="filters" (ngSubmit)="apply()">
+          <input
+            pInputText
+            type="search"
+            formControlName="search"
+            placeholder="ابحث بالعنوان أو الوصف"
+            aria-label="بحث في الدروس"
+          />
+          <select aria-label="حالة النشر" formControlName="filter">
+            <option value="all">كل الحالات</option>
+            <option value="draft">مسودة</option>
+            <option value="published">منشور</option>
+          </select>
+          <button type="submit" class="secondary" [disabled]="busy()">
+            <app-icon name="search" />بحث
+          </button>
+        </form>
+        @for (item of result.items; track item.id; let i = $index) {
+          <button class="row-link" (click)="open(item.id)">
+            <span class="num">{{ (result.page - 1) * result.pageSize + i + 1 }}</span>
+            <span class="title"
+              >{{ item.title }}<small>{{ names().get(item.categoryId)?.name }}</small></span
+            >
+            <span class="state" [class.draft]="!item.isPublished">{{
+              item.isPublished ? 'منشور' : 'مسودة'
+            }}</span>
+            @if (!names().get(item.categoryId)?.isActive) {
+              <small>التصنيف موقوف</small>
+            }
+            <app-icon name="arrow" />
+          </button>
+        } @empty {
+          <div class="empty">
+            <app-icon name="book" />
+            <h3>لا توجد دروس في هذه القائمة</h3>
+            <p>أضف درساً أو غيّر خيارات البحث.</p>
+            <button class="link" (click)="choose(categoryId())">مسح الفلاتر</button>
+          </div>
+        }
+        @if (result.totalCount) {
+          <app-page-controls [page]="result" [disabled]="busy()" (changed)="turn($event)" />
+        }
+      </section>
+    </div>
+  } @else {
+    <div class="empty panel">
+      <app-icon name="book" />
+      <h2>ابدأ بتصنيف للمكتبة</h2>
+      <p>أنشئ تصنيفاً مثل التجويد أو التفسير، ثم أضف أول درس إليه.</p>
+    </div>
+  }
+}
+@if (lesson(); as l) {
+  @let parent = names().get(l.categoryId);
+  <div class="toolbar">
+    <button class="secondary" (click)="preview.set(!preview())">
+      {{ preview() ? 'العودة للتحرير' : 'معاينة الدرس' }}
+    </button>
+    <button class="primary" (click)="publish(l)">
+      {{ l.isPublished ? 'إلغاء النشر' : 'نشر الدرس' }}
+    </button>
+  </div>
+  @if (!parent?.isActive) {
+    <p class="warning">التصنيف موقوف. لن يظهر هذا الدرس للزوار حتى تفعيله ونشر الدرس.</p>
+  }
+  <article class="panel" [class.reading]="preview()">
+    <div class="actions">
+      <small>{{ parent?.name }}</small><span class="state" [class.draft]="!l.isPublished">{{
+        l.isPublished ? 'منشور' : 'مسودة'
+      }}</span>
+    </div>
+    <h2 class="lesson-title">{{ l.title }}</h2>
+    <p class="copy">{{ l.description }}</p>
+    @if (!preview()) {
+      <div class="actions">
+        <button class="link" (click)="edit({ kind: 'lesson', item: l, categoryId: l.categoryId })">
+          تعديل الدرس
+        </button>
+        <button class="link danger" (click)="removeLesson(l)">حذف الدرس</button>
+      </div>
+      <div class="section-heading divider">
+        <h2>أقسام الدرس</h2>
+        <button
+          class="secondary"
+          (click)="
+            edit({
+              kind: 'section',
+              parent: l,
+              position: (sections().at(-1)?.displayOrder ?? 0) + 1,
+            })
+          "
+        >
+          <app-icon name="plus" />إضافة قسم
+        </button>
+      </div>
+      @if (l.isPublished) {
+        <p class="hint">تعديلات الأقسام تظهر مباشرة في الدرس المنشور.</p>
+      }
+    }
+    @for (s of sections(); track s.id; let i = $index) {
+      <section class="chapter">
+        <h3>{{ i + 1 }}. {{ s.title }}</h3>
+        @if (s.body) {
+          <p class="copy">{{ s.body }}</p>
+        }
+        @if (!preview()) {
+          <div class="actions">
+            <button
+              class="link"
+              (click)="edit({ kind: 'section', item: s, parent: l, position: i + 1 })"
+            >
+              تعديل القسم
+            </button>
+            <button class="link" [disabled]="$first || busy()" (click)="move(i, -1)">للأعلى</button>
+            <button class="link" [disabled]="$last || busy()" (click)="move(i, 1)">للأسفل</button>
+            <button class="link danger" (click)="removeSection(s)">حذف القسم</button>
+          </div>
+        }
+      </section>
+    } @empty {
+      <p class="hint">لم تُضف أقسام لهذا الدرس بعد.</p>
+    }
+  </article>
+}
+@if (editor(); as e) {
+  <app-library-editor
+    [editor]="e"
+    [categories]="categories()"
+    [busy]="busy()"
+    [failure]="failure()"
+    (cancelled)="edit(null)"
+    (saved)="save($event)"
+  />
+}
+<app-confirm-action
+  [open]="!!confirmation()"
+  [message]="confirmation()?.message ?? ''"
+  [disabled]="busy()"
+  (confirmed)="confirmation()?.action()"
+  (cancelled)="confirmation.set(null)"
+/>

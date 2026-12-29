@@ -21,6 +21,16 @@ public interface ILibraryRepository
     Task<EducationalSection?> EditableSectionAsync(Guid id, CancellationToken ct);
     Task<Guid?> SectionParentAsync(Guid id, CancellationToken ct);
     Task<List<EducationalSection>> EditableSectionsAsync(Guid contentId, CancellationToken ct);
+    Task<EducationalCategory?> CategoryAsync(Guid id, CancellationToken ct);
+    Task<string?> PublicCategoryImageAsync(Guid id, CancellationToken ct);
+    Task<EducationalAttachment?> PublicAttachmentAsync(Guid id, CancellationToken ct);
+    Task<EducationalAttachment?> AttachmentAsync(Guid id, CancellationToken ct);
+    Task<EducationalAttachment?> ByUploadAsync(Guid uploadId, CancellationToken ct);
+    Task<uint?> SectionVersionAsync(Guid sectionId, CancellationToken ct);
+    Task<List<string>> AttachmentKeysAsync(Guid contentId, CancellationToken ct);
+    Task<List<string>> ReferencedKeysAsync(string[] keys, CancellationToken ct);
+    void Add(EducationalAttachment item);
+    void Remove(EducationalAttachment item);
     void Add(EducationalCategory category);
     void Add(EducationalContent content);
     void Add(EducationalSection section);

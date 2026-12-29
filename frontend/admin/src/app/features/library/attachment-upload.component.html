@@ -1,0 +1,60 @@
+<p-dialog
+  [visible]="true"
+  [modal]="true"
+  [rtl]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="إضافة مرفقات"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
+  closeAriaLabel="إغلاق"
+  [style]="{ width: 'min(37rem, calc(100vw - 2rem))' }"
+  (visibleChange)="!$event && close()"
+>
+  <strong>{{ section().title }}</strong>
+  @if (!started()) {
+    <label class="pick"
+      >اختر صوراً أو تسجيلات صوتية
+      <input
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,.mp3"
+        multiple
+        #files
+        (change)="select(files.files)"
+      />
+      <span class="hint">الصورة حتى 10 ميغابايت. تسجيل MP3 حتى 30 دقيقة و30 ميغابايت.</span>
+    </label>
+  } @else {
+    <p class="hint">
+      كل ملف يُحفظ على حدة. إذا انقطع الاتصال، أعد محاولة الملف المتعثّر هنا ليتابع رفع الباقي.
+    </p>
+  }
+  <ul aria-live="polite">
+    @for (row of rows(); track row.uploadId) {
+      <li>
+        <bdi>{{ row.file.name }}</bdi>
+        <span
+          [class.saved]="row.state === 'saved'"
+          [class.error]="row.state === 'failed' || row.state === 'invalid'"
+        >
+          {{ row.state === 'sending' ? 'جارٍ الرفع…' : row.message || 'بانتظار الرفع' }}
+        </span>
+        @if (row.state === 'failed' && !blocked()) {
+          <button class="retry" [disabled]="busy()" (click)="retry(row)">إعادة المحاولة</button>
+        }
+      </li>
+    }
+  </ul>
+  <div class="actions">
+    @if (!started()) {
+      <p-button label="رفع الملفات" [disabled]="!canStart()" (onClick)="start()" />
+    }
+    <p-button
+      [label]="started() ? 'تم' : 'إلغاء'"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="busy()"
+      (onClick)="close()"
+    />
+  </div>
+</p-dialog>

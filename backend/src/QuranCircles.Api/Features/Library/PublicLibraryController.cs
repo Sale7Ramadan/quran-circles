@@ -9,6 +9,21 @@ namespace QuranCircles.Api.Features.Library;
 [ApiController, AllowAnonymous, Route("api/v1/library")]
 public sealed class PublicLibraryController(LibraryService library) : ControllerBase
 {
+    [HttpGet("categories/{id:guid}/image")]
+    public async Task<IActionResult> CategoryImage(Guid id, CancellationToken ct) =>
+        Media(await library.PublicImageAsync(id, false, ct));
+
+    [HttpGet("contents/{id:guid}/cover")]
+    public async Task<IActionResult> Cover(Guid id, CancellationToken ct) =>
+        Media(await library.PublicImageAsync(id, true, ct));
+
+    [HttpGet("attachments/{id:guid}/file")]
+    public async Task<IActionResult> FileById(Guid id, CancellationToken ct) =>
+        Media(await library.PublicFileAsync(id, ct));
+
+    private FileStreamResult Media(MediaFile file) =>
+        File(file.Stream, file.ContentType, enableRangeProcessing: file.ContentType == "audio/mpeg");
+
     [HttpGet("categories")]
     public Task<PublicCategory[]> Categories(CancellationToken ct) => library.GetPublicCategoriesAsync(ct);
 

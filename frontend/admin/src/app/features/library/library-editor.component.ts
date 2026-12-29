@@ -1,4 +1,7 @@
-import { Component, input, output, OnInit } from '@angular/core';
+import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
+import { ImageChange } from '../../shared/image-picker/image-change';
+import { LibraryApiService } from './library-api.service';
+import { Component, signal, computed, inject, input, output, OnInit } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -10,6 +13,7 @@ import { RequestFeedbackComponent } from '../../shared/request-feedback.componen
 @Component({
   selector: 'app-library-editor',
   imports: [
+    ImagePickerComponent,
     DialogModule,
     ButtonModule,
     InputTextModule,
@@ -21,6 +25,14 @@ import { RequestFeedbackComponent } from '../../shared/request-feedback.componen
     'fieldset{min-inline-size:0;border:0;padding:0;margin:0} label{margin-block-end:1rem} input,select,textarea{margin-block-start:.35rem} .warning{color:var(--app-accent);font-size:.85rem;margin-block-end:1rem}',
 })
 export class LibraryEditorComponent implements OnInit {
+  private readonly api = inject(LibraryApiService);
+  readonly image = signal<ImageChange>(null);
+  readonly savedImage = computed(() => {
+    const e = this.editor();
+    if (e.kind === 'category' && e.item?.hasImage) return this.api.image('category', e.item.id);
+    if (e.kind === 'lesson' && e.item?.hasCover) return this.api.image('lesson', e.item.id);
+    return null;
+  });
   readonly editor = input.required<Editor>();
   readonly categories = input.required<Category[]>();
   readonly busy = input.required<boolean>();
@@ -58,6 +70,7 @@ export class LibraryEditorComponent implements OnInit {
     if (this.busy() || this.form.invalid || v.displayOrder === null) return;
     this.saved.emit({
       ...v,
+      image: this.image(),
       displayOrder: v.displayOrder,
       title: v.title.trim(),
       text: v.text.trim() || null,

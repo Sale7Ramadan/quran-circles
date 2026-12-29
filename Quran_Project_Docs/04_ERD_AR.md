@@ -96,3 +96,7 @@ flowchart LR
 
 ## تحديث NOT-05 (معتمد)
 في UserDevices استبدال FcmToken بـ FirebaseInstallationId (text nullable unique). فهرس فريد جزئي على SessionId عندما IsActive=true وقيد النشاط ووجود FID موثق في 03. لا تغيير للعلاقات أو العدد (38 جدولاً، 85 FK)؛ تحديث schema.json ومخطط ERD_05_Operations التفصيلي فقط.
+
+## M-08.3 — مرفقات المكتبة
+
+أضيف للحقلين الأساسيين لتحديد المرفق وقسمه معرّف عملية فريد `UploadId` وبصمة `OriginalSha256` بطول 32 بايت. راجع [مخطط المكتبة](diagrams/ERD_06_Library.svg) و[قاموس الأعمدة](diagrams/schema.json). لا تغيير في عدد الجداول أو العلاقات في التصميم. يظل القسم مالك المرفق، وحذف القسم يحذف سجلات مرفقاته.

@@ -6,7 +6,7 @@ namespace QuranCircles.Data.FileStorage;
 public sealed class LocalFileStorage(FileStorageOptions options, ILogger<LocalFileStorage> logger) : IFileStorage
 {
     // Both directory segments and the extension come from the server, never the HTTP filename.
-    private string Resolve(string key)
+    internal string Resolve(string key)
     {
         if (!Regex.IsMatch(key, @"\A[a-z]{1,32}/[a-z]{1,32}/[0-9a-f]{32}\.[a-z0-9]{1,8}\z"))
             throw new InvalidDataException("Invalid storage key.");

@@ -75,12 +75,14 @@
 <polygon fill="#386d99" stroke="transparent" points="1.5,-144.5 1.5,-167.5 202.5,-167.5 202.5,-144.5 1.5,-144.5"/>
 <text text-anchor="start" x="5.5" y="-153.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">EducationalAttachments</text>
 <text text-anchor="start" x="5.5" y="-133.3" font-family="DejaVu Sans" font-size="9.00">Id : uuid PK</text>
-<text text-anchor="start" x="5.5" y="-115.3" font-family="DejaVu Sans" font-size="9.00">SectionId : uuid </text>
-<text text-anchor="start" x="5.5" y="-97.3" font-family="DejaVu Sans" font-size="9.00">FileType : smallint </text>
-<text text-anchor="start" x="5.5" y="-79.3" font-family="DejaVu Sans" font-size="9.00">FilePath : varchar(500) </text>
-<text text-anchor="start" x="5.5" y="-61.3" font-family="DejaVu Sans" font-size="9.00">FileSizeBytes : bigint </text>
-<text text-anchor="start" x="5.5" y="-43.3" font-family="DejaVu Sans" font-size="9.00">DisplayOrder : integer </text>
-<text text-anchor="start" x="5.5" y="-25.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text>
+<text text-anchor="start" x="5.5" y="-119.3" font-family="DejaVu Sans" font-size="9.00">SectionId : uuid </text>
+<text text-anchor="start" x="5.5" y="-105.3" font-family="DejaVu Sans" font-size="9.00">UploadId : uuid UNIQUE</text>
+<text text-anchor="start" x="5.5" y="-91.3" font-family="DejaVu Sans" font-size="9.00">OriginalSha256 : bytea </text>
+<text text-anchor="start" x="5.5" y="-77.3" font-family="DejaVu Sans" font-size="9.00">FileType : smallint </text>
+<text text-anchor="start" x="5.5" y="-63.3" font-family="DejaVu Sans" font-size="9.00">FilePath : varchar(500) </text>
+<text text-anchor="start" x="5.5" y="-49.3" font-family="DejaVu Sans" font-size="9.00">FileSizeBytes : bigint </text>
+<text text-anchor="start" x="5.5" y="-35.3" font-family="DejaVu Sans" font-size="9.00">DisplayOrder : integer </text>
+<text text-anchor="start" x="5.5" y="-21.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text>
 <polygon fill="none" stroke="#386d99" points="0,-18 0,-169 203,-169 203,-18 0,-18"/>
 </g>
 <!-- EducationalAttachments&#45;&gt;EducationalSections -->

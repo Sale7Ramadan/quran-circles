@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228221610_AddLibrary";
+    public override string LastMigrationId => "20261229230158_AddLibraryMedia";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -367,7 +367,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AuditLogs", t =>
                     {
-                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75)");
+                        t.HasCheckConstraint("CK_AuditLogs_Action", "\"Action\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80)");
                     });
             });
 
@@ -1017,6 +1017,58 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_HomeworkRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
                         t.HasCheckConstraint("CK_HomeworkRecords_Text", "(\"Description\" IS NULL OR length(\"Description\") <= 10000)");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalAttachment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer");
+
+                b.Property<string>("FilePath")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<long>("FileSizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<short>("FileType")
+                    .HasColumnType("smallint");
+
+                b.Property<byte[]>("OriginalSha256")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<Guid>("SectionId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UploadId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UploadId")
+                    .IsUnique();
+
+                b.HasIndex("SectionId", "DisplayOrder", "Id");
+
+                b.ToTable("EducationalAttachments", t =>
+                    {
+                        t.HasCheckConstraint("CK_EducationalAttachments_Order", "\"DisplayOrder\" >= 0");
+
+                        t.HasCheckConstraint("CK_EducationalAttachments_Size", "\"FileSizeBytes\" > 0");
+
+                        t.HasCheckConstraint("CK_EducationalAttachments_Source", "octet_length(\"OriginalSha256\") = 32");
+
+                        t.HasCheckConstraint("CK_EducationalAttachments_Type", "\"FileType\" IN (1, 2)");
                     });
             });
 
@@ -2327,6 +2379,15 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalAttachment", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Library.EducationalSection", null)
+                    .WithMany("Attachments")
+                    .HasForeignKey("SectionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalContent", b =>
             {
                 b.HasOne("QuranCircles.Data.Features.Library.EducationalCategory", "Category")
@@ -2608,6 +2669,11 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TeacherId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Library.EducationalSection", b =>
+            {
+                b.Navigation("Attachments");
             });
 #pragma warning restore 612, 618
     }

@@ -1,6 +1,10 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { saveWithImage } from '../../shared/image-picker/image-change';
+import { LibraryImageComponent } from './library-image.component';
+import { LibraryAudioComponent } from './library-audio.component';
+import { AttachmentUploadComponent } from './attachment-upload.component';
 import { Observable, forkJoin, map, switchMap } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
 import { ApiFailure, apiFailure } from '../../core/http/api-error';
@@ -12,6 +16,7 @@ import { PageControlsComponent } from '../../shared/page-controls.component';
 import { LibraryApiService } from './library-api.service';
 import { LibraryEditorComponent } from './library-editor.component';
 import {
+  Attachment,
   Category,
   Editor,
   EditorValues,
@@ -24,6 +29,9 @@ import {
 @Component({
   selector: 'app-library',
   imports: [
+    LibraryImageComponent,
+    LibraryAudioComponent,
+    AttachmentUploadComponent,
     ReactiveFormsModule,
     InputTextModule,
     IconComponent,
@@ -49,6 +57,28 @@ export class LibraryComponent {
   readonly lesson = signal<Lesson | null>(null);
   readonly sections = signal<Section[]>([]);
   readonly preview = signal(false);
+  readonly uploading = signal<Section | null>(null);
+  readonly mediaError = signal('');
+  closeUploads(changed: boolean) {
+    this.uploading.set(null);
+    if (changed) this.reload();
+  }
+  moveFile(s: Section, index: number, delta: -1 | 1) {
+    const ids = movedIds(s.attachments ?? [], index, delta);
+    if (ids)
+      this.request(
+        this.api.orderAttachments(s, ids),
+        () => this.reload('تم تحديث ترتيب المرفقات.'),
+        true,
+      );
+  }
+  removeFile(s: Section, item: Attachment) {
+    this.confirm(
+      'حذف هذا المرفق نهائياً من القسم؟',
+      this.api.removeAttachment(s, item),
+      'تم حذف المرفق.',
+    );
+  }
   readonly editor = signal<Editor | null>(null);
   readonly confirmation = signal<{ message: string; action: () => void } | null>(null);
   readonly search = new FormControl('', { nonNullable: true });
@@ -94,6 +124,7 @@ export class LibraryComponent {
 
   reload(message = '') {
     if (this.busy()) return;
+    this.mediaError.set('');
     this.notice.set(message);
     this.lesson.set(null);
     this.sections.set([]);
@@ -172,29 +203,43 @@ export class LibraryComponent {
     this.notice.set('');
     this.editor.set(editor);
   }
-  save({ title, text, displayOrder, categoryId }: EditorValues) {
+  save({ title, text, displayOrder, categoryId, image }: EditorValues) {
     const e = this.editor();
     if (!e || this.busy()) return;
     if (e.kind === 'category') {
       this.request(
-        this.api.saveCategory(e.item, { name: title, description: text, displayOrder }),
-        (category) => {
+        saveWithImage(
+          this.api.saveCategory(e.item, { name: title, description: text, displayOrder }),
+          image ?? null,
+          () => this.editor() === e,
+          (record, change) =>
+            this.api.changeImage('category', record, change).pipe(map(() => record)),
+        ),
+        ({ record: category, failure }) => {
           this.editor.set(null);
           this.choose(category.id);
           this.notice.set('تم حفظ التصنيف.');
+          if (failure) this.mediaError.set(failure.message);
         },
         true,
       );
     } else if (e.kind === 'lesson') {
       this.request(
-        this.api.saveLesson(e.item, { categoryId, title, description: text, displayOrder }),
-        (item) => {
+        saveWithImage(
+          this.api.saveLesson(e.item, { categoryId, title, description: text, displayOrder }),
+          image ?? null,
+          () => this.editor() === e,
+          (record, change) =>
+            this.api.changeImage('lesson', record, change).pipe(map(() => record)),
+        ),
+        ({ record: item, failure }) => {
           this.editor.set(null);
           this.categoryId.set(item.categoryId);
           this.open(
             item.id,
             e.item ? 'تم تعديل الدرس.' : 'حُفظت المسودة. أضف أقسام الدرس ثم عاينه قبل النشر.',
           );
+          if (failure) this.mediaError.set(failure.message);
         },
         true,
       );
@@ -259,7 +304,7 @@ export class LibraryComponent {
   }
   removeLesson(l: Lesson) {
     this.confirm(
-      'حذف درس «' + l.title + '» وجميع أقسامه نهائياً؟',
+      'حذف درس «' + l.title + '» وجميع أقسامه ومرفقاته نهائياً؟',
       this.api.remove('contents', l),
       'حُذف الدرس وأقسامه.',
       true,
@@ -267,7 +312,7 @@ export class LibraryComponent {
   }
   removeSection(s: Section) {
     this.confirm(
-      'حذف قسم «' + s.title + '» من الدرس؟',
+      'حذف قسم «' + s.title + '» ومرفقاته من الدرس؟',
       this.api.remove('sections', s),
       'حُذف القسم.',
     );

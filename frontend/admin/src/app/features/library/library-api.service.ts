@@ -1,13 +1,74 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Page, PageChange } from '../../shared/scoped-read';
-import { Category, Lesson, Section, PublicationFilter, LibraryItem } from './library.models';
+import { changeImage } from '../../shared/image-picker/image-change';
+import {
+  Attachment,
+  ImageKind,
+  UploadResult,
+  Category,
+  Lesson,
+  Section,
+  PublicationFilter,
+  LibraryItem,
+} from './library.models';
 
 @Injectable({ providedIn: 'root' })
 export class LibraryApiService {
   private readonly http = inject(HttpClient);
   private readonly root = '/api/v1/admin/library';
   private readonly options = { timeout: 15000 };
+
+  private imagePath(kind: ImageKind, id: string) {
+    const key = encodeURIComponent(id);
+    return (
+      this.root +
+      (kind === 'category'
+        ? '/categories/' + key + '/image'
+        : kind === 'lesson'
+          ? '/contents/' + key + '/cover'
+          : '/attachments/' + key + '/file')
+    );
+  }
+  image(kind: ImageKind, id: string) {
+    return this.http.get(this.imagePath(kind, id), { responseType: 'blob', timeout: 30000 });
+  }
+  changeImage(kind: 'category' | 'lesson', record: LibraryItem, change: File | 'remove') {
+    return changeImage<void>(this.http, this.imagePath(kind, record.id), record.version, change);
+  }
+  upload(sectionId: string, version: number, file: File, uploadId: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<UploadResult>(
+      this.root + '/sections/' + encodeURIComponent(sectionId) + '/attachments',
+      body,
+      {
+        headers: { 'X-Upload-Id': uploadId, 'X-Record-Version': String(version) },
+        timeout: 180000,
+      },
+    );
+  }
+  orderAttachments(section: Section, attachmentIds: string[]) {
+    return this.http.put<void>(
+      this.root + '/sections/' + encodeURIComponent(section.id) + '/attachments/order',
+      { sectionVersion: section.version, attachmentIds },
+      this.options,
+    );
+  }
+  removeAttachment(section: Section, item: Attachment) {
+    return this.http.delete<void>(this.root + '/attachments/' + encodeURIComponent(item.id), {
+      ...this.options,
+      body: { version: section.version },
+    });
+  }
+  audioRange(id: string, start: number, end: number) {
+    return this.http.get(this.imagePath('attachment', id), {
+      headers: { Range: 'bytes=' + start + '-' + end },
+      observe: 'response',
+      responseType: 'arraybuffer',
+      timeout: 30000,
+    });
+  }
 
   categories() {
     return this.http.get<Category[]>(this.root + '/categories', this.options);

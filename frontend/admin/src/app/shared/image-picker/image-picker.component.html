@@ -3,15 +3,15 @@
     @if (preview()) {
       <img
         [src]="preview()"
-        [alt]="photo() ? 'معاينة صورة المعلم' : 'معاينة شعار الجامع'"
+        [alt]="libraryLabel() || (photo() ? 'معاينة صورة المعلم' : 'معاينة شعار الجامع')"
         (error)="error.set('تعذّرت معاينة الصورة. تأكد من سلامة الملف.')"
       />
     } @else {
-      <app-icon [name]="photo() ? 'teachers' : 'mosque'" />
+      <app-icon [name]="libraryLabel() ? 'book' : photo() ? 'teachers' : 'mosque'" />
     }
   </div>
   <div class="body">
-    <strong>{{ photo() ? 'صورة المعلم' : 'شعار الجامع' }}</strong>
+    <strong>{{ libraryLabel() || (photo() ? 'صورة المعلم' : 'شعار الجامع') }}</strong>
     <small>اختياري · <bdi>JPG، PNG، WebP</bdi> حتى 5 ميغابايت</small>
     <input #picker type="file" hidden accept=".jpg,.jpeg,.png,.webp" (change)="choose(picker)" />
     <div class="choices">

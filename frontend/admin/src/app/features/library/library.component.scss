@@ -226,6 +226,14 @@ small {
     min-block-size: 2.65rem;
   }
 }
+.media {
+  margin-block: 1rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--app-border);
+}
+.media small {
+  margin-block-end: 0.35rem;
+}
 h2 small {
   display: inline;
   margin-inline-start: 0.25rem;

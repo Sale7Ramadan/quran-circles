@@ -793,7 +793,9 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 |---|---|---|
 | `Id` | `uuid` | PK |
 | `SectionId` | `uuid` | required |
-| `FileType` | `smallint` | required |
+| `UploadId` | `uuid` | required, UNIQUE. معرّف العملية ثابت عند إعادة المحاولة |
+| `OriginalSha256` | `bytea` | required, 32 bytes. بصمة الملف الأصلي قبل المعالجة |
+| `FileType` | `smallint` | required. صورة 1، صوت 2 |
 | `FilePath` | `varchar(500)` | required |
 | `FileSizeBytes` | `bigint` | required |
 | `DisplayOrder` | `integer` | required |

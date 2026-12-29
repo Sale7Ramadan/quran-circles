@@ -10,6 +10,7 @@ import { ImageChange } from './image-change';
   styleUrl: './image-picker.component.scss',
 })
 export class ImagePickerComponent {
+  readonly libraryLabel = input<string>();
   readonly photo = input(false);
   readonly saved = input<Observable<Blob> | null>(null);
   readonly change = model<ImageChange>(null);

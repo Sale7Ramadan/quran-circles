@@ -47,9 +47,10 @@ public sealed partial class LibraryService
     }, ct);
 
     public Task DeleteSectionAsync(Guid id, uint version, IPAddress? ip, CancellationToken ct) =>
-        WriteAsync(async user =>
+        WriteMediaAsync(null, async (user, obsolete) =>
         {
             var (parent, section) = await LockSectionAsync(id, version, ct);
+            obsolete.AddRange(section.Attachments.Select(x => x.FilePath));
             library.Remove(section);
             Touch(parent, user);
             Log(user, AuditAction.LibrarySectionDeleted, nameof(EducationalSection), id, ip, Values(section), null);

@@ -19,6 +19,12 @@
     </button>
   }
 </div>
+@if (uploading(); as current) {
+  <app-attachment-upload [section]="current" (closed)="closeUploads($event)" />
+}
+@if (mediaError()) {
+  <p role="alert" class="warning">حُفظت البيانات. {{ mediaError() }}</p>
+}
 @if (!editor()) {
   <app-request-feedback [notice]="notice()" [failure]="failure()" />
   @if (failure()) {
@@ -57,6 +63,11 @@
       <section class="panel">
         <div class="section-heading">
           <h2>
+            @if (category(); as c) {
+              @if (c.hasImage) {
+                <app-library-image kind="category" [id]="c.id" class="thumbnail" [alt]="c.name" />
+              }
+            }
             {{ category()?.name ?? 'كل الدروس' }} <small>({{ result.totalCount }})</small>
           </h2>
           @if (category(); as c) {
@@ -145,6 +156,9 @@
         l.isPublished ? 'منشور' : 'مسودة'
       }}</span>
     </div>
+    @if (l.hasCover) {
+      <app-library-image kind="lesson" [id]="l.id" class="cover" [alt]="'غلاف ' + l.title" />
+    }
     <h2 class="lesson-title">{{ l.title }}</h2>
     <p class="copy">{{ l.description }}</p>
     @if (!preview()) {
@@ -179,8 +193,42 @@
         @if (s.body) {
           <p class="copy">{{ s.body }}</p>
         }
+        @for (file of s.attachments ?? []; track file.id; let j = $index) {
+          <div class="media">
+            <small
+              >{{ file.fileType === 'audio' ? 'تسجيل صوتي' : 'صورة تعليمية' }} · {{ j + 1 }}</small
+            >
+            @if (file.fileType === 'image') {
+              <app-library-image
+                kind="attachment"
+                [id]="file.id"
+                [alt]="s.title + ' — صورة ' + (j + 1)"
+              />
+            } @else {
+              <app-library-audio
+                [item]="file"
+                [label]="s.title + ' — تسجيل ' + (j + 1)"
+                [isPublic]="l.isPublished && !!parent?.isActive"
+              />
+            }
+            @if (!preview()) {
+              <div class="actions">
+                <button class="link" [disabled]="$first || busy()" (click)="moveFile(s, j, -1)">
+                  تقديم المرفق
+                </button>
+                <button class="link" [disabled]="$last || busy()" (click)="moveFile(s, j, 1)">
+                  تأخير المرفق
+                </button>
+                <button class="link danger" (click)="removeFile(s, file)">حذف المرفق</button>
+              </div>
+            }
+          </div>
+        }
         @if (!preview()) {
           <div class="actions">
+            <button class="link" [disabled]="busy()" (click)="uploading.set(s)">
+              <app-icon name="plus" />إضافة مرفقات
+            </button>
             <button
               class="link"
               (click)="edit({ kind: 'section', item: s, parent: l, position: i + 1 })"

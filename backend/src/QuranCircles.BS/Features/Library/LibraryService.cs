@@ -1,4 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.Logging;
+using QuranCircles.BS.Features.Files;
+using QuranCircles.Data.FileStorage;
 using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
@@ -11,7 +14,8 @@ using QuranCircles.Data.Persistence;
 namespace QuranCircles.BS.Features.Library;
 
 public sealed partial class LibraryService(ILibraryRepository library, IAccountRepository accounts,
-    ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock,
+    ImageService images, IFileStorage storage, FileUploadOptions limits, ILogger<LibraryService> logger)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 

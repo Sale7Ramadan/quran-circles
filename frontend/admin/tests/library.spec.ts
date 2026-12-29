@@ -11,6 +11,10 @@ import {
 } from '@angular/core';
 import { provideHttpClient, withNoXsrfProtection } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  newUpload,
+  AttachmentUploadComponent,
+} from '../src/app/features/library/attachment-upload.component';
 import { LibraryComponent } from '../src/app/features/library/library.component';
 import { LibraryApiService } from '../src/app/features/library/library-api.service';
 import { Lesson, movedIds } from '../src/app/features/library/library.models';
@@ -62,7 +66,13 @@ function setup(t: import('node:test').TestContext) {
       .flush({ items: [lesson], page: 1, totalCount: 1, pageSize: 30 });
     return view;
   }
-  return { requests, component, api: root.get(LibraryApiService) };
+  const upload = () => {
+    const dialog = runInInjectionContext(root, () => new AttachmentUploadComponent());
+    Object.defineProperty(dialog, 'section', { value: () => sections[0] });
+    dialog.ngOnInit();
+    return dialog;
+  };
+  return { requests, component, upload, api: root.get(LibraryApiService) };
 }
 
 test('library: reordering does not mutate the displayed sections before the server confirms', () => {
@@ -134,4 +144,77 @@ test('library: section mutations use the matching parent or section version', (t
   assert.equal(deletion.request.method, 'DELETE');
   assert.deepEqual(deletion.request.body, { version: 2 });
   deletion.flush(null);
+});
+
+test('media: one operation id per selection and retries only failed files', (t) => {
+  const { upload, requests } = setup(t);
+  const view = upload();
+  const source = new File(['example'], 'example.mp3', { type: 'audio/mpeg' });
+  const rows = [newUpload(source), newUpload(source), newUpload(source)];
+  assert.notEqual(rows[0].uploadId, rows[1].uploadId);
+  view.rows.set(rows);
+  view.start();
+  view.start();
+  const url = path + '/sections/a/attachments';
+  const first = requests.expectOne(url);
+  assert.equal(first.request.headers.get('X-Record-Version'), '2');
+  assert.equal(first.request.headers.get('X-Upload-Id'), rows[0].uploadId);
+  first.flush({ sectionVersion: 5, created: true });
+  const second = requests.expectOne(url);
+  assert.equal(second.request.headers.get('X-Record-Version'), '5');
+  second.flush({}, { status: 503, statusText: 'unavailable' });
+  assert.deepEqual(
+    view.rows().map((x) => x.state),
+    ['saved', 'failed', 'ready'],
+  );
+  view.retry(view.rows()[0]);
+  requests.expectNone(url);
+  const failed = view.rows()[1];
+  view.retry(failed);
+  view.retry(failed);
+  const retry = requests.expectOne(url);
+  assert.equal(retry.request.headers.get('X-Upload-Id'), rows[1].uploadId);
+  retry.flush({ sectionVersion: 6, created: false });
+  const third = requests.expectOne(url);
+  assert.equal(third.request.headers.get('X-Record-Version'), '6');
+  assert.equal(third.request.headers.get('X-Upload-Id'), rows[2].uploadId);
+  third.flush({ sectionVersion: 7, created: true });
+  assert.deepEqual(
+    view.rows().map((x) => x.state),
+    ['saved', 'saved', 'saved'],
+  );
+});
+test('media: empty and unsupported files never enter the queue', () => {
+  assert.equal(newUpload(new File([], 'x.mp3')).state, 'invalid');
+  assert.equal(newUpload(new File(['X'], 'x.svg')).state, 'invalid');
+});
+test('media: cover failure preserves created lesson without repeating POST', (t) => {
+  const { component, requests } = setup(t);
+  const view = component();
+  view.edit({ kind: 'lesson', categoryId: 'c' });
+  view.save({
+    title: 'المد',
+    text: null,
+    displayOrder: 0,
+    categoryId: 'c',
+    image: new File(['x'], 'cover.png'),
+  });
+  requests.expectOne(path + '/contents').flush(lesson);
+  const cover = requests.expectOne(path + '/contents/l/cover');
+  assert.equal(cover.request.method, 'PUT');
+  assert.equal(cover.request.headers.get('X-Record-Version'), '4');
+  cover.flush({}, { status: 415, statusText: 'unsupported' });
+  requests.expectOne(path + '/categories').flush([]);
+  requests.expectOne(path + '/contents/l').flush(lesson);
+  requests.expectOne(path + '/contents/l/sections').flush([]);
+  assert.ok(view.mediaError());
+  assert.equal(view.lesson()?.id, lesson.id);
+  assert.equal(view.editor(), null);
+});
+test('media: private audio requests a bounded range from the admin endpoint', (t) => {
+  const { api, requests } = setup(t);
+  api.audioRange('part', 500, 999).subscribe();
+  const part = requests.expectOne(path + '/attachments/part/file');
+  assert.equal(part.request.headers.get('Range'), 'bytes=500-999');
+  part.flush(new ArrayBuffer(500), { status: 206, statusText: 'Partial Content' });
 });

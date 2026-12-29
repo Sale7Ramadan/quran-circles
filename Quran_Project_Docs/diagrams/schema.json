@@ -1769,6 +1769,16 @@
           "rule": "required"
         },
         {
+          "name": "UploadId",
+          "type": "uuid",
+          "rule": "required, UNIQUE"
+        },
+        {
+          "name": "OriginalSha256",
+          "type": "bytea",
+          "rule": "required, 32 bytes"
+        },
+        {
           "name": "FileType",
           "type": "smallint",
           "rule": "required"

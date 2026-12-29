@@ -56,6 +56,13 @@
           max="2147483647"
           required
       /></label>
+      @if (e.kind !== 'section') {
+        <app-image-picker
+          [libraryLabel]="e.kind === 'category' ? 'صورة التصنيف' : 'غلاف الدرس'"
+          [saved]="savedImage()"
+          [(change)]="image"
+        />
+      }
       @if (form.touched && form.invalid) {
         <p role="alert">تحقّق من الحقول المطلوبة واكتب ترتيباً صحيحاً من صفر فما فوق.</p>
       }

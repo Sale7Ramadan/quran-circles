@@ -47,10 +47,11 @@ public sealed partial class LibraryService
     }, ct);
 
     public Task DeleteCategoryAsync(Guid id, uint version, IPAddress? ip, CancellationToken ct) =>
-        WriteAsync(async user =>
+        WriteMediaAsync(null, async (user, obsolete) =>
         {
             var category = await library.LockCategoryAsync(id, ct) ?? throw Missing();
             CheckVersion(version, category.Version);
+            if (category.ImagePath != null) obsolete.Add(category.ImagePath);
             library.Remove(category);
             Log(user, AuditAction.LibraryCategoryDeleted, nameof(EducationalCategory), id, ip, Values(category), null);
             return true;
@@ -112,9 +113,11 @@ public sealed partial class LibraryService
     }, ct);
 
     public Task DeleteContentAsync(Guid id, uint version, IPAddress? ip, CancellationToken ct) =>
-        WriteAsync(async user =>
+        WriteMediaAsync(null, async (user, obsolete) =>
         {
             var content = await LockContentAsync(id, version, ct);
+            if (content.CoverImagePath != null) obsolete.Add(content.CoverImagePath);
+            obsolete.AddRange(await library.AttachmentKeysAsync(id, ct));
             library.Remove(content);
             Log(user, AuditAction.LibraryContentDeleted, nameof(EducationalContent), id, ip, Values(content), null);
             return true;

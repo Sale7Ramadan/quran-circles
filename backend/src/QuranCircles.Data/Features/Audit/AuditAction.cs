@@ -76,5 +76,10 @@ public enum AuditAction : short
     LibrarySectionCreated = 72,
     LibrarySectionUpdated = 73,
     LibrarySectionDeleted = 74,
-    LibrarySectionsReordered = 75
+    LibrarySectionsReordered = 75,
+    LibraryCategoryImageChanged = 76,
+    LibraryCoverChanged = 77,
+    LibraryAttachmentCreated = 78,
+    LibraryAttachmentDeleted = 79,
+    LibraryAttachmentsReordered = 80
 }

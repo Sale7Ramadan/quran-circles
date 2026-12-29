@@ -33,7 +33,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             };
             await ApiProblemDetails.WriteAsync(httpContext, image.Error switch
             {
-                ImageError.ScanUnavailable => "تعذّر فحص الصورة مؤقتاً.",
+                ImageError.ScanUnavailable => "تعذّر فحص الملف مؤقتاً.",
                 ImageError.Invalid => "الصورة تالفة أو متحركة أو خارج الحدود المسموحة.",
                 _ => null
             });

@@ -4,7 +4,7 @@ using QuranCircles.Data.Persistence;
 
 namespace QuranCircles.Data.Features.Library;
 
-internal sealed class LibraryRepository(QuranCirclesDbContext db) : ILibraryRepository
+internal sealed partial class LibraryRepository(QuranCirclesDbContext db) : ILibraryRepository
 {
     private IQueryable<EducationalContent> PublicContents() =>
         db.EducationalContents.AsNoTracking()
@@ -19,7 +19,7 @@ internal sealed class LibraryRepository(QuranCirclesDbContext db) : ILibraryRepo
     private IQueryable<EducationalSection> PublicSections()
     {
         var visible = PublicContents();
-        return db.EducationalSections.AsNoTracking()
+        return db.EducationalSections.AsNoTracking().Include(x => x.Attachments)
             .Where(section => visible.Any(content => content.Id == section.ContentId));
     }
 
@@ -66,7 +66,7 @@ internal sealed class LibraryRepository(QuranCirclesDbContext db) : ILibraryRepo
         db.EducationalContents.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
 
     public Task<List<EducationalSection>> GetAdminSectionsAsync(Guid contentId, CancellationToken ct) =>
-        OrderedSections(db.EducationalSections.AsNoTracking(), contentId).ToListAsync(ct);
+        OrderedSections(db.EducationalSections.AsNoTracking().Include(x => x.Attachments), contentId).ToListAsync(ct);
 
     private static IQueryable<EducationalSection> OrderedSections(IQueryable<EducationalSection> sections,
         Guid contentId) => sections.Where(x => x.ContentId == contentId)
@@ -83,7 +83,7 @@ internal sealed class LibraryRepository(QuranCirclesDbContext db) : ILibraryRepo
             """).SingleOrDefaultAsync(ct);
 
     public Task<EducationalSection?> EditableSectionAsync(Guid id, CancellationToken ct) =>
-        db.EducationalSections.SingleOrDefaultAsync(x => x.Id == id, ct);
+        db.EducationalSections.Include(x => x.Attachments).SingleOrDefaultAsync(x => x.Id == id, ct);
 
     public Task<Guid?> SectionParentAsync(Guid id, CancellationToken ct) =>
         db.EducationalSections.Where(x => x.Id == id).Select(x => (Guid?)x.ContentId).SingleOrDefaultAsync(ct);

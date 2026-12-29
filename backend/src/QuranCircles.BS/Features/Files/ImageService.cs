@@ -24,21 +24,33 @@ public sealed class ImageService(IFileStorage storage, FileUploadOptions limits,
     }
 
     // No DB lock while scanning, decoding or writing the new immutable file.
-    private async Task<string> UploadAsync(string folder, UploadedFile file, CancellationToken ct)
+    internal const string Categories = "library/categories";
+    internal const string Covers = "library/covers";
+    internal const string Educational = "library/images";
+
+    internal async Task<(string Key, long Size)> UploadAsync(string folder, UploadedFile file, CancellationToken ct)
     {
-        var bytes = await FileValidator.ReadImageAsync(file, limits.MaxImageBytes, ct);
+        int max = folder == Educational ? limits.MaxEducationalImageBytes : limits.MaxImageBytes;
+        var bytes = await FileValidator.ReadImageAsync(file, max, ct);
         LocalMalwareScanner.Check(bytes);
         ct.ThrowIfCancellationRequested();
-        var options = folder == Logos ? limits.MosqueLogo : limits.TeacherPhoto;
+        var options = folder switch
+        {
+            Logos => limits.MosqueLogo,
+            Photos => limits.TeacherPhoto,
+            Categories or Covers => limits.LibraryCover,
+            Educational => limits.LibraryImage,
+            _ => throw new ArgumentException(nameof(folder))
+        };
         using var processed = ImageProcessor.Process(bytes, limits, options);
-        return await storage.SaveAsync(folder, "webp", processed, ct);
+        return (await storage.SaveAsync(folder, "webp", processed, ct), processed.Length);
     }
 
     internal async Task<T> ChangeAsync<T>(string folder, UploadedFile? file,
         Func<string?, Task<(T Details, string? Previous)>> update,
         Func<string, CancellationToken, Task<bool>> isReferenced, CancellationToken ct)
     {
-        var key = file == null ? null : await UploadAsync(folder, file, ct);
+        var key = file == null ? null : (await UploadAsync(folder, file, ct)).Key;
         bool commitPossible = false;
         try
         {

@@ -168,6 +168,7 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   Manage DELETE "categories/$cid" 204 @{version=$category.version}
   Check ((Sql 'SELECT count(*) FROM "EducationalSections"') -eq 0) 'sections deleted with parent'
   Check ((Sql 'SELECT count(DISTINCT "Action") FROM "AuditLogs" WHERE "Action" BETWEEN 64 AND 75') -eq 12) 'all library actions audited'
+  . "$PSScriptRoot/library-media-checks.ps1"
   Write-Output "PASS: $checks assertions and $requests HTTPS checks"
 } finally {
   foreach($client in @($sa,$managerClient,$guest)){if($client){$client.Dispose()}}

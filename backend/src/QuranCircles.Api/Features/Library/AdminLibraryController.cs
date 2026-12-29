@@ -10,7 +10,7 @@ namespace QuranCircles.Api.Features.Library;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [ApiController, Authorize(Roles = Roles.SuperAdmin), Route("api/v1/admin/library")]
-public sealed class AdminLibraryController(LibraryService library) : ControllerBase
+public sealed partial class AdminLibraryController(LibraryService library) : ControllerBase
 {
     private IPAddress? Ip => HttpContext.Connection.RemoteIpAddress;
 

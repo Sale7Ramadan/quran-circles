@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229230158_AddLibraryMedia";
+    public override string LastMigrationId => "20261230000736_AddCircleHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -509,6 +509,12 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTime>("ValidFrom")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("ValidTo")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
@@ -518,13 +524,47 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CircleId", "DayOfWeek")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("\"ValidTo\" IS NULL");
+
+                b.HasIndex("CircleId", "ValidFrom");
 
                 b.ToTable("CircleSchedules", t =>
                     {
                         t.HasCheckConstraint("CK_CircleSchedules_Day", "\"DayOfWeek\" BETWEEN 0 AND 6");
 
+                        t.HasCheckConstraint("CK_CircleSchedules_Range", "\"IsActive\" = (\"ValidTo\" IS NULL) AND (\"ValidTo\" IS NULL OR \"ValidTo\" >= \"ValidFrom\")");
+
                         t.HasCheckConstraint("CK_CircleSchedules_Time", "\"EndTime\" > \"StartTime\"");
+                    });
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Circles.CircleSuspensionPeriod", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CircleId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CircleId")
+                    .IsUnique()
+                    .HasFilter("\"EndedAt\" IS NULL");
+
+                b.HasIndex("CircleId", "StartedAt");
+
+                b.ToTable("CircleSuspensionPeriods", t =>
+                    {
+                        t.HasCheckConstraint("CK_CircleSuspensionPeriods_Range", "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"StartedAt\"");
                     });
             });
 
@@ -2220,6 +2260,15 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("CircleId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("QuranCircles.Data.Features.Circles.CircleSuspensionPeriod", b =>
+            {
+                b.HasOne("QuranCircles.Data.Features.Circles.Circle", null)
+                    .WithMany()
+                    .HasForeignKey("CircleId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

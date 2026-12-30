@@ -819,5 +819,15 @@
 <path fill="none" stroke="#83909b" d="M682.87,-1765C698.88,-1765 715.2,-1765 730.65,-1765"/>
 <polygon fill="#83909b" stroke="#83909b" points="682.53,-1765 676.03,-1762.08 679.28,-1765 676.03,-1765 676.03,-1765 676.03,-1765 679.28,-1765 676.03,-1767.92 682.53,-1765 682.53,-1765"/>
 </g>
+<g id="history-node" class="node">
+<title>CircleSuspensionPeriods</title>
+<rect x="493" y="-267" width="161" height="21" fill="white" stroke="#267d70"/>
+<rect x="494" y="-266" width="159" height="19" fill="#267d70"/>
+<text text-anchor="middle" x="573.5" y="-253" font-family="DejaVu Sans" font-weight="bold" font-size="10" fill="white">CircleSuspensionPeriods</text>
+</g>
+<g id="history-edge" class="edge">
+<title>CircleSuspensionPeriods&#45;&gt;Circles</title>
+<path fill="none" stroke="#83909b" d="M654,-259.5 L661,-256.5 L654,-253.5 M654,-256.5 H661 L784,-254"/>
+</g>
 </g>
 </svg>

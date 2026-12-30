@@ -136,12 +136,14 @@
 <polygon fill="#267d70" stroke="transparent" points="16.5,-311.5 16.5,-334.5 150.5,-334.5 150.5,-311.5 16.5,-311.5"/>
 <text text-anchor="start" x="21.5" y="-320.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">CircleSchedules</text>
 <text text-anchor="start" x="20.5" y="-300.3" font-family="DejaVu Sans" font-size="9.00">Id : uuid PK</text>
-<text text-anchor="start" x="20.5" y="-282.3" font-family="DejaVu Sans" font-size="9.00">CircleId : uuid </text>
-<text text-anchor="start" x="20.5" y="-264.3" font-family="DejaVu Sans" font-size="9.00">DayOfWeek : smallint </text>
-<text text-anchor="start" x="20.5" y="-246.3" font-family="DejaVu Sans" font-size="9.00">StartTime : time </text>
-<text text-anchor="start" x="20.5" y="-228.3" font-family="DejaVu Sans" font-size="9.00">EndTime : time </text>
-<text text-anchor="start" x="20.5" y="-210.3" font-family="DejaVu Sans" font-size="9.00">IsActive : boolean </text>
-<text text-anchor="start" x="20.5" y="-192.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text>
+<text text-anchor="start" x="20.5" y="-286.3" font-family="DejaVu Sans" font-size="9.00">CircleId : uuid </text>
+<text text-anchor="start" x="20.5" y="-272.3" font-family="DejaVu Sans" font-size="9.00">DayOfWeek : smallint </text>
+<text text-anchor="start" x="20.5" y="-258.3" font-family="DejaVu Sans" font-size="9.00">StartTime : time </text>
+<text text-anchor="start" x="20.5" y="-244.3" font-family="DejaVu Sans" font-size="9.00">EndTime : time </text>
+<text text-anchor="start" x="20.5" y="-230.3" font-family="DejaVu Sans" font-size="9.00">IsActive : boolean </text>
+<text text-anchor="start" x="20.5" y="-216.3" font-family="DejaVu Sans" font-size="9.00">ValidFrom : timestamptz</text>
+<text text-anchor="start" x="20.5" y="-202.3" font-family="DejaVu Sans" font-size="9.00">ValidTo : timestamptz ?</text>
+<text text-anchor="start" x="20.5" y="-188.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz</text>
 <text text-anchor="start" x="20.5" y="-174.3" font-family="DejaVu Sans" font-size="9.00">UpdatedAt : timestamptz &#160;?</text>
 <polygon fill="none" stroke="#267d70" points="15.5,-167 15.5,-336 151.5,-336 151.5,-167 15.5,-167"/>
 </g>
@@ -178,6 +180,21 @@
 <path fill="none" stroke="#83909b" d="M172.7,-120.8C225.3,-150.21 291.02,-186.95 339.38,-213.98"/>
 <polygon fill="#83909b" stroke="#83909b" points="172.68,-120.79 168.43,-115.07 169.84,-119.21 167,-117.62 167,-117.62 167,-117.62 169.84,-119.21 165.58,-120.17 172.68,-120.79 172.68,-120.79"/>
 <text text-anchor="middle" x="251.5" y="-195.1" font-family="DejaVu Sans" font-size="8.00">CircleId,MosqueId</text>
+</g>
+<g id="history-node" class="node">
+<title>CircleSuspensionPeriods</title>
+<rect x="532" y="-396" width="199" height="108" fill="white" stroke="#267d70"/>
+<rect x="533" y="-395" width="197" height="23" fill="#267d70"/>
+<text text-anchor="middle" x="631.5" y="-379" font-family="DejaVu Sans" font-weight="bold" font-size="12" fill="white">CircleSuspensionPeriods</text>
+<text x="538" y="-355" font-family="DejaVu Sans" font-size="9">Id : uuid PK</text>
+<text x="538" y="-337" font-family="DejaVu Sans" font-size="9">CircleId : uuid</text>
+<text x="538" y="-319" font-family="DejaVu Sans" font-size="9">StartedAt : timestamptz</text>
+<text x="538" y="-301" font-family="DejaVu Sans" font-size="9">EndedAt : timestamptz ?</text>
+</g>
+<g id="history-edge" class="edge">
+<title>CircleSuspensionPeriods&#45;&gt;Circles</title>
+<path fill="none" stroke="#83909b" d="M532,-314 L525,-311 L532,-308 M532,-311 H525 L475,-311"/>
+<text x="502" y="-315" text-anchor="middle" font-family="DejaVu Sans" font-size="8">CircleId</text>
 </g>
 </g>
 </svg>

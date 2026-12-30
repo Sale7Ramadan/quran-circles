@@ -29,6 +29,7 @@ CircleLevels [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACIN
 Circles [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#267D70"><FONT COLOR="white"><B>Circles</B></FONT></TD></TR></TABLE>>];
 CircleTeachers [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#267D70"><FONT COLOR="white"><B>CircleTeachers</B></FONT></TD></TR></TABLE>>];
 CircleSchedules [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#267D70"><FONT COLOR="white"><B>CircleSchedules</B></FONT></TD></TR></TABLE>>];
+CircleSuspensionPeriods [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#267D70"><FONT COLOR="white"><B>CircleSuspensionPeriods</B></FONT></TD></TR></TABLE>>];
 StudentEnrollments [label=<<TABLE BORDER="1" COLOR="#267D70" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#267D70"><FONT COLOR="white"><B>StudentEnrollments</B></FONT></TD></TR></TABLE>>];
 }
 subgraph cluster_Education { label="Education"; color="#D8E0E7"; style=rounded;
@@ -77,6 +78,7 @@ Circles -> CircleLevels [label=""];
 CircleTeachers -> Circles [label=""];
 CircleTeachers -> TeacherMosques [label=""];
 CircleSchedules -> Circles [label=""];
+CircleSuspensionPeriods -> Circles [label=""];
 StudentEnrollments -> StudentMosques [label=""];
 StudentEnrollments -> Circles [label=""];
 CircleSessions -> Circles [label=""];

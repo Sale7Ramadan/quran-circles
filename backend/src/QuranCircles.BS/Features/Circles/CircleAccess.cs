@@ -107,12 +107,35 @@ public sealed class CircleAccess(IAccountRepository users, ISessionRepository se
             NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
         });
 
-    public void Pause(Circle circle, Guid actor, string reason, IPAddress? ip)
+    // The caller holds the circle row lock, or owns a new, uncommitted draft.
+    internal void StartSuspension(Circle circle, DateTime startedAt)
+    {
+        circle.IsActive = false;
+        circles.AddSuspension(new CircleSuspensionPeriod
+        {
+            Id = Guid.NewGuid(), CircleId = circle.Id, StartedAt = startedAt
+        });
+    }
+
+    internal async Task ResumeAsync(Circle circle, Guid actor, IPAddress? ip, CancellationToken ct)
+    {
+        if (circle.IsActive) return;
+        var period = await circles.OpenSuspensionAsync(circle.Id, ct) ?? throw new CircleException(CircleError.Conflict);
+        var now = Now;
+        if (now < period.StartedAt) throw new CircleException(CircleError.Conflict);
+        period.EndedAt = now;
+        circle.IsActive = true;
+        Touch(circle, actor);
+        Append(actor, circle, AuditAction.CircleActivated, ip, new { isActive = false }, new { isActive = true });
+    }
+
+    public void Pause(Circle circle, Guid actor, string? reason, IPAddress? ip, DateTime? startedAt = null)
     {
         if (!circle.IsActive) return;
-        circle.IsActive = false;
+        StartSuspension(circle, startedAt ?? Now);
         Touch(circle, actor);
-        Append(actor, circle, AuditAction.CircleDeactivated, ip, new { isActive = true }, new { isActive = false, reason });
+        Append(actor, circle, AuditAction.CircleDeactivated, ip, new { isActive = true },
+            reason == null ? new { isActive = false } : new { isActive = false, reason });
     }
 
     public static void Page(int page, int pageSize)

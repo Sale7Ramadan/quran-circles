@@ -4,7 +4,7 @@
 
 **الإصدار 1.1 | 2026-12-14**
 
-المخطط متزامن مع قاموس البيانات `03_Database_Design_AR.md`، ويضم 38 جدولاً و85 مرجع FK (بما فيها حقول المستخدم المنفذ للعملية). المراجع المركبة تعد علاقة واحدة. هذا تصميم منطقي، لا مخطط مستخرج من قاعدة بيانات منفذة.
+المخطط متزامن مع قاموس البيانات `03_Database_Design_AR.md`، ويضم 39 جدولاً و86 مرجع FK بعد M-09.1 (بما فيها حقول المستخدم المنفذ للعملية). المراجع المركبة تعد علاقة واحدة. هذا تصميم منطقي، لا مخطط مستخرج من قاعدة بيانات منفذة.
 
 ## 1. المخطط الكامل
 
@@ -46,7 +46,8 @@
 | Mosques | CircleLevels / Circles | عدة مستويات وحلقات |
 | CircleLevels | Circles | مستوى اختياري واحد للحلقة؛ عدة حلقات للمستوى |
 | Circles / TeacherMosques | CircleTeachers | تعيين نشط واحد للحلقة؛ عدة تعيينات تاريخية |
-| Circles | CircleSchedules | عدة أيام/مواعيد أسبوعية |
+| Circles | CircleSchedules | عدة نسخ زمنية، موعد حالي واحد لكل يوم أسبوعي |
+| Circles | CircleSuspensionPeriods | عدة فترات إيقاف، واحدة مفتوحة على الأكثر |
 | StudentMosques / Circles | StudentEnrollments | حلقة نشطة واحدة لعضوية الطالب، عدة تسجيلات تاريخية |
 | StudentEnrollments | RecitationRecords / RevisionRecords / HomeworkRecords / Examinations | عدة سجلات |
 | CircleTeachers | RecitationRecords / RevisionRecords / HomeworkRecords / Examinations / CircleSessions | عدة سجلات مرتبطة بالتعيين التاريخي |
@@ -86,7 +87,7 @@ flowchart LR
 - ملفات `.svg` للعرض في المتصفح أو داخل أدوات التصميم.
 - ملفات `.dot` قابلة للتعديل عبر Graphviz وإعادة التوليد بأمر `dot -Tsvg input.dot -o output.svg`.
 - `diagrams/schema.json` يحوي قاموس الحقول والمراجع بصيغة آلية لأدوات البرمجة؛ لا يحتوي كود migrations ولا يمثل عقد SQL نهائي.
-- تحققنا من وجود 38 جدولاً وتطابق أسماء حقول المراجع مع قاموس الحقول عند التوليد. يجب اختبار القيود فعلياً على PostgreSQL لاحقاً.
+- بعد M-09.1 يضم القاموس 39 جدولاً و86 علاقة. تشمل اختبارات PostgreSQL فهرس الموعد الحالي وفهرس الإيقاف المفتوح وقيود الفترات.
 
 ## تحديث NOT-03.B (معتمد)
 تمت إضافة LeaseUntil (timestamptz nullable) وClaimToken (uuid nullable) إلى NotificationOutbox في schema.json ومخطط العمليات التفصيلي ERD_05_Operations. المخططان العامان لا يعرضان الحقول، لذلك لم يحتاجا تغييراً؛ كان العدد بعد NOT-03.B هو 38 جدولاً و84 FK؛ علاقة فترة الارتباط أضيفت لاحقاً في NOT-03.C.

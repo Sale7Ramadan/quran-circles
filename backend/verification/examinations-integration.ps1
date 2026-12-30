@@ -53,7 +53,15 @@ $sa=$null;$managerClient=$null;$guardianClient=$null;$studentClient=$null;$teach
 try{
   $env:PGPASSWORD|Set-Content -LiteralPath "$tempdir/private-init" -Encoding ascii
   try{& $initdb -D $cluster -U postgres -A scram-sha-256 --pwfile="$tempdir/private-init" -E UTF8 --no-locale --no-sync | Out-Null}finally{Remove-Item -LiteralPath "$tempdir/private-init"}
-  & $pgctl -D $cluster -l "$tempdir/postgres.log" -o "-p $($env:PGPORT) -h 127.0.0.1 -k $tempdir" -w start | Out-Null
+  if ($IsWindows) {
+    # As in the attendance fixture, avoid keeping the PowerShell pipeline open in postgres.
+    $argsPg=@('-D',('"'+$cluster+'"'),'-l',('"'+$tempdir+'/postgres.log"'),'-o',('"-p '+$env:PGPORT+' -h 127.0.0.1"'),'-w','start')
+    $controller=Start-Process -FilePath $pgctl -WindowStyle Hidden -ArgumentList $argsPg -PassThru
+    $controller.WaitForExit()
+    if($controller.ExitCode -ne 0){throw 'Isolated PostgreSQL failed to start'}
+  } else {
+    & $pgctl -D $cluster -l "$tempdir/postgres.log" -o "-p $($env:PGPORT) -h 127.0.0.1 -k $tempdir" -w start | Out-Null
+  }
   $dbStarted=$true
   if((Sql 'SHOW data_directory').Replace('\','/')-ne $cluster.Replace('\','/')){throw 'Unexpected database target'}
   Sql "\getenv pw PROBE_LOGIN

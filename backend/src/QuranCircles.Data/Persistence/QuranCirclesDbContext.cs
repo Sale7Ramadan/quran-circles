@@ -41,6 +41,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<CircleLevel> CircleLevels => Set<CircleLevel>();
     public DbSet<Circle> Circles => Set<Circle>();
     public DbSet<CircleTeacherAssignment> CircleTeachers => Set<CircleTeacherAssignment>();
+    public DbSet<CircleSuspensionPeriod> CircleSuspensionPeriods => Set<CircleSuspensionPeriod>();
     public DbSet<CircleSchedule> CircleSchedules => Set<CircleSchedule>();
     public DbSet<StudentEnrollment> StudentEnrollments => Set<StudentEnrollment>();
     public DbSet<EducationLevel> EducationLevels => Set<EducationLevel>();
@@ -101,6 +102,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new CircleConfiguration());
         builder.ApplyConfiguration(new CircleTeacherAssignmentConfiguration());
         builder.ApplyConfiguration(new CircleScheduleConfiguration());
+        builder.ApplyConfiguration(new CircleSuspensionPeriodConfiguration());
         builder.ApplyConfiguration(new StudentEnrollmentConfiguration());
         builder.ApplyConfiguration(new EducationLevelConfiguration());
         builder.ApplyConfiguration(new MosqueConfiguration());

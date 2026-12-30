@@ -8,7 +8,8 @@ public sealed class AttendanceTime(TimeProvider clock, IConfiguration configurat
 {
     public string ZoneId { get; } = configuration["Attendance:TimeZoneId"] ?? "Asia/Damascus";
     private TimeZoneInfo Zone => TimeZoneInfo.FindSystemTimeZoneById(ZoneId);
-    public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime);
+    public DateOnly Today => LocalDate(clock.GetUtcNow().UtcDateTime);
+    public DateOnly LocalDate(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Zone));
     public DateOnly Date(string? value)
     {
         if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))

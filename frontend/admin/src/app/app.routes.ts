@@ -22,6 +22,12 @@ export const routes: Routes = [
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
+        path: 'reports',
+        title: 'التقارير | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
         path: 'library',
         canMatch: [superAdministratorGuard],
         title: 'المكتبة التعليمية | حلقات القرآن',

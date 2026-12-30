@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory)][string]$RollbackSql)
+param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory,ParameterSetName='Attendance')][string]$RollbackSql,
+  [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 $base=Join-Path $PSScriptRoot '../..'
@@ -106,6 +107,11 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   function Events {[int](Sql 'SELECT count(*) FROM "Notifications"')}
   function Audits {[int](Sql 'SELECT count(*) FROM "AuditLogs" WHERE "Action" BETWEEN 57 AND 60')}
   function Save($rows,[int]$expected=204){$null=Send $managerClient PATCH $url $expected @{students=@($rows)} $mt}
+  if ($ReportsOnly) {
+    . "$PSScriptRoot/reports-checks.ps1"
+    Write-Output "PASS: $checks assertions in reports workflow"
+    return
+  }
   $board=Board
   Check ($board.canWrite -and $board.timeZoneId-eq 'Asia/Damascus' -and $board.students.totalCount-eq 2 -and !$board.session) 'Damascus as-of roster read does not create a session'
   Check ($null-eq (A).status -and $null-eq (B).status) 'unrecorded is not absence'

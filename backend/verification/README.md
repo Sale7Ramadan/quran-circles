@@ -90,3 +90,16 @@ pwsh -NoLogo -NoProfile -File backend/verification/examinations-integration.ps1 
 Down يزيل جدولي الاختبارات ويحافظ على Audit وأكواد 61..63. السكربت يكتشف مسارات PostgreSQL 16 على Windows أو Linux. لا FCM أو إرسال فعلي.
 
 يعيد كل سكربت التحقق من data_directory قبل أي تجهيز، ويوقف API وPostgreSQL الخاصتين به في finally ويعيد متغيرات البيئة. يسمح بشرط فشل اصطناعي للتدقيق داخل القاعدة المؤقتة فقط لاختبار المعاملة؛ لا trigger جديد في التطبيق أو Migration. لا يعتمد على DOM أو يدعي نجاح الفحص المرئي.
+
+## M-09.2 • تقارير على PostgreSQL مؤقت في Windows
+
+من جذر المستودع بعد تثبيت أدوات المشروع، يبني الأمر ملف المخطط فقط. يجهز سكربت الحضور عنقود اختبار جديداً قبل استدعاء `reports-checks.ps1`. لا تشغّل الملف المساعد منفرداً.
+
+```powershell
+dotnet build backend/QuranCircles.slnx
+$probeSql = Join-Path $env:TEMP ("reports-" + [guid]::NewGuid() + ".sql")
+dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -ReportsOnly
+```
+
+تشمل الحالات الأدوار والعزل وسحب ربط الولي والتداخل والحذف ونسب كل الصفحات وتغطية الإيقاف والتاريخ والتصدير. اختبارات عميل الإدارة من `frontend/admin` بالأمر `npm.cmd test`. الفحص المرئي مستقل.

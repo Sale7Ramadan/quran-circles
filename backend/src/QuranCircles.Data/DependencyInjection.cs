@@ -10,6 +10,7 @@ using QuranCircles.Data.Features.Library;
 using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.Education;
+using QuranCircles.Data.Features.Reports;
 using QuranCircles.Data.Features.EducationLevels;
 using QuranCircles.Data.Features.Enrollments;
 using QuranCircles.Data.Features.Examinations;
@@ -83,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationInboxRepository, NotificationInboxRepository>();
         services.AddScoped<EducationQueries>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         services.AddScoped<IEducationContextRepository, EducationContextRepository>();
         services.AddScoped<IStudentEducationRepository, StudentEducationRepository>();

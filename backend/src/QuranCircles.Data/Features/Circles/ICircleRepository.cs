@@ -24,5 +24,7 @@ public interface ICircleRepository
     void Remove(Circle circle);
     void AddAssignment(CircleTeacherAssignment assignment);
     void AddSchedule(CircleSchedule schedule);
-    void RemoveSchedules(IEnumerable<CircleSchedule> schedules);
+    Task RemoveDraftSchedulesAsync(Guid circleId, CancellationToken ct);
+    void AddSuspension(CircleSuspensionPeriod period);
+    Task<CircleSuspensionPeriod?> OpenSuspensionAsync(Guid circleId, CancellationToken ct);
 }

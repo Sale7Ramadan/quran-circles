@@ -831,7 +831,7 @@
         {
           "name": "DayOfWeek",
           "type": "smallint",
-          "rule": "required, 0 Saturday .. 6 Friday, unique per circle"
+          "rule": "required, 0 Saturday .. 6 Friday, unique per circle when ValidTo is null"
         },
         {
           "name": "StartTime",
@@ -849,12 +849,47 @@
           "rule": "required"
         },
         {
+          "name": "ValidFrom",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "ValidTo",
+          "type": "timestamptz",
+          "rule": "?"
+        },
+        {
           "name": "CreatedAt",
           "type": "timestamptz",
           "rule": "required"
         },
         {
           "name": "UpdatedAt",
+          "type": "timestamptz",
+          "rule": "?"
+        }
+      ]
+    },
+    "CircleSuspensionPeriods": {
+      "group": "Circles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "uuid",
+          "rule": "PK"
+        },
+        {
+          "name": "CircleId",
+          "type": "uuid",
+          "rule": "required"
+        },
+        {
+          "name": "StartedAt",
+          "type": "timestamptz",
+          "rule": "required"
+        },
+        {
+          "name": "EndedAt",
           "type": "timestamptz",
           "rule": "?"
         }
@@ -2100,6 +2135,16 @@
     },
     {
       "child": "CircleSchedules",
+      "fields": [
+        "CircleId"
+      ],
+      "parent": "Circles",
+      "target": [
+        "Id"
+      ]
+    },
+    {
+      "child": "CircleSuspensionPeriods",
       "fields": [
         "CircleId"
       ],

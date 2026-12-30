@@ -234,12 +234,16 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   RejectSql ('SET ROLE probe_app; INSERT INTO "AttendanceRecords" '+$columns+' SELECT gen_random_uuid(), s."Id", r."StudentEnrollmentId", gen_random_uuid(), 1, now(), r."CreatedByUserId" FROM "AttendanceRecords" r CROSS JOIN "CircleSessions" s WHERE r."DeletedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM "AttendanceRecords" x WHERE x."CircleSessionId"=s."Id" AND x."StudentEnrollmentId"=r."StudentEnrollmentId" AND x."DeletedAt" IS NULL) LIMIT 1;') 'FK_AttendanceRecords_'
   RejectSql 'SET ROLE probe_app; UPDATE "CircleSessions" SET "StartTime"=''01:00'';' 'permission denied'
   RejectSql 'SET ROLE probe_app; DELETE FROM "AttendanceRecords" WHERE false;' 'permission denied'
+  . "$PSScriptRoot/circle-history-checks.ps1"
   $beforeAudit=[int](Sql 'SELECT count(*) FROM "AuditLogs"')
   & "$pg/psql.exe" -X -q -v ON_ERROR_STOP=1 -1 -f $RollbackSql > "$tempdir/down.log" 2>&1
   Check ([int](Sql 'SELECT count(*) FROM "AuditLogs"')-eq $beforeAudit) 'EF Down preserves immutable audit history after attendance writes'
   & "$pg/psql.exe" @sqlArgs > "$tempdir/reapply.log" 2>&1
   Check ([int](Sql 'SELECT count(*) FROM "AttendanceRecords"')-eq 0) 'EF full idempotent SQL reapplies feature'
-  Write-Output "PASS: $checks attendance workflow assertions on isolated PostgreSQL."
+  Check ((StateMatches) -and (CountOpen) -eq 1) 'upgrade starts exactly one period for each paused circle'
+  Check ((Sql 'SELECT count(DISTINCT start_at) FROM (SELECT "StartedAt" start_at FROM "CircleSuspensionPeriods" UNION ALL SELECT "ValidFrom" FROM "CircleSchedules") times') -eq 1) 'legacy data has one reliable history boundary'
+  Check ((Sql ('SELECT count(*) FROM "CircleSchedules"'+$filter+' AND "StartTime"=''16:00'' AND "ValidTo" IS NULL')) -eq 1) 'rollback and upgrade preserve the current timetable'
+  Write-Output "PASS: $checks attendance and history assertions on isolated PostgreSQL."
 }finally{
   foreach($client in @($sa,$managerClient,$guardianClient,$studentClient,$teacherClient)){if($client){$client.Dispose()}}
   if($apiProc-and !$apiProc.HasExited){$apiProc.Kill($true);$apiProc.WaitForExit()}

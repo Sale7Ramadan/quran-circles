@@ -27,7 +27,7 @@ public sealed class CircleLifecycle(ICircleRepository circles, CircleAccess acce
         foreach (var circle in roots)
         {
             EndAssignment(circle, byCircle[circle.Id], actor, endedAt, ip, "TeacherMembershipEnded");
-            access.Pause(circle, actor, "TeacherMembershipEnded", ip);
+            access.Pause(circle, actor, "TeacherMembershipEnded", ip, endedAt);
         }
     }
 

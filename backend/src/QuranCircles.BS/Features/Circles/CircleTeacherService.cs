@@ -70,8 +70,9 @@ public sealed class CircleTeacherService(ICircleRepository circles, CircleAccess
             var circle = await access.LockAsync(scope, mosqueId, id, version, ct);
             var assignment = await circles.CurrentAssignmentAsync(id, ct);
             if (assignment == null) return false;
-            lifecycle.EndAssignment(circle, assignment, scope.UserId, access.Now, ip, "TeacherRemoved");
-            access.Pause(circle, scope.UserId, "TeacherRemoved", ip);
+            var now = access.Now;
+            lifecycle.EndAssignment(circle, assignment, scope.UserId, now, ip, "TeacherRemoved");
+            access.Pause(circle, scope.UserId, "TeacherRemoved", ip, now);
             return true;
         }, ct);
 }

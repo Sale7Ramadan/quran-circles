@@ -91,7 +91,7 @@ internal sealed class CircleRepository(QuranCirclesDbContext db) : ICircleReposi
     {
         var query = from circle in Visible(scope, mosqueId)
                     join schedule in db.CircleSchedules on circle.Id equals schedule.CircleId
-                    where circle.Id == circleId
+                    where circle.Id == circleId && schedule.ValidTo == null
                     select schedule;
         if (!tracked) query = query.AsNoTracking();
         return await query.OrderBy(s => s.DayOfWeek).ToListAsync(ct);
@@ -137,5 +137,11 @@ internal sealed class CircleRepository(QuranCirclesDbContext db) : ICircleReposi
     public void Remove(Circle circle) => db.Circles.Remove(circle);
     public void AddAssignment(CircleTeacherAssignment assignment) => db.CircleTeachers.Add(assignment);
     public void AddSchedule(CircleSchedule schedule) => db.CircleSchedules.Add(schedule);
-    public void RemoveSchedules(IEnumerable<CircleSchedule> schedules) => db.CircleSchedules.RemoveRange(schedules);
+    public Task RemoveDraftSchedulesAsync(Guid circleId, CancellationToken ct) =>
+        db.CircleSchedules.Where(s => s.CircleId == circleId).ExecuteDeleteAsync(ct);
+
+    public void AddSuspension(CircleSuspensionPeriod period) => db.CircleSuspensionPeriods.Add(period);
+
+    public Task<CircleSuspensionPeriod?> OpenSuspensionAsync(Guid circleId, CancellationToken ct) =>
+        db.CircleSuspensionPeriods.SingleOrDefaultAsync(p => p.CircleId == circleId && p.EndedAt == null, ct);
 }

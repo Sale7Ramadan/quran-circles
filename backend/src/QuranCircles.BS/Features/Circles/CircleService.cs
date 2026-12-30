@@ -43,10 +43,11 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
             {
                 Id = Guid.NewGuid(), MosqueId = mosqueId, Name = Name(input.Name),
                 Description = Description(input.Description), Gender = Gender(input.Gender),
-                LevelId = input.LevelId, IsActive = false, CreatedAt = access.Now, CreatedByUserId = scope.UserId
+                LevelId = input.LevelId, CreatedAt = access.Now, CreatedByUserId = scope.UserId
             };
             if (teacher != null) CircleAccess.ValidateTeacher(circle, teacher);
             circles.Add(circle);
+            access.StartSuspension(circle, circle.CreatedAt);
             if (teacher != null)
                 circles.AddAssignment(new CircleTeacherAssignment
                 {
@@ -57,7 +58,8 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
                 circles.AddSchedule(new CircleSchedule
                 {
                     Id = Guid.NewGuid(), CircleId = circle.Id, DayOfWeek = schedule.DayOfWeek,
-                    StartTime = schedule.StartTime, EndTime = schedule.EndTime, IsActive = true, CreatedAt = access.Now
+                    StartTime = schedule.StartTime, EndTime = schedule.EndTime, IsActive = true,
+                    CreatedAt = circle.CreatedAt, ValidFrom = circle.CreatedAt
                 });
             access.Append(scope.UserId, circle, AuditAction.CircleCreated, ip, null,
                 new { circle.Name, circle.Description, circle.Gender, circle.LevelId, circle.IsActive, input.TeacherId, schedules });
@@ -128,16 +130,13 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
                 var teacher = current == null ? null : await teachers.GetAsync(scope, mosqueId, current.TeacherId, ct);
                 if (teacher == null || !teacher.Account.IsActive || teacher.JoinedAt > access.Now ||
                     teacher.MembershipId != current!.Assignment.TeacherMosqueId || current.Assignment.AssignedAt > access.Now ||
-                    !(await circles.SchedulesAsync(scope, mosqueId, id, false, ct)).Any(s => s.IsActive))
+                    (await circles.SchedulesAsync(scope, mosqueId, id, false, ct)).Count == 0)
                     throw new CircleException(CircleError.Conflict, "تفعيل الحلقة يتطلب معلماً فعالاً وموعداً أسبوعياً.");
                 CircleAccess.ValidateTeacher(circle, teacher);
             }
             if (circle.IsActive == active) return false;
-            var before = new { circle.IsActive };
-            circle.IsActive = active;
-            access.Touch(circle, scope.UserId);
-            access.Append(scope.UserId, circle, active ? AuditAction.CircleActivated : AuditAction.CircleDeactivated,
-                ip, before, new { circle.IsActive });
+            if (active) await access.ResumeAsync(circle, scope.UserId, ip, ct);
+            else access.Pause(circle, scope.UserId, null, ip);
             return true;
         }, ct);
 
@@ -149,8 +148,8 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
             var circle = await access.LockAsync(scope, mosqueId, id, version, ct);
             if (await circles.HasTeacherHistoryAsync(id, ct))
                 throw new CircleException(CircleError.Conflict, "الحلقة لها تاريخ تعيينات؛ أوقفها بدلاً من حذفها.");
-            var schedules = await circles.SchedulesAsync(scope, mosqueId, id, true, ct);
-            circles.RemoveSchedules(schedules);
+            var schedules = await circles.SchedulesAsync(scope, mosqueId, id, false, ct);
+            await circles.RemoveDraftSchedulesAsync(id, ct);
             circles.Remove(circle);
             access.Append(scope.UserId, circle, AuditAction.CircleDeleted, ip, new
             {

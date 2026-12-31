@@ -466,7 +466,11 @@ Base `/mosques/{mosqueId}/reports`: GET `/overview`, `/students`, `/teachers`, `
 
 ## API-13 — Audit
 
-GET `/audit-logs`, `/audit-logs/{id}` SuperAdmin؛ GET `/mosques/{mosqueId}/audit-logs`, `/mosques/{mosqueId}/audit-logs/{id}` للمدير ضمن النطاق. filters userId/mosqueId/action/entityType/entityId/fromDate/toDate/page/pageSize. الأحدث أولاً ثم Id. list summary فقط؛ detail JSONB OldValues/NewValues المسموحة، redact sensitive. لا POST/PATCH/DELETE ولا audit للـ GET العادي؛ security failures في Security Logs. Audit مع التعديل transaction، لا كلمات مرور/ hashes/tokens، لا حذف آلي في MVP، سياسة احتفاظ وأرشفة/خصوصية قبل الإنتاج.
+ضمن `/api/v1`، يقرأ مدير النظام `GET /audit-logs` و`GET /audit-logs/{id}`. يعمل المساران أيضاً تحت `/mosques/{mosqueId}` لمدير النظام ومدير الجامع بتعيين سارٍ وجامع فعّال. طلب سجل خارج نطاق الجامع يعيد 404. النطاق العام يتطلب مدير النظام.
+
+تقبل القائمة `userId` و`actorName` و`studentId` و`studentName` و`action` و`entityType` و`entityId` و`fromDate` و`toDate` و`page` و`pageSize` (1–100). تقبل القائمة العامة أيضاً `mosqueId`. التاريخان شاملان بتوقيت دمشق. البحث بجزء من الاسم المحفوظ، وللطالب أيضاً باسمه الحالي عند السماح به. يرتب الخادم حسب CreatedAt ثم Id تنازلياً.
+
+النتيجة `items, totalCount, page, pageSize`. معرّف السجل نص عشري لحفظ دقة bigint. التفاصيل `entry, oldValues, newValues` حسب قائمة الحقول المسموحة. لا IP أو أسرار في الرد ولا تخزين مؤقت. لا توجد مسارات كتابة أو حذف للسجل. تُحفظ كل عملية وتدقيقها في معاملة واحدة ولا تنشئ القراءة حدثاً جديداً. سياسة الأرشفة والاحتفاظ قبل الإنتاج.
 
 ## API-14 — المراجعة المعتمدة
 

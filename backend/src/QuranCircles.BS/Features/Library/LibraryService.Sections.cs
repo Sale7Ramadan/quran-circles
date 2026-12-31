@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Library.Models;
 using QuranCircles.Data.Features.Audit;
@@ -75,7 +76,7 @@ public sealed partial class LibraryService
         }
         Touch(parent, user);
         Log(user, AuditAction.LibrarySectionsReordered, nameof(EducationalContent), contentId, ip,
-            new { sectionIds = before }, new { sectionIds = ids });
+            new SectionsAudit(SectionIds: before), new SectionsAudit(SectionIds: ids));
         return true;
     }, ct);
 
@@ -88,5 +89,5 @@ public sealed partial class LibraryService
         return (parent, section);
     }
 
-    private static object Values(EducationalSection x) => new { x.ContentId, x.Title, x.Body, x.DisplayOrder };
+    private static SectionAudit Values(EducationalSection x) => new(x.ContentId, x.Title, x.Body, x.DisplayOrder);
 }

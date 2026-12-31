@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using static QuranCircles.BS.Features.Accounts.IdentityResultGuard;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.Circles;
@@ -17,7 +18,7 @@ using QuranCircles.Data.Features.Mosques.Models;
 namespace QuranCircles.BS.Features.Accounts;
 
 public sealed class AccountService(IAccountRepository users, ISessionRepository sessions, IUnitOfWork work,
-    IAuditRepository audit, ITeacherRepository teachers, IStudentRepository students,
+    AuditService audit, ITeacherRepository teachers, IStudentRepository students,
     IGuardianRepository guardians, IMosqueRepository mosques,
     ICurrentUser current, TimeProvider clock, CircleLifecycle circleLifecycle)
 {
@@ -37,7 +38,7 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
             Ensure(await users.AssignRoleAsync(admin, Roles.SuperAdmin));
             // Local provisioning has no pre-existing actor. This action identifies that exception.
             Append(admin.Id, admin.Id, AuditAction.InitialSuperAdminCreated, null,
-                newValues: """{"role":"SuperAdmin","isActive":true,"source":"LocalBootstrap"}""");
+                newValues: new BootstrapAudit("SuperAdmin", true, "LocalBootstrap"));
             return true;
         }, ct);
 
@@ -75,12 +76,10 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
                 throw new AccountException(AccountError.Conflict);
             var normalized = AccountPhone.Normalize(phone, required: live.Role == "Guardian");
             if (user.PhoneNumber == normalized) return new UserPhoneDetails(user.PhoneNumber, user.ConcurrencyStamp);
-            var before = JsonSerializer.Serialize(new { phoneNumber = user.PhoneNumber });
             user.PhoneNumber = normalized;
             user.UpdatedAt = Now;
             Ensure(await users.UpdateAsync(user));
-            Append(user.Id, user.Id, AuditAction.PhoneNumberChanged, ip, before,
-                JsonSerializer.Serialize(new { phoneNumber = user.PhoneNumber }));
+            Append(user.Id, user.Id, AuditAction.PhoneNumberChanged, ip);
             return new UserPhoneDetails(user.PhoneNumber, user.ConcurrencyStamp);
         }, ct);
 
@@ -119,8 +118,8 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
                 Ensure(await users.SetActiveAsync(user, enabled));
                 if (!enabled && await users.RoleAsync(target, ct) == "Teacher")
                     await circleLifecycle.PauseForTeacherAccountAsync(target, mosqueId, actor.UserId, ip, ct);
-                const string on = """{"isActive":true}""";
-                const string off = """{"isActive":false}""";
+                var on = new AccountStateAudit(true);
+                var off = new AccountStateAudit(false);
                 Append(actor.UserId, target, enabled ? AuditAction.AccountActivated : AuditAction.AccountDeactivated,
                     ip, enabled ? off : on, enabled ? on : off, mosqueId);
                 if (enabled) return true;
@@ -140,11 +139,7 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
         await guardians.ManagedAccountMosqueAsync(actorId, target, ct);
 
     private void Append(Guid actor, Guid user, AuditAction action, IPAddress? ip,
-        string? oldValues = null, string? newValues = null, Guid? mosqueId = null) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = mosqueId, EntityType = "User", EntityId = user.ToString(), Action = action,
-            IpAddress = ip, OldValues = oldValues, NewValues = newValues, CreatedAt = Now
-        });
+        AuditValues? oldValues = null, AuditValues? newValues = null, Guid? mosqueId = null) =>
+        audit.Append(actor, mosqueId, action, "User", user.ToString(), ip, oldValues, newValues);
 
 }

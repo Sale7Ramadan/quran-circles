@@ -6,6 +6,10 @@ public sealed class AuditLog
 {
     public long Id { get; set; }
     public required Guid UserId { get; init; }
+    // Null for historical rows written before name snapshots were introduced.
+    public string? ActorName { get; internal set; }
+    public Guid? StudentId { get; set; }
+    public string? StudentName { get; set; }
     public Guid? MosqueId { get; init; }
     public required AuditAction Action { get; init; }
     public required string EntityType { get; init; }

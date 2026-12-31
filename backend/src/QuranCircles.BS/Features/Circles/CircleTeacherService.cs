@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
@@ -55,7 +56,8 @@ public sealed class CircleTeacherService(ICircleRepository circles, CircleAccess
                 circles.AddAssignment(assignment);
                 access.Touch(circle, scope.UserId);
                 access.Append(scope.UserId, circle, AuditAction.CircleTeacherAssigned, ip, null,
-                    new { circleId = id, teacherId, teacherMosqueId = teacher.MembershipId, assignedAt = now }, assignment.Id);
+                    new AssignmentAudit(CircleId: id, TeacherId: teacherId, TeacherMosqueId: teacher.MembershipId,
+                        AssignedAt: now), assignment.Id);
                 await work.SaveChangesAsync(ct);
             }
             var entry = await circles.CurrentTeacherAsync(scope, mosqueId, id, ct) ?? throw new CircleException(CircleError.Missing);

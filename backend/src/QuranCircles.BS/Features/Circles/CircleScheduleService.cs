@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
@@ -24,7 +25,7 @@ public sealed class CircleScheduleService(ICircleRepository circles, CircleAcces
             await access.LockMosqueAsync(scope, mosqueId, ct);
             var circle = await access.LockAsync(scope, mosqueId, id, version, ct);
             var existing = await circles.SchedulesAsync(scope, mosqueId, id, true, ct);
-            var old = existing.Select(s => new { s.DayOfWeek, s.StartTime, s.EndTime, s.IsActive }).ToArray();
+            var old = existing.Select(s => new AuditSchedule(s.DayOfWeek, s.StartTime, s.EndTime, s.IsActive)).ToArray();
             var current = existing.Select(CircleMapping.Schedule).ToHashSet();
             if (!current.SetEquals(desired))
             {
@@ -49,7 +50,8 @@ public sealed class CircleScheduleService(ICircleRepository circles, CircleAcces
                 access.Touch(circle, scope.UserId);
                 if (desired.Count == 0) access.Pause(circle, scope.UserId, "SchedulesRemoved", ip, now);
                 access.Append(scope.UserId, circle, AuditAction.CircleSchedulesChanged, ip,
-                    new { schedules = old }, new { schedules = desired });
+                    new CircleAudit(Schedules: old), new CircleAudit(
+                        Schedules: desired.Select(x => new AuditSchedule(x.DayOfWeek, x.StartTime, x.EndTime)).ToArray()));
                 await work.SaveChangesAsync(ct);
             }
             return new CircleSchedulesResponse(circle.Version, desired);

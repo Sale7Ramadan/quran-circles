@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using Microsoft.Extensions.Logging;
 using QuranCircles.BS.Features.Files;
@@ -81,7 +82,7 @@ public sealed partial class LibraryService
             if (previous != null) obsolete.Add(previous);
             Log(user, cover ? AuditAction.LibraryCoverChanged : AuditAction.LibraryCategoryImageChanged,
                 cover ? nameof(EducationalContent) : nameof(EducationalCategory), id, ip,
-                new { hasImage = previous != null }, new { hasImage = key != null });
+                new ImageAudit(HasImage: previous != null), new ImageAudit(HasImage: key != null));
             return true;
         }, ct);
     }

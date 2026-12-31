@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using System.Security.Cryptography;
 using QuranCircles.BS.Features.Files;
@@ -57,7 +58,7 @@ public sealed partial class LibraryService
                 section.UpdatedAt = Now;
                 Touch(parent, user);
                 Log(user, AuditAction.LibraryAttachmentCreated, nameof(EducationalAttachment), item.Id, ip,
-                    null, item.Details());
+                    null, Snapshot(item));
                 await work.SaveChangesAsync(ct);
                 return new UploadResult(item.Details(), true, section.Version);
             }, ct);
@@ -88,7 +89,7 @@ public sealed partial class LibraryService
             library.Remove(item);
             section.UpdatedAt = Now;
             Touch(parent, user);
-            Log(user, AuditAction.LibraryAttachmentDeleted, nameof(EducationalAttachment), id, ip, item.Details(), null);
+            Log(user, AuditAction.LibraryAttachmentDeleted, nameof(EducationalAttachment), id, ip, Snapshot(item), null);
             return true;
         }, ct);
 
@@ -104,7 +105,10 @@ public sealed partial class LibraryService
             section.UpdatedAt = Now;
             Touch(parent, user);
             Log(user, AuditAction.LibraryAttachmentsReordered, nameof(EducationalSection), sectionId, ip,
-                new { attachmentIds = before }, new { attachmentIds = ids });
+                new AttachmentsAudit(AttachmentIds: before), new AttachmentsAudit(AttachmentIds: ids));
             return true;
         }, ct);
+
+    private static AttachmentAudit Snapshot(EducationalAttachment item) =>
+        new(item.Id, item.SectionId, item.Details().FileType, item.FileSizeBytes, item.DisplayOrder);
 }

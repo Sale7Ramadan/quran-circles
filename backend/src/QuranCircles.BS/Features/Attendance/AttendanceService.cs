@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Education;
@@ -52,7 +53,9 @@ public sealed class AttendanceService(IAttendanceRepository records, AttendanceA
             };
             records.Add(session);
             education.Append(actor.UserId, mosqueId, session.Id, "CircleSession", AuditAction.CircleSessionCreated,
-                null, new { session.CircleId, session.CircleTeacherId, session.SessionDate, session.StartTime, session.EndTime }, ip);
+                null, new SessionAudit(CircleId: session.CircleId, CircleTeacherId: session.CircleTeacherId,
+                    SessionDate: session.SessionDate, StartTime: session.StartTime,
+                    EndTime: session.EndTime), ip);
         }
         var existingIds = roster.Items.Where(r => r.Record != null).Select(r => r.Record!.Id).ToArray();
         var locked = (await records.LockRecordsAsync(existingIds, ct)).ToDictionary(r => r.Id);
@@ -72,7 +75,11 @@ public sealed class AttendanceService(IAttendanceRepository records, AttendanceA
                 };
                 records.Add(record);
                 education.Append(actor.UserId, mosqueId, record.Id, "AttendanceRecord", AuditAction.AttendanceCreated,
-                    null, new { input.StudentId, record.StudentEnrollmentId, record.CircleSessionId, record.Status, record.Notes }, ip);
+                    null, new AttendanceAudit(StudentId: input.StudentId,
+                        StudentEnrollmentId: record.StudentEnrollmentId,
+                        CircleSessionId: record.CircleSessionId, Status: (int)record.Status,
+                        Notes: record.Notes), ip,
+                    row.Context.StudentId, row.Context.StudentName);
                 if (status != AttendanceStatus.Present) events.Add(new(input.StudentId, record.Id, NotificationType.AbsenceRecorded));
             }
             else
@@ -80,12 +87,13 @@ public sealed class AttendanceService(IAttendanceRepository records, AttendanceA
                 var record = locked.GetValueOrDefault(row.Record.Id) ?? throw new EducationException(EducationError.Missing);
                 if (record.Version != input.Version || record.DeletedAt != null) throw new EducationException(EducationError.Conflict);
                 if (record.Status == status && record.Notes == notes) continue;
-                var before = new { record.Status, record.Notes };
+                var before = new AttendanceAudit(Status: (int)record.Status, Notes: record.Notes);
                 var changedStatus = record.Status != status;
                 var type = record.Status == AttendanceStatus.Present ? NotificationType.AbsenceRecorded : NotificationType.AttendanceCorrected;
                 record.Status = status; record.Notes = notes; record.UpdatedAt = now; record.UpdatedByUserId = actor.UserId;
                 education.Append(actor.UserId, mosqueId, record.Id, "AttendanceRecord", AuditAction.AttendanceUpdated,
-                    before, new { record.Status, record.Notes }, ip);
+                    before, new AttendanceAudit(Status: (int)record.Status, Notes: record.Notes), ip,
+                    row.Context.StudentId, row.Context.StudentName);
                 if (changedStatus) events.Add(new(input.StudentId, record.Id, type));
             }
         }
@@ -111,7 +119,9 @@ public sealed class AttendanceService(IAttendanceRepository records, AttendanceA
             if (record.Version != version) throw new EducationException(EducationError.Conflict);
             record.DeletedAt = education.Now; record.DeletedByUserId = actor.UserId;
             education.Append(actor.UserId, mosqueId, id, "AttendanceRecord", AuditAction.AttendanceDeleted,
-                new { record.Status, record.Notes }, new { record.DeletedAt }, ip);
+                new AttendanceAudit(Status: (int)record.Status, Notes: record.Notes),
+                new AttendanceAudit(DeletedAt: record.DeletedAt), ip,
+                entry.Context.StudentId, entry.Context.StudentName);
             if (record.Status != AttendanceStatus.Present)
                 await notifications.StageAsync(mosqueId, [new(entry.Context.StudentId, id, NotificationType.AttendanceCorrected)], ct);
             return true;

@@ -17,7 +17,7 @@ dotnet tool restore
 dotnet restore backend/QuranCircles.slnx
 dotnet build backend/QuranCircles.slnx --no-restore
 $probeSql = Join-Path $env:TEMP 'QuranCircles-Notifications-Up.sql'
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/notifications-inbox-integration.ps1 -SchemaSql $probeSql
 ```
@@ -29,7 +29,7 @@ dotnet tool restore
 dotnet restore backend/QuranCircles.slnx
 dotnet build backend/QuranCircles.slnx --no-restore
 $probeSql = Join-Path $env:TEMP 'QuranCircles-Devices-Up.sql'
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/devices-integration.ps1 -SchemaSql $probeSql
 ```
@@ -41,7 +41,7 @@ dotnet tool restore
 dotnet restore backend/QuranCircles.slnx
 dotnet build backend/QuranCircles.slnx --no-restore
 $probeSql = Join-Path $env:TEMP 'QuranCircles-Dispatch-Up.sql'
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/notifications-dispatch-integration.ps1 -SchemaSql $probeSql
 ```
@@ -61,9 +61,9 @@ dotnet restore backend/QuranCircles.slnx
 dotnet build backend/QuranCircles.slnx --no-restore
 $probeSql = Join-Path $env:TEMP 'QuranCircles-Attendance-Up.sql'
 $probeDown = Join-Path $env:TEMP 'QuranCircles-Attendance-Down.sql'
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'Up SQL generation failed' }
-dotnet ef migrations script AddCircleHistory AddRevisionsAndHomeworks --no-transactions --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --output $probeDown
+dotnet ef migrations script AddAuditSnapshots AddRevisionsAndHomeworks --no-transactions --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --output $probeDown
 if ($LASTEXITCODE -ne 0) { throw 'Down SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -RollbackSql $probeDown
 ```
@@ -80,9 +80,9 @@ dotnet restore backend/QuranCircles.slnx
 dotnet build backend/QuranCircles.slnx --no-restore
 $probeSql = Join-Path $env:TEMP 'QuranCircles-Examinations-Up.sql'
 $probeDown = Join-Path $env:TEMP 'QuranCircles-Examinations-Down.sql'
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 if ($LASTEXITCODE -ne 0) { throw 'Up SQL generation failed' }
-dotnet ef migrations script AddCircleHistory AddAttendance --no-transactions --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --output $probeDown
+dotnet ef migrations script AddAuditSnapshots AddAttendance --no-transactions --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --output $probeDown
 if ($LASTEXITCODE -ne 0) { throw 'Down SQL generation failed' }
 pwsh -NoLogo -NoProfile -File backend/verification/examinations-integration.ps1 -SchemaSql $probeSql -RollbackSql $probeDown
 ```
@@ -98,8 +98,24 @@ Down يزيل جدولي الاختبارات ويحافظ على Audit وأكو
 ```powershell
 dotnet build backend/QuranCircles.slnx
 $probeSql = Join-Path $env:TEMP ("reports-" + [guid]::NewGuid() + ".sql")
-dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
+dotnet ef migrations script 0 AddAuditSnapshots --project backend/src/QuranCircles.Data --startup-project backend/src/QuranCircles.Api --no-build --idempotent --no-transactions --output $probeSql
 pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -ReportsOnly
 ```
 
 تشمل الحالات الأدوار والعزل وسحب ربط الولي والتداخل والحذف وأعداد الطلاب والمعلمين والحلقات والحالات المسجّلة عبر الصفحات وتغطية الإيقاف والتاريخ والتصدير. اختبارات عميل الإدارة من `frontend/admin` بالأمر `npm.cmd test`. الفحص المرئي مستقل.
+
+## M-09.3 — التدقيق
+
+من جذر المشروع على Windows مع PostgreSQL 16. يعمل الفحص على عنقود مؤقت ويتحقق من مساره. يشمل التراجع الفعلي على هذه القاعدة فقط. لا تمرّر قاعدة التطوير ولا تشغّل ملف audit-checks منفرداً.
+
+```powershell
+dotnet build backend/QuranCircles.slnx
+if ($LASTEXITCODE) { throw 'Build failed' }
+$probeSql = Join-Path $env:TEMP ("audit-" + [guid]::NewGuid() + ".sql")
+$down = Join-Path $env:TEMP ("audit-down-" + [guid]::NewGuid() + ".sql")
+dotnet ef migrations script 0 AddAuditSnapshots -p backend/src/QuranCircles.Data -s backend/src/QuranCircles.Api --no-build --no-transactions --idempotent -o $probeSql
+if ($LASTEXITCODE) { throw 'Schema failed' }
+dotnet ef migrations script AddAuditSnapshots AddCircleHistory -p backend/src/QuranCircles.Data -s backend/src/QuranCircles.Api --no-build --no-transactions -o $down
+if ($LASTEXITCODE) { throw 'Down failed' }
+pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -AuditRollbackSql $down
+```

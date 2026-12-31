@@ -87,6 +87,13 @@
         >
       }
       <a
+        routerLink="/audit"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        ><app-icon name="audit" />سجل التدقيق</a
+      >
+      <a
         routerLink="/settings"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"

@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -11,7 +12,7 @@ using QuranCircles.Data.Persistence;
 namespace QuranCircles.BS.Features.EducationLevels;
 
 public sealed class EducationLevelService(IEducationLevelRepository levels, IAccountRepository users,
-    ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work,
+    ISessionRepository sessions, AuditService audit, IUnitOfWork work,
     ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -142,12 +143,8 @@ public sealed class EducationLevelService(IEducationLevelRepository levels, IAcc
 
     private void Append(Guid actor, int id, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?>? after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, EntityType = "EducationLevel", EntityId = id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            Action = action, OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, null, action, "EducationLevel", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ip,
+            AuditContract.Changes<LevelAudit>(before), AuditContract.Changes<LevelAudit>(after));
 
     private static Dictionary<string, object?> Values(EducationLevel level) => new()
     {

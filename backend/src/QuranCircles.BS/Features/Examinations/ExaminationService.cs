@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Education;
@@ -48,7 +49,7 @@ public sealed class ExaminationService(IExaminationRepository records, Education
             records.Add(record);
             foreach (var question in questions) records.Add(Question(record.Id, question));
             access.Append(actor.UserId, mosqueId, record.Id, "Examination", AuditAction.ExaminationCreated, null,
-                Snapshot(studentId, record, questions), ip);
+                Snapshot(studentId, record, questions), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.ExaminationCreated)], ct);
             await work.SaveChangesAsync(ct);
             return ExaminationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -81,7 +82,7 @@ public sealed class ExaminationService(IExaminationRepository records, Education
             await work.SaveChangesAsync(ct);
             foreach (var question in questions) records.Add(Question(record.Id, question));
             access.Append(actor.UserId, mosqueId, record.Id, "Examination", AuditAction.ExaminationUpdated, before,
-                Snapshot(studentId, record, questions), ip);
+                Snapshot(studentId, record, questions), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.ExaminationUpdated)], ct);
             await work.SaveChangesAsync(ct);
             return ExaminationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, id, false, ct)
@@ -98,8 +99,9 @@ public sealed class ExaminationService(IExaminationRepository records, Education
             EducationAccess.Writer(actor, entry.Context, "الاختبار");
             Version(record, version);
             record.DeletedAt = access.Now; record.DeletedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "Examination", AuditAction.ExaminationDeleted, new { deletedAt = (DateTime?)null },
-                new { deletedAt = record.DeletedAt }, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "Examination", AuditAction.ExaminationDeleted,
+                new DeletionAudit(),
+                new DeletionAudit(DeletedAt: record.DeletedAt), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.ExaminationDeleted)], ct);
             return true;
         }, ct);
@@ -199,10 +201,8 @@ public sealed class ExaminationService(IExaminationRepository records, Education
         return true;
     }
 
-    private static object Snapshot(Guid studentId, Examination record, IReadOnlyList<ExaminationQuestionInput> questions) => new
-    {
-        studentId, enrollmentId = record.StudentEnrollmentId, assignmentId = record.CircleTeacherId, record.CircleId,
-        record.Title, record.ExaminationAt, result = (short)record.Result, record.Notes,
-        questions = questions.Select(q => new { q.QuestionNumber, q.QuestionText, q.MaxScore, q.ObtainedScore, q.Notes })
-    };
+    private static ExamAudit Snapshot(Guid studentId, Examination record, IReadOnlyList<ExaminationQuestionInput> questions) =>
+        new(studentId, record.StudentEnrollmentId, record.CircleTeacherId, record.CircleId,
+            record.Title, record.ExaminationAt, (short)record.Result, record.Notes,
+            questions.Select(q => new AuditQuestion(q.QuestionNumber, q.QuestionText, q.MaxScore, q.ObtainedScore, q.Notes)).ToArray());
 }

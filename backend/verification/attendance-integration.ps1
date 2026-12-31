@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory,ParameterSetName='Attendance')][string]$RollbackSql,
-  [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly)
+  [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly,
+  [Parameter(Mandatory,ParameterSetName='Audit')][string]$AuditRollbackSql)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 $base=Join-Path $PSScriptRoot '../..'
@@ -107,6 +108,11 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   function Events {[int](Sql 'SELECT count(*) FROM "Notifications"')}
   function Audits {[int](Sql 'SELECT count(*) FROM "AuditLogs" WHERE "Action" BETWEEN 57 AND 60')}
   function Save($rows,[int]$expected=204){$null=Send $managerClient PATCH $url $expected @{students=@($rows)} $mt}
+  if ($AuditRollbackSql) {
+    . "$PSScriptRoot/audit-checks.ps1"
+    Write-Output "PASS: $checks assertions in audit workflow"
+    return
+  }
   if ($ReportsOnly) {
     . "$PSScriptRoot/reports-checks.ps1"
     Write-Output "PASS: $checks assertions in reports workflow"

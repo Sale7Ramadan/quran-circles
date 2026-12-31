@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -14,7 +15,7 @@ namespace QuranCircles.BS.Features.MosqueAdmins;
 
 public sealed class MosqueAdminAssignmentService(IMosqueAdminRepository admins, IMosqueRepository mosques,
     IAccountRepository users, ISessionRepository sessions, IUnitOfWork work,
-    IAuditRepository audit, ICurrentUser current, TimeProvider clock)
+    AuditService audit, ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -97,11 +98,6 @@ public sealed class MosqueAdminAssignmentService(IMosqueAdminRepository admins, 
 
     private void Append(Guid actor, MosqueAdminAssignment assignment, AuditAction action,
         IPAddress? ip, Dictionary<string, object?>? before, Dictionary<string, object?> after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = assignment.MosqueId, EntityType = "MosqueAdminAssignment",
-            EntityId = assignment.Id.ToString(), Action = action,
-            OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, assignment.MosqueId, action, "MosqueAdminAssignment", assignment.Id.ToString(), ip,
+            AuditContract.Changes<AdminAssignmentAudit>(before), AuditContract.Changes<AdminAssignmentAudit>(after));
 }

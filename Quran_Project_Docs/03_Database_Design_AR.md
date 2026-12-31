@@ -654,6 +654,8 @@ EntityId مرجع متعدد الأنواع؛ النوع يحدد الكيان،
 
 #### `AuditLogs`
 
+من M-09.3 يضيف `AddAuditSnapshots` ثلاثة حقول اختيارية. لا نملأ السجلات القديمة بأسماء اليوم. يقتصر تخزين القيم الجديدة وقراءة التفاصيل بما فيها القديمة على الحقول المسموحة لكل عملية. يُستبعد الهاتف واسما الوالدين ومسارات الملفات والأسرار. لا يغير الترحيل محتوى JSON القديم.
+
 Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغيرة فقط. EntityId مرجع عام وليس FK. نطاق IP وتقليل البيانات وسياسة الاحتفاظ قبل التشغيل.
 
 **تنفيذ M-01.4–M-02.1.** أُضيف الجدول بترحيل `AddAuditLogs`. يحتفظ `UserId` بمعرّف المنفذ. في حدث التهيئة الأول فقط يشير إلى الحساب المنشأ لعدم وجود منفذ مسجل، مع `source = LocalBootstrap`. يستبدل ترحيل `AddMosquesAndAdminAssignments` القيد المؤقت `CK_AuditLogs_NoMosqueYet` بالمفتاح الخارجي المعتمد إلى `Mosques`. يملك حساب التطبيق القراءة والإضافة فقط على الجدول.
@@ -669,8 +671,8 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | MosqueUpdated | 7 | الحقول المتغيرة فقط قبل التعديل وبعده |
 | MosqueActivated | 8 | حالة النشاط قبل التغيير وبعده |
 | MosqueDeactivated | 9 | حالة النشاط قبل التغيير وبعده |
-| MosqueAdminCreated | 10 | اسم الدخول والهاتف والحالة والدور الثابت |
-| MosqueAdminUpdated | 11 | الحقول المتغيرة من اسم الدخول والهاتف |
+| MosqueAdminCreated | 10 | اسم الدخول والحالة والدور الثابت |
+| MosqueAdminUpdated | 11 | اسم الدخول إن تغيّر |
 | MosqueAdminAssigned | 12 | المستخدم وتاريخ التعيين |
 | MosqueAdminAssignmentEnded | 13 | تاريخ انتهاء التعيين |
 | EducationLevelCreated | 14 | اسم التحصيل الدراسي وترتيبه وحالته |
@@ -679,16 +681,16 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | EducationLevelDeactivated | 17 | حالة النشاط قبل التغيير وبعده |
 | EducationLevelDeleted | 18 | لقطة بيانات المستوى المحذوف |
 | TeacherCreated | 19 | الحساب والملف والعضوية الأولى دون كلمة المرور |
-| TeacherUpdated | 20 | الحقول المتغيرة من الاسم واسم الدخول والهاتف |
+| TeacherUpdated | 20 | تغيّر الاسم أو اسم الدخول أو الصورة |
 | TeacherLinked | 21 | المعلم وتاريخ العضوية الجديدة |
 | TeacherMembershipEnded | 22 | تاريخ الانتهاء والمنفذ |
-| PhoneNumberChanged | 23 | الهاتف الشخصي قبل التعديل وبعده |
+| PhoneNumberChanged | 23 | حدث فقط، دون رقم الهاتف |
 | StudentCreated | 24 | الحساب وبيانات الطالب والعضوية الأولى دون كلمة المرور |
 | StudentUpdated | 25 | الحقول المتغيرة فقط في الملف وبيانات الحساب |
 | StudentMembershipEnded | 26 | الحالة والانتهاء قبل التغيير وبعده |
 | StudentRejoined | 27 | العضوية السابقة والفترة الجديدة |
 | GuardianCreated | 28 | الحساب والملف وأول ربط دون كلمة المرور |
-| GuardianUpdated | 29 | الحقول المتغيرة فقط من الاسم واسم الدخول والهاتف |
+| GuardianUpdated | 29 | تغيّر الاسم واسم الدخول |
 | GuardianLinked | 30 | الولي وتاريخ فترة الربط الجديدة |
 | GuardianLinkEnded | 31 | تاريخ انتهاء فترة الربط |
 | CircleLevelCreated | 32 | اسم المستوى ووصفه وترتيبه وحالته |
@@ -739,6 +741,9 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 |---|---|---|
 | `Id` | `bigint` | PK |
 | `UserId` | `uuid` | required |
+| `ActorName` | `varchar(256)` | اسم المنفّذ وقت الحدث، اختياري للسجلات السابقة |
+| `StudentId` | `uuid` | اختياري، مرجع تاريخي بلا قيد حذف أو FK |
+| `StudentName` | `varchar(200)` | اسم الطالب المعني وقت الحدث إن وُجد |
 | `MosqueId` | `uuid` | اختياري |
 | `Action` | `smallint` | required |
 | `EntityType` | `varchar(100)` | required |
@@ -1003,7 +1008,7 @@ Append-only للتطبيق؛ لا أسرار؛ حفظ الحقول المتغي�
 | Examinations | StudentEnrollmentId, ExaminationAt, Id |
 | Notifications | RecipientUserId, CreatedAt, Id؛ partial غير مقروء؛ StudentGuardianId (NOT-03.C)؛ CreatedAt, Id للتنظيف (NOT-06) |
 | NotificationOutbox | Partial Index (NextAttemptAt, Id) للمهام Pending؛ Partial Index (LeaseUntil, Id) للمهام Processing — معتمدان NOT-03.B |
-| AuditLogs | MosqueId, CreatedAt, Id؛ UserId/EntityType+EntityId حسب الاستعلام |
+| AuditLogs | (CreatedAt, Id)، (MosqueId, CreatedAt, Id)، (UserId, CreatedAt, Id)، (StudentId, CreatedAt, Id)، (EntityType, EntityId) |
 | UserSessions | UserId, RevokedAt |
 | RefreshTokens | TokenHash unique؛ SessionId لتتبع الجلسة |
 | UserDevices | UserId, IsActive؛ SessionId |

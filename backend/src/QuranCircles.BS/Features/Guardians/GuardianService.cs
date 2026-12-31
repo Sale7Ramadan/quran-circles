@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -13,7 +14,7 @@ using static QuranCircles.BS.Features.Accounts.IdentityResultGuard;
 namespace QuranCircles.BS.Features.Guardians;
 
 public sealed class GuardianService(IGuardianRepository guardians, IAccountRepository users,
-    ISessionRepository sessions, GuardianAccess access, IAuditRepository audit,
+    ISessionRepository sessions, GuardianAccess access, AuditService audit,
     IUnitOfWork work, ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -183,10 +184,7 @@ public sealed class GuardianService(IGuardianRepository guardians, IAccountRepos
 
     private void Append(Guid actor, Guid mosqueId, Guid guardianId, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?> after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = mosqueId, EntityType = "Guardian", EntityId = guardianId.ToString(),
-            Action = action, OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, mosqueId, action, "Guardian", guardianId.ToString(), ip,
+            AuditContract.Changes<GuardianAudit>(before), AuditContract.Changes<GuardianAudit>(after),
+            after.GetValueOrDefault("studentId") as Guid?);
 }

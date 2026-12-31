@@ -22,6 +22,12 @@ export const routes: Routes = [
       import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
+        path: 'audit',
+        title: 'سجل التدقيق | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/audit/audit.component').then((m) => m.AuditComponent),
+      },
+      {
         path: 'reports',
         title: 'التقارير | حلقات القرآن',
         loadComponent: () =>

@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
@@ -14,7 +15,8 @@ public sealed class CircleLifecycle(ICircleRepository circles, CircleAccess acce
         assignment.EndedAt = endedAt;
         access.Touch(circle, actor);
         access.Append(actor, circle, AuditAction.CircleTeacherAssignmentEnded, ip,
-            new { endedAt = (DateTime?)null }, new { endedAt, reason, circleId = circle.Id }, assignment.Id);
+            new AssignmentAudit(),
+            new AssignmentAudit(EndedAt: endedAt, Reason: reason, CircleId: circle.Id), assignment.Id);
     }
 
     public async Task EndForMembershipAsync(Guid mosqueId, Guid membershipId, Guid actor,

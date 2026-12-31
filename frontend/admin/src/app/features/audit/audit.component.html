@@ -1,0 +1,236 @@
+<div class="heading">
+  <div>
+    <p class="eyebrow">الإدارة</p>
+    <h1>سجل التدقيق</h1>
+    <p>تتبّع التغييرات حسب وقت حدوثها بتوقيت دمشق.</p>
+  </div>
+  @if (system() && context.selected(); as mosque) {
+    <label
+      >نطاق السجل
+      <select aria-label="نطاق السجل" [ngModel]="all()" (ngModelChange)="all.set($event)">
+        <option [ngValue]="false">{{ mosque.name }}</option>
+        <option [ngValue]="true">كل الجوامع وعمليات النظام</option>
+      </select>
+    </label>
+  }
+</div>
+@if (!scope()) {
+  <section class="panel empty">
+    <h2>اختر جامعاً لعرض سجلّه</h2>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <form (ngSubmit)="apply()" class="filters">
+    <label
+      >اسم الطالب<input
+        type="search"
+        name="student"
+        maxlength="200"
+        placeholder="ابحث بالاسم"
+        [ngModel]="draft().studentName"
+        (ngModelChange)="edit('studentName', $event)"
+    /></label>
+    <label
+      >منفّذ العملية<input
+        type="search"
+        name="actor"
+        maxlength="256"
+        placeholder="اسم المنفّذ"
+        [ngModel]="draft().actorName"
+        (ngModelChange)="edit('actorName', $event)"
+    /></label>
+    <label
+      >نوع العملية<select
+        name="action"
+        [ngModel]="draft().action"
+        (ngModelChange)="edit('action', $event)"
+      >
+        <option value="">كل العمليات</option>
+        @for (option of choices; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select></label
+    >
+    <label
+      >من تاريخ<input
+        type="date"
+        name="from"
+        min="1900-01-01"
+        [ngModel]="draft().fromDate"
+        (ngModelChange)="edit('fromDate', $event)"
+    /></label>
+    <label
+      >إلى تاريخ<input
+        type="date"
+        name="to"
+        min="1900-01-01"
+        [ngModel]="draft().toDate"
+        (ngModelChange)="edit('toDate', $event)"
+    /></label>
+    <div class="buttons">
+      <button type="submit" class="apply" [disabled]="invalid()">بحث</button>
+      <button type="button" (click)="reset()">إعادة ضبط</button>
+    </div>
+  </form>
+  @if (invalid()) {
+    <p role="alert">تاريخ البداية بعد تاريخ النهاية.</p>
+  } @else if (dirty()) {
+    <p role="status">اضغط «بحث» لتطبيق الفلاتر.</p>
+  }
+  <app-request-feedback [failure]="list.failure()" />
+  @if (list.failure()) {
+    <button (click)="list.reload()">إعادة المحاولة</button>
+  }
+  @if (list.loading()) {
+    <p role="status">جارٍ تحميل العمليات…</p>
+  }
+  @if (list.value(); as page) {
+    <section class="panel journal" aria-labelledby="log-title">
+      <div class="title">
+        <h2 id="log-title">
+          {{ all() && system() ? 'كل الجوامع وعمليات النظام' : context.selected()?.name }}
+        </h2>
+        <span>{{ page.totalCount }} عملية · الأحدث أولاً</span>
+      </div>
+      @if (page.items.length) {
+        <table aria-labelledby="log-title">
+          <thead>
+            <tr>
+              <th>العملية</th>
+              <th>منفّذ العملية</th>
+              <th>الطالب</th>
+              @if (all() && system()) {
+                <th>الجامع</th>
+              }
+              <th>التاريخ والوقت</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of page.items; track row.id) {
+              <tr>
+                <td>
+                  <button
+                    class="open"
+                    (click)="selected.set(row.id)"
+                    [attr.aria-label]="
+                      'تفاصيل ' + (actions[row.action] ?? 'عملية أخرى') + ' رقم ' + row.id
+                    "
+                  >
+                    {{ actions[row.action] ?? 'عملية أخرى' }} <app-icon name="arrow" />
+                  </button>
+                </td>
+                <td data-label="المنفّذ">
+                  <bdi>{{ row.actorName ?? 'اسم غير محفوظ' }}</bdi>
+                </td>
+                <td data-label="الطالب">
+                  <bdi>{{ row.studentName ?? '—' }}</bdi>
+                </td>
+                @if (all() && system()) {
+                  <td data-label="الجامع">{{ row.mosqueName ?? 'عامّ' }}</td>
+                }
+                <td data-label="التوقيت">
+                  <time [attr.datetime]="row.createdAt">{{ time(row.createdAt) }}</time>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-page-controls [page]="page" [disabled]="dirty()" (changed)="turn($event)" />
+      } @else {
+        <div class="empty">
+          <app-icon name="audit" />
+          <h3>لا توجد عمليات مطابقة</h3>
+          <p>جرّب اسماً آخر أو وسّع الفترة.</p>
+        </div>
+      }
+    </section>
+  }
+  @if (selected()) {
+    <p-dialog
+      [visible]="true"
+      [modal]="true"
+      [rtl]="true"
+      [draggable]="false"
+      [resizable]="false"
+      header="تفاصيل العملية"
+      closeAriaLabel="إغلاق"
+      [style]="{ width: 'min(46rem, calc(100vw - 2rem))' }"
+      (visibleChange)="!$event && selected.set(null)"
+    >
+      @if (detail.loading()) {
+        <p role="status">جارٍ تحميل التفاصيل…</p>
+      }
+      <app-request-feedback [failure]="detail.failure()" />
+      @if (detail.failure()) {
+        <button (click)="detail.reload()">إعادة المحاولة</button>
+      }
+      @if (detail.value(); as value) {
+        @let entry = value.entry;
+        <div class="title">
+          <h2>{{ actions[entry.action] ?? 'عملية أخرى' }}</h2>
+          <span>رقم {{ entry.id }}</span>
+        </div>
+        <dl>
+          <div>
+            <dt>منفّذ العملية</dt>
+            <dd>
+              <bdi>{{ entry.actorName ?? 'اسم غير محفوظ' }}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt>التوقيت في دمشق</dt>
+            <dd>{{ time(entry.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt>الجامع</dt>
+            <dd>{{ entry.mosqueName ?? 'عملية عامة' }}</dd>
+          </div>
+          <div>
+            <dt>الطالب</dt>
+            <dd>{{ entry.studentName ?? '—' }}</dd>
+          </div>
+        </dl>
+        @if (changes().length) {
+          <table aria-label="القيم المتغيّرة" class="changes">
+            <thead>
+              <tr>
+                <th>الحقل</th>
+                <th>قبل</th>
+                <th>بعد</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (change of changes(); track change.key) {
+                <tr>
+                  <td>{{ change.label }}</td>
+                  <td data-label="قبل">
+                    <bdi>{{ change.before }}</bdi>
+                  </td>
+                  <td data-label="بعد">
+                    <bdi>{{ change.after }}</bdi>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="empty">لا توجد قيم متغيّرة متاحة للعرض.</p>
+        }
+        <details>
+          <summary>معرّفات العملية</summary>
+          <p>
+            السجل <bdi>{{ entry.entityType }} · {{ entry.entityId }}</bdi>
+          </p>
+          <p>
+            المنفّذ <bdi>{{ entry.userId }}</bdi>
+          </p>
+          @if (entry.studentId) {
+            <p>
+              الطالب <bdi>{{ entry.studentId }}</bdi>
+            </p>
+          }
+        </details>
+      }
+    </p-dialog>
+  }
+}

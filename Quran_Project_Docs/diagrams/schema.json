@@ -1604,6 +1604,21 @@
           "rule": "required"
         },
         {
+          "name": "ActorName",
+          "type": "varchar(256)",
+          "rule": "?"
+        },
+        {
+          "name": "StudentId",
+          "type": "uuid",
+          "rule": "?"
+        },
+        {
+          "name": "StudentName",
+          "type": "varchar(200)",
+          "rule": "?"
+        },
+        {
           "name": "MosqueId",
           "type": "uuid",
           "rule": "?"

@@ -1,3 +1,5 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Education;
@@ -42,9 +44,11 @@ public sealed class HomeworkService(IHomeworkRepository records, EducationAccess
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.CreatedAt, context, now, "الواجب");
             records.Add(record);
             access.Append(actor.UserId, mosqueId, record.Id, "HomeworkRecord", AuditAction.HomeworkCreated, null,
-                new { studentId, enrollmentId = record.StudentEnrollmentId, assignmentId = record.CircleTeacherId,
-                    record.CircleId, record.CreatedAt, record.JuzNumber, record.FromPage, record.ToPage,
-                    record.Description, record.DueDate }, ip);
+                new HomeworkAudit(StudentId: studentId, EnrollmentId: record.StudentEnrollmentId,
+                    AssignmentId: record.CircleTeacherId, CircleId: record.CircleId,
+                    CreatedAt: record.CreatedAt, JuzNumber: record.JuzNumber,
+                    FromPage: record.FromPage, ToPage: record.ToPage,
+                    Description: record.Description, DueDate: record.DueDate), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.HomeworkCreated)], ct);
             await work.SaveChangesAsync(ct);
             return HomeworkMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -85,7 +89,9 @@ public sealed class HomeworkService(IHomeworkRepository records, EducationAccess
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.CreatedAt, entry.Context, now, "الواجب");
             if (after.Count == 0) return HomeworkMapping.Details(entry);
             record.UpdatedAt = now; record.UpdatedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "HomeworkRecord", AuditAction.HomeworkUpdated, before, after, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "HomeworkRecord", AuditAction.HomeworkUpdated,
+                AuditContract.Changes<HomeworkAudit>(before),
+                AuditContract.Changes<HomeworkAudit>(after), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.HomeworkUpdated)], ct);
             await work.SaveChangesAsync(ct);
             return HomeworkMapping.Details(await records.GetAsync(actor, mosqueId, studentId, id, false, ct)
@@ -102,8 +108,9 @@ public sealed class HomeworkService(IHomeworkRepository records, EducationAccess
             EducationAccess.Writer(actor, entry.Context, "الواجب");
             Version(record, version);
             record.DeletedAt = access.Now; record.DeletedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "HomeworkRecord", AuditAction.HomeworkDeleted, new { deletedAt = (DateTime?)null },
-                new { deletedAt = record.DeletedAt }, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "HomeworkRecord", AuditAction.HomeworkDeleted,
+                new DeletionAudit(),
+                new DeletionAudit(DeletedAt: record.DeletedAt), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.HomeworkDeleted)], ct);
             return true;
         }, ct);

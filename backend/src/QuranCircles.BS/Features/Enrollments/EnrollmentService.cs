@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
@@ -58,7 +59,8 @@ public sealed class EnrollmentService(IEnrollmentRepository enrollments, ICircle
         };
         enrollments.Add(enrollment);
         access.Append(scope.UserId, enrollment, AuditAction.StudentEnrolled, ip, null,
-            new { studentId, membershipId = student.MembershipId, circleId, enrolledAt = now });
+            new EnrollmentAudit(StudentId: studentId, MembershipId: student.MembershipId,
+                CircleId: circleId, EnrolledAt: now));
         await work.SaveChangesAsync(ct);
         return EnrollmentMapping.Details(await enrollments.GetAsync(scope, mosqueId, studentId, enrollment.Id, ct)
             ?? throw new EnrollmentException(EnrollmentError.Missing));
@@ -75,9 +77,9 @@ public sealed class EnrollmentService(IEnrollmentRepository enrollments, ICircle
             if (now < enrollment.EnrolledAt) throw new EnrollmentException(EnrollmentError.Conflict);
             enrollments.End(enrollment, scope.UserId, now);
             access.Append(scope.UserId, enrollment, AuditAction.StudentEnrollmentEnded, ip,
-                new { endedAt = (DateTime?)null },
-                new { studentId, membershipId = enrollment.StudentMosqueId, circleId = enrollment.CircleId,
-                    endedAt = now, reason = "EnrollmentEnded" });
+                new EnrollmentAudit(),
+                new EnrollmentAudit(StudentId: studentId, MembershipId: enrollment.StudentMosqueId,
+                    CircleId: enrollment.CircleId, EndedAt: now, Reason: "EnrollmentEnded"));
             return true;
         }, ct);
 
@@ -116,10 +118,12 @@ public sealed class EnrollmentService(IEnrollmentRepository enrollments, ICircle
             };
             enrollments.Add(next);
             access.Append(scope.UserId, next, AuditAction.StudentTransferred, ip,
-                new { enrollmentId = previous.Id, circleId = previous.CircleId, endedAt = (DateTime?)null },
-                new { previousEnrollmentId = previous.Id, enrollmentId = next.Id, studentId,
-                    membershipId = student.MembershipId, circleId = targetCircleId, enrolledAt = now,
-                    sourceEndedAt = now, reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim() });
+                new EnrollmentAudit(EnrollmentId: previous.Id, CircleId: previous.CircleId,
+                    EndedAt: null),
+                new EnrollmentAudit(PreviousEnrollmentId: previous.Id, EnrollmentId: next.Id,
+                    StudentId: studentId, MembershipId: student.MembershipId,
+                    CircleId: targetCircleId, EnrolledAt: now, SourceEndedAt: now,
+                    Reason: string.IsNullOrWhiteSpace(reason) ? null : reason.Trim()));
             await work.SaveChangesAsync(ct);
             return EnrollmentMapping.Details(await enrollments.GetAsync(scope, mosqueId, studentId, next.Id, ct)
                 ?? throw new EnrollmentException(EnrollmentError.Missing));

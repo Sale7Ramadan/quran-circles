@@ -1,0 +1,180 @@
+<div class="heading">
+  <div>
+    <p class="eyebrow">المتابعة اليومية</p>
+    <h1>التقارير</h1>
+    <p>{{ context.selected()?.name }}</p>
+  </div>
+  @if (read.value(); as report) {
+    <div class="actions">
+      <p-button
+        label="تصدير PDF"
+        [loading]="downloading() === 'pdf'"
+        [disabled]="!!downloading() || dirty()"
+        (onClick)="exportFile('pdf')"
+      />
+      <p-button
+        label="تصدير Excel"
+        [outlined]="true"
+        [loading]="downloading() === 'xlsx'"
+        [disabled]="!!downloading() || dirty()"
+        (onClick)="exportFile('xlsx')"
+      />
+    </div>
+  }
+</div>
+@if (!owner()) {
+  <section class="panel">
+    <h2>اختر جامعاً لعرض تقاريره</h2>
+    <a routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <nav class="kinds" aria-label="أنواع التقارير">
+    @for (k of kinds; track k) {
+      <button
+        type="button"
+        [attr.aria-current]="state().kind === k ? 'page' : null"
+        (click)="tab(k)"
+        [disabled]="!!downloading()"
+      >
+        {{ titles[k] }}
+      </button>
+    }
+  </nav>
+  <app-request-feedback [failure]="options.failure()" />
+  @if (options.failure()) {
+    <button class="link" (click)="options.reload()">إعادة تحميل الفلاتر</button>
+  }
+  <form class="filters" (ngSubmit)="apply()">
+    <label
+      >من تاريخ<input
+        name="from"
+        type="date"
+        min="1900-01-01"
+        [max]="today()"
+        required
+        [ngModel]="draft().from"
+        (ngModelChange)="change('from', $event)"
+    /></label>
+    <label
+      >إلى تاريخ<input
+        name="to"
+        type="date"
+        [min]="draft().from"
+        [max]="today()"
+        required
+        [ngModel]="draft().to"
+        (ngModelChange)="change('to', $event)"
+    /></label>
+    @for (k of keys; track k) {
+      <label
+        >{{ dimensions[k]
+        }}<select [name]="k" [ngModel]="draft()[k]" (ngModelChange)="change(k, $event)">
+          <option value="">الكل</option>
+          @for (item of choices()[k]; track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select></label
+      >
+    }
+    <div class="control">
+      <button class="apply" type="submit" [disabled]="invalid() || !!downloading()">تطبيق</button>
+      <button class="link" type="button" [disabled]="!!downloading()" (click)="reset()">
+        إعادة ضبط
+      </button>
+    </div>
+  </form>
+  @if (invalid()) {
+    <p class="error" role="alert">اختر فترة صحيحة حتى ٣٦٦ يوماً، تنتهي اليوم أو قبله.</p>
+  } @else if (dirty()) {
+    <p class="hint" role="status">اضغط «تطبيق» لتحديث النتائج قبل التصدير.</p>
+  }
+  @if (message()) {
+    <p class="error" role="alert">{{ message() }}</p>
+  }
+  @if (trail().length) {
+    <button class="link back" [disabled]="!!downloading()" (click)="back()">
+      العودة إلى {{ titles[trail().at(-1)!.kind] }}
+    </button>
+  }
+  <app-request-feedback [failure]="read.failure()" />
+  @if (read.failure()) {
+    <button class="link" (click)="read.reload()">إعادة المحاولة</button>
+  }
+  @if (read.loading()) {
+    <p role="status" class="empty">جارٍ إعداد التقرير…</p>
+  }
+  @if (read.value(); as report) {
+    @if (report.metrics.length) {
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">الجامع الآن</h2>
+        <dl>
+          @for (metric of report.metrics; track metric.label) {
+            <div>
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.value }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+    <section class="panel results" aria-labelledby="result-heading">
+      <div class="result-title">
+        <div>
+          <h2 id="result-heading">
+            {{ state().kind === 'overview' ? 'مقارنة الحلقات' : report.title }}
+          </h2>
+          @if (selectedFilters().length && !state().history) {
+            <p>{{ selectedFilters().join(' · ') }}</p>
+          }
+        </div>
+        <span dir="ltr">{{ report.from }} — {{ report.to }}</span>
+      </div>
+      @if (report.items.length) {
+        <table aria-labelledby="result-heading">
+          <thead>
+            <tr>
+              @for (label of report.columns; track $index) {
+                <th scope="col">{{ label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of report.items; track row.id) {
+              <tr>
+                @for (value of row.cells; track $index; let i = $index) {
+                  <td [attr.data-label]="report.columns[i]">
+                    @if (i === 0 && !state().history) {
+                      <button
+                        class="link subject"
+                        [disabled]="dirty() || !!downloading()"
+                        (click)="open(row.id)"
+                      >
+                        <bdi>{{ value }}</bdi><app-icon name="arrow" />
+                      </button>
+                    } @else {
+                      <bdi>{{ value ?? '—' }}</bdi>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (report.note) {
+          <p class="hint">{{ report.note }}</p>
+        }
+        <app-page-controls
+          [page]="report"
+          [disabled]="dirty() || !!downloading()"
+          (changed)="turn($event)"
+        />
+      } @else {
+        <div class="empty">
+          <app-icon name="reports" />
+          <h3>لا توجد نتائج لهذه الفترة</h3>
+          <p>جرّب تغيير الفترة أو إزالة أحد الفلاتر.</p>
+        </div>
+      }
+    </section>
+  }
+}

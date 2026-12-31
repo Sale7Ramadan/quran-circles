@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 
 const paths = {
+  reports: 'M3 3v18h18M8 16v-4m5 4V6m5 10V9',
   book: 'M12 5C8 2 4 3 2 4v15c3-2 7-2 10 0 3-2 7-2 10 0V4c-3-1-7-2-10 1Zm0 0v14',
   circles: 'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z',
   students: 'm2 9 10-5 10 5-10 5L2 9Zm4 3v5c4 3 8 3 12 0v-5m4-3v7',

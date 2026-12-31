@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Library.Models;
 using QuranCircles.Data.Features.Audit;
@@ -136,6 +137,6 @@ public sealed partial class LibraryService
         content.UpdatedByUserId = user;
     }
 
-    private static object Values(EducationalCategory x) => new { x.Name, x.Description, x.DisplayOrder, x.IsActive };
-    private static object Values(EducationalContent x) => new { x.CategoryId, x.Title, x.Description, x.DisplayOrder, x.IsPublished };
+    private static CategoryAudit Values(EducationalCategory x) => new(x.Name, x.Description, x.DisplayOrder, x.IsActive);
+    private static ContentAudit Values(EducationalContent x) => new(x.CategoryId, x.Title, x.Description, x.DisplayOrder, x.IsPublished);
 }

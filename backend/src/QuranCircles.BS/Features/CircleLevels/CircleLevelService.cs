@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -13,7 +14,7 @@ using QuranCircles.Data.Features.Mosques.Models;
 namespace QuranCircles.BS.Features.CircleLevels;
 
 public sealed class CircleLevelService(ICircleLevelRepository levels, IMosqueRepository mosques,
-    IAccountRepository users, ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work,
+    IAccountRepository users, ISessionRepository sessions, AuditService audit, IUnitOfWork work,
     ICurrentUser current, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -165,12 +166,8 @@ public sealed class CircleLevelService(ICircleLevelRepository levels, IMosqueRep
 
     private void Append(Guid actor, CircleLevel level, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?>? after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = level.MosqueId, EntityType = "CircleLevel", EntityId = level.Id.ToString(),
-            Action = action, OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, level.MosqueId, action, "CircleLevel", level.Id.ToString(), ip,
+            AuditContract.Changes<LevelAudit>(before), AuditContract.Changes<LevelAudit>(after));
 
     private static Dictionary<string, object?> Values(CircleLevel level) => new()
     {

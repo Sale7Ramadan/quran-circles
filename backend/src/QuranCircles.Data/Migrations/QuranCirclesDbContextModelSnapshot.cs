@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230000736_AddCircleHistory";
+    public override string LastMigrationId => "20261231112600_AddAuditSnapshots";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -266,7 +266,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("AttendanceRecords", t =>
                     {
-                        t.HasCheckConstraint("CK_AttendanceRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\"))");
+                        t.HasCheckConstraint("CK_AttendanceRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\"))");
 
                         t.HasCheckConstraint("CK_AttendanceRecords_Notes", "\"Notes\" IS NULL OR length(\"Notes\") <= 10000");
 
@@ -329,6 +329,10 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.Property<short>("Action")
                     .HasColumnType("smallint");
 
+                b.Property<string>("ActorName")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -354,16 +358,27 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("OldValues")
                     .HasColumnType("jsonb");
 
+                b.Property<Guid?>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("StudentName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
 
-                b.HasIndex("UserId");
+                b.HasIndex("CreatedAt", "Id");
 
                 b.HasIndex("EntityType", "EntityId");
 
                 b.HasIndex("MosqueId", "CreatedAt", "Id");
+
+                b.HasIndex("StudentId", "CreatedAt", "Id");
+
+                b.HasIndex("UserId", "CreatedAt", "Id");
 
                 b.ToTable("AuditLogs", t =>
                     {
@@ -770,7 +785,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("StudentEnrollments", t =>
                     {
-                        t.HasCheckConstraint("CK_StudentEnrollments_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"EnrolledAt\" AND \"EndedByUserId\" IS NOT NULL)");
+                        t.HasCheckConstraint("CK_StudentEnrollments_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\r\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"EnrolledAt\" AND \"EndedByUserId\" IS NOT NULL)");
                     });
             });
 
@@ -847,7 +862,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Examinations", t =>
                     {
-                        t.HasCheckConstraint("CK_Examinations_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\n\"ExaminationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_Examinations_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\r\n\"ExaminationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
 
                         t.HasCheckConstraint("CK_Examinations_Notes", "\"Notes\" IS NULL OR length(\"Notes\") <= 10000");
 
@@ -892,9 +907,9 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_ExaminationQuestions_Number", "\"QuestionNumber\" >= 1");
 
-                        t.HasCheckConstraint("CK_ExaminationQuestions_Scores", "((\"MaxScore\" IS NULL AND \"ObtainedScore\" IS NULL) OR\n (\"MaxScore\" IS NOT NULL AND \"ObtainedScore\" IS NOT NULL AND\n  \"MaxScore\" > 0 AND \"ObtainedScore\" >= 0 AND \"ObtainedScore\" <= \"MaxScore\"))");
+                        t.HasCheckConstraint("CK_ExaminationQuestions_Scores", "((\"MaxScore\" IS NULL AND \"ObtainedScore\" IS NULL) OR\r\n (\"MaxScore\" IS NOT NULL AND \"ObtainedScore\" IS NOT NULL AND\r\n  \"MaxScore\" > 0 AND \"ObtainedScore\" >= 0 AND \"ObtainedScore\" <= \"MaxScore\"))");
 
-                        t.HasCheckConstraint("CK_ExaminationQuestions_Text", "(\"QuestionText\" IS NULL OR length(\"QuestionText\") <= 10000) AND\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
+                        t.HasCheckConstraint("CK_ExaminationQuestions_Text", "(\"QuestionText\" IS NULL OR length(\"QuestionText\") <= 10000) AND\r\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
                     });
             });
 
@@ -1052,7 +1067,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("HomeworkRecords", t =>
                     {
-                        t.HasCheckConstraint("CK_HomeworkRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\"))");
+                        t.HasCheckConstraint("CK_HomeworkRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\"))");
 
                         t.HasCheckConstraint("CK_HomeworkRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
@@ -1419,7 +1434,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_Notifications_Content", "length(btrim(\"Title\")) > 0 AND length(btrim(\"Body\")) > 0");
 
-                        t.HasCheckConstraint("CK_Notifications_Education", "\"StudentId\" IS NOT NULL AND \"StudentGuardianId\" IS NOT NULL\nAND \"MosqueId\" IS NOT NULL AND \"EntityId\" IS NOT NULL");
+                        t.HasCheckConstraint("CK_Notifications_Education", "\"StudentId\" IS NOT NULL AND \"StudentGuardianId\" IS NOT NULL\r\nAND \"MosqueId\" IS NOT NULL AND \"EntityId\" IS NOT NULL");
 
                         t.HasCheckConstraint("CK_Notifications_ReadAt", "\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\"");
 
@@ -1487,11 +1502,11 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_NotificationOutbox_AttemptCount", "\"AttemptCount\" >= 0");
 
-                        t.HasCheckConstraint("CK_NotificationOutbox_State", "(\"Status\" = 1 AND \"NextAttemptAt\" IS NOT NULL AND \"ProcessedAt\" IS NULL\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL) OR\n(\"Status\" = 2 AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NULL\n    AND \"LeaseUntil\" IS NOT NULL AND \"ClaimToken\" IS NOT NULL) OR\n(\"Status\" IN (3, 4, 5) AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NOT NULL\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL)");
+                        t.HasCheckConstraint("CK_NotificationOutbox_State", "(\"Status\" = 1 AND \"NextAttemptAt\" IS NOT NULL AND \"ProcessedAt\" IS NULL\r\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL) OR\r\n(\"Status\" = 2 AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NULL\r\n    AND \"LeaseUntil\" IS NOT NULL AND \"ClaimToken\" IS NOT NULL) OR\r\n(\"Status\" IN (3, 4, 5) AND \"NextAttemptAt\" IS NULL AND \"ProcessedAt\" IS NOT NULL\r\n    AND \"LeaseUntil\" IS NULL AND \"ClaimToken\" IS NULL)");
 
                         t.HasCheckConstraint("CK_NotificationOutbox_Status", "\"Status\" BETWEEN 1 AND 5");
 
-                        t.HasCheckConstraint("CK_NotificationOutbox_Timestamps", "(\"NextAttemptAt\" IS NULL OR \"NextAttemptAt\" >= \"CreatedAt\") AND\n(\"LeaseUntil\" IS NULL OR \"LeaseUntil\" > \"CreatedAt\") AND\n(\"ProcessedAt\" IS NULL OR \"ProcessedAt\" >= \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_NotificationOutbox_Timestamps", "(\"NextAttemptAt\" IS NULL OR \"NextAttemptAt\" >= \"CreatedAt\") AND\r\n(\"LeaseUntil\" IS NULL OR \"LeaseUntil\" > \"CreatedAt\") AND\r\n(\"ProcessedAt\" IS NULL OR \"ProcessedAt\" >= \"CreatedAt\")");
                     });
             });
 
@@ -1540,7 +1555,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_UserDevices_LastSeenAt", "\"LastSeenAt\" >= \"CreatedAt\"");
 
-                        t.HasCheckConstraint("CK_UserDevices_Registration", "(\"IsActive\" AND \"FirebaseInstallationId\" IS NOT NULL) OR\n(NOT \"IsActive\" AND \"FirebaseInstallationId\" IS NULL)");
+                        t.HasCheckConstraint("CK_UserDevices_Registration", "(\"IsActive\" AND \"FirebaseInstallationId\" IS NOT NULL) OR\r\n(NOT \"IsActive\" AND \"FirebaseInstallationId\" IS NULL)");
                     });
             });
 
@@ -1624,11 +1639,11 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("RecitationRecords", t =>
                     {
-                        t.HasCheckConstraint("CK_RecitationRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\n\"RecitationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_RecitationRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\r\n\"RecitationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
 
                         t.HasCheckConstraint("CK_RecitationRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
-                        t.HasCheckConstraint("CK_RecitationRecords_Text", "(\"MemorizationText\" IS NULL OR length(\"MemorizationText\") <= 10000) AND\n(\"RecitationText\" IS NULL OR length(\"RecitationText\") <= 10000) AND\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
+                        t.HasCheckConstraint("CK_RecitationRecords_Text", "(\"MemorizationText\" IS NULL OR length(\"MemorizationText\") <= 10000) AND\r\n(\"RecitationText\" IS NULL OR length(\"RecitationText\") <= 10000) AND\r\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
                     });
             });
 
@@ -1709,11 +1724,11 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("RevisionRecords", t =>
                     {
-                        t.HasCheckConstraint("CK_RevisionRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\n\"RevisionAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_RevisionRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\r\n\"RevisionAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
 
                         t.HasCheckConstraint("CK_RevisionRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
-                        t.HasCheckConstraint("CK_RevisionRecords_Text", "(\"RevisionText\" IS NULL OR length(\"RevisionText\") <= 10000) AND\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
+                        t.HasCheckConstraint("CK_RevisionRecords_Text", "(\"RevisionText\" IS NULL OR length(\"RevisionText\") <= 10000) AND\r\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
                     });
             });
 
@@ -1808,7 +1823,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_UserSessions_Platform", "\"Platform\" IN (1, 2, 3)");
 
-                        t.HasCheckConstraint("CK_UserSessions_Timestamps", "\"ExpiresAt\" > \"CreatedAt\" AND \"LastUsedAt\" >= \"CreatedAt\"\nAND (\"RevokedAt\" IS NULL OR \"RevokedAt\" >= \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_UserSessions_Timestamps", "\"ExpiresAt\" > \"CreatedAt\" AND \"LastUsedAt\" >= \"CreatedAt\"\r\nAND (\"RevokedAt\" IS NULL OR \"RevokedAt\" >= \"CreatedAt\")");
                     });
             });
 
@@ -1921,7 +1936,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("StudentMosques", t =>
                     {
-                        t.HasCheckConstraint("CK_StudentMosques_Status", "(\"Status\" = 1 AND \"EndedAt\" IS NULL) OR\n(\"Status\" = 2 AND \"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\")");
+                        t.HasCheckConstraint("CK_StudentMosques_Status", "(\"Status\" = 1 AND \"EndedAt\" IS NULL) OR\r\n(\"Status\" = 2 AND \"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\")");
                     });
             });
 
@@ -2018,7 +2033,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("TeacherMosques", t =>
                     {
-                        t.HasCheckConstraint("CK_TeacherMosques_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\" AND \"EndedByUserId\" IS NOT NULL)");
+                        t.HasCheckConstraint("CK_TeacherMosques_End", "(\"EndedAt\" IS NULL AND \"EndedByUserId\" IS NULL) OR\r\n(\"EndedAt\" IS NOT NULL AND \"EndedAt\" >= \"JoinedAt\" AND \"EndedByUserId\" IS NOT NULL)");
                     });
             });
 

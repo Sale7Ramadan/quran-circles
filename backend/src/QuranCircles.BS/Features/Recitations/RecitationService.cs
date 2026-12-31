@@ -1,3 +1,5 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Education;
@@ -44,9 +46,12 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RecitationAt, context, now, "التسميع");
             records.Add(record);
             access.Append(actor.UserId, mosqueId, record.Id, "RecitationRecord", AuditAction.RecitationCreated, null,
-                new { studentId, enrollmentId = record.StudentEnrollmentId, assignmentId = record.CircleTeacherId,
-                    record.CircleId, record.RecitationAt, record.JuzNumber, record.FromPage, record.ToPage,
-                    record.MemorizationText, record.RecitationText, record.Notes }, ip);
+                new RecitationAudit(StudentId: studentId, EnrollmentId: record.StudentEnrollmentId,
+                    AssignmentId: record.CircleTeacherId, CircleId: record.CircleId,
+                    RecitationAt: record.RecitationAt, JuzNumber: record.JuzNumber,
+                    FromPage: record.FromPage, ToPage: record.ToPage,
+                    MemorizationText: record.MemorizationText,
+                    RecitationText: record.RecitationText, Notes: record.Notes), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.RecitationCreated)], ct);
             await work.SaveChangesAsync(ct);
             return RecitationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -89,7 +94,9 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RecitationAt, entry.Context, now, "التسميع");
             if (after.Count == 0) return RecitationMapping.Details(entry);
             record.UpdatedAt = now; record.UpdatedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "RecitationRecord", AuditAction.RecitationUpdated, before, after, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "RecitationRecord", AuditAction.RecitationUpdated,
+                AuditContract.Changes<RecitationAudit>(before),
+                AuditContract.Changes<RecitationAudit>(after), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RecitationUpdated)], ct);
             await work.SaveChangesAsync(ct);
             return RecitationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, id, false, ct)
@@ -106,8 +113,9 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
             EducationAccess.Writer(actor, entry.Context, "التسميع");
             Version(record, version);
             record.DeletedAt = access.Now; record.DeletedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "RecitationRecord", AuditAction.RecitationDeleted, new { deletedAt = (DateTime?)null },
-                new { deletedAt = record.DeletedAt }, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "RecitationRecord", AuditAction.RecitationDeleted,
+                new DeletionAudit(),
+                new DeletionAudit(DeletedAt: record.DeletedAt), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RecitationDeleted)], ct);
             return true;
         }, ct);

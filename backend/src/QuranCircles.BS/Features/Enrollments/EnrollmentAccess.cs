@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -18,7 +19,7 @@ namespace QuranCircles.BS.Features.Enrollments;
 
 public sealed class EnrollmentAccess(IAccountRepository users, IMosqueRepository mosques,
     IStudentRepository students, IEnrollmentRepository enrollments, ISessionRepository sessions,
-    ICurrentUser current, IAuditRepository audit, IUnitOfWork work, TimeProvider clock)
+    ICurrentUser current, AuditService audit, IUnitOfWork work, TimeProvider clock)
 {
     public DateTime Now => clock.GetUtcNow().UtcDateTime;
     public MosqueScope Scope() => ToScope(current.Session.UserId, current.Session.Role);
@@ -78,14 +79,10 @@ public sealed class EnrollmentAccess(IAccountRepository users, IMosqueRepository
             throw new EnrollmentException(EnrollmentError.Conflict, "الحلقة موقوفة أو جنسها غير متوافق مع الطالب.");
     }
 
-    public void Append(Guid actor, StudentEnrollment enrollment, AuditAction action, IPAddress? ip,
-        object? before, object? after) => audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = enrollment.MosqueId, EntityType = "StudentEnrollment",
-            EntityId = enrollment.Id.ToString(), Action = action,
-            OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+    internal void Append(Guid actor, StudentEnrollment enrollment, AuditAction action, IPAddress? ip,
+        EnrollmentAudit? before, EnrollmentAudit? after) =>
+        audit.Append(actor, enrollment.MosqueId, action, "StudentEnrollment", enrollment.Id.ToString(), ip,
+            before, after, after?.StudentId);
 
     public static void Page(int page, int size, string? search = null)
     {

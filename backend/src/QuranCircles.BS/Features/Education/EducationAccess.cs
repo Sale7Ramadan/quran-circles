@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -12,7 +13,7 @@ using QuranCircles.Data.Persistence;
 namespace QuranCircles.BS.Features.Education;
 
 public sealed class EducationAccess(IAccountRepository users, ISessionRepository sessions, ICurrentUser current,
-    IEducationContextRepository contexts, IUnitOfWork work, IAuditRepository audit, TimeProvider clock,
+    IEducationContextRepository contexts, IUnitOfWork work, AuditService audit, TimeProvider clock,
     QuranPageRangeValidator pages)
 {
     public const int MaxTextLength = 10000;
@@ -94,13 +95,9 @@ public sealed class EducationAccess(IAccountRepository users, ISessionRepository
         return new(page, size, enrollmentId, first, last);
     }
 
-    public void Append(Guid actor, Guid mosqueId, Guid recordId, string entityType, AuditAction action,
-        object? before, object? after, IPAddress? ip) => audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = mosqueId, EntityType = entityType, EntityId = recordId.ToString(),
-            Action = action, OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+    internal void Append(Guid actor, Guid mosqueId, Guid recordId, string entityType, AuditAction action,
+        AuditValues? before, AuditValues? after, IPAddress? ip, Guid? studentId = null, string? studentName = null) =>
+        audit.Append(actor, mosqueId, action, entityType, recordId.ToString(), ip, before, after, studentId, studentName);
 
     public async Task<T> TransactionAsync<T>(Func<Task<T>> operation, CancellationToken ct)
     {

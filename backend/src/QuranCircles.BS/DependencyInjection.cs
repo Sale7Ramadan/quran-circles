@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Attendance;
@@ -39,6 +40,8 @@ public static class DependencyInjection
             .AddScoped<AttendanceReadService>()
             .AddScoped<AttendanceService>()
             .AddScoped<ReportService>()
+            .AddScoped<AuditService>()
+            .AddScoped<AuditReadService>()
             .AddScoped<StudentEducationService>()
             .AddScoped<RecitationService>()
             .AddScoped<RecitationReadService>()

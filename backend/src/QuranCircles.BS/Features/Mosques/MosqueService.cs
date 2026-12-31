@@ -1,6 +1,7 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Files;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -13,7 +14,7 @@ using QuranCircles.Data.Features.Mosques.Models;
 namespace QuranCircles.BS.Features.Mosques;
 
 public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository users,
-    ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work,
+    ISessionRepository sessions, AuditService audit, IUnitOfWork work,
     ICurrentUser current, TimeProvider clock, ImageService images)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -223,12 +224,8 @@ public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository 
 
     private void Append(Guid actor, Guid id, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?> after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = id, EntityType = "Mosque", EntityId = id.ToString(),
-            Action = action, OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, id, action, "Mosque", id.ToString(), ip,
+            AuditContract.Changes<MosqueAudit>(before), AuditContract.Changes<MosqueAudit>(after));
 
     private static MosqueDetails Details(Mosque mosque) => new(mosque.Id, mosque.Name,
         mosque.Description, mosque.Address, mosque.PhoneNumber, mosque.IsActive,

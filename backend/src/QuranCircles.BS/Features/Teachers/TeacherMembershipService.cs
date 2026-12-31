@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.Circles;
@@ -14,7 +15,7 @@ using QuranCircles.Data.Features.Mosques.Models;
 namespace QuranCircles.BS.Features.Teachers;
 
 public sealed class TeacherMembershipService(ITeacherRepository teachers, IAccountRepository users,
-    IMosqueRepository mosques, ISessionRepository sessions, IAuditRepository audit,
+    IMosqueRepository mosques, ISessionRepository sessions, AuditService audit,
     IUnitOfWork work, ICurrentUser current, TimeProvider clock, CircleLifecycle circleLifecycle)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -96,11 +97,6 @@ public sealed class TeacherMembershipService(ITeacherRepository teachers, IAccou
 
     private void Append(Guid actor, TeacherMosqueMembership membership, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?> after) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = membership.MosqueId, EntityType = "TeacherMosqueMembership",
-            EntityId = membership.Id.ToString(), Action = action,
-            OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+        audit.Append(actor, membership.MosqueId, action, "TeacherMosqueMembership", membership.Id.ToString(), ip,
+            AuditContract.Changes<TeacherMembershipAudit>(before), AuditContract.Changes<TeacherMembershipAudit>(after));
 }

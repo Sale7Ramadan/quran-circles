@@ -1,3 +1,5 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Education;
@@ -43,9 +45,11 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RevisionAt, context, now, "المراجعة");
             records.Add(record);
             access.Append(actor.UserId, mosqueId, record.Id, "RevisionRecord", AuditAction.RevisionCreated, null,
-                new { studentId, enrollmentId = record.StudentEnrollmentId, assignmentId = record.CircleTeacherId,
-                    record.CircleId, record.RevisionAt, record.JuzNumber, record.FromPage, record.ToPage,
-                    record.RevisionText, record.Notes }, ip);
+                new RevisionAudit(StudentId: studentId, EnrollmentId: record.StudentEnrollmentId,
+                    AssignmentId: record.CircleTeacherId, CircleId: record.CircleId,
+                    RevisionAt: record.RevisionAt, JuzNumber: record.JuzNumber,
+                    FromPage: record.FromPage, ToPage: record.ToPage,
+                    RevisionText: record.RevisionText, Notes: record.Notes), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.RevisionCreated)], ct);
             await work.SaveChangesAsync(ct);
             return RevisionMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -87,7 +91,9 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RevisionAt, entry.Context, now, "المراجعة");
             if (after.Count == 0) return RevisionMapping.Details(entry);
             record.UpdatedAt = now; record.UpdatedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "RevisionRecord", AuditAction.RevisionUpdated, before, after, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "RevisionRecord", AuditAction.RevisionUpdated,
+                AuditContract.Changes<RevisionAudit>(before),
+                AuditContract.Changes<RevisionAudit>(after), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RevisionUpdated)], ct);
             await work.SaveChangesAsync(ct);
             return RevisionMapping.Details(await records.GetAsync(actor, mosqueId, studentId, id, false, ct)
@@ -104,8 +110,9 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
             EducationAccess.Writer(actor, entry.Context, "المراجعة");
             Version(record, version);
             record.DeletedAt = access.Now; record.DeletedByUserId = actor.UserId;
-            access.Append(actor.UserId, mosqueId, record.Id, "RevisionRecord", AuditAction.RevisionDeleted, new { deletedAt = (DateTime?)null },
-                new { deletedAt = record.DeletedAt }, ip);
+            access.Append(actor.UserId, mosqueId, record.Id, "RevisionRecord", AuditAction.RevisionDeleted,
+                new DeletionAudit(),
+                new DeletionAudit(DeletedAt: record.DeletedAt), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, id, NotificationType.RevisionDeleted)], ct);
             return true;
         }, ct);

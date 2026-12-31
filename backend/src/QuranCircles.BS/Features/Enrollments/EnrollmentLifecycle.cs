@@ -1,3 +1,4 @@
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Enrollments;
@@ -16,7 +17,8 @@ public sealed class EnrollmentLifecycle(IEnrollmentRepository enrollments, Enrol
             throw new EnrollmentException(EnrollmentError.Conflict);
         enrollments.End(row, actor, endedAt);
         access.Append(actor, row, AuditAction.StudentEnrollmentEnded, ip,
-            new { endedAt = (DateTime?)null },
-            new { studentId, membershipId, circleId = row.CircleId, endedAt, reason = "StudentMembershipEnded" });
+            new EnrollmentAudit(),
+            new EnrollmentAudit(StudentId: studentId, MembershipId: membershipId, CircleId: row.CircleId,
+                    EndedAt: endedAt, Reason: "StudentMembershipEnded"));
     }
 }

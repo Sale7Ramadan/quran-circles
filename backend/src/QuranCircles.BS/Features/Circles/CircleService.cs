@@ -1,3 +1,5 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Circles;
@@ -62,7 +64,9 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
                     CreatedAt = circle.CreatedAt, ValidFrom = circle.CreatedAt
                 });
             access.Append(scope.UserId, circle, AuditAction.CircleCreated, ip, null,
-                new { circle.Name, circle.Description, circle.Gender, circle.LevelId, circle.IsActive, input.TeacherId, schedules });
+                new CircleAudit(Name: circle.Name, Description: circle.Description, Gender: (int)circle.Gender,
+                    LevelId: circle.LevelId, IsActive: circle.IsActive, TeacherId: input.TeacherId,
+                    Schedules: schedules.Select(x => new AuditSchedule(x.DayOfWeek, x.StartTime, x.EndTime)).ToArray()));
             await work.SaveChangesAsync(ct);
             return CircleMapping.Details(circle);
         }, ct);
@@ -112,7 +116,7 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
             if (after.Count > 0)
             {
                 access.Touch(circle, scope.UserId);
-                access.Append(scope.UserId, circle, AuditAction.CircleUpdated, ip, before, after);
+                access.Append(scope.UserId, circle, AuditAction.CircleUpdated, ip, AuditContract.Changes<CircleAudit>(before), AuditContract.Changes<CircleAudit>(after));
                 await work.SaveChangesAsync(ct);
             }
             return CircleMapping.Details(circle);
@@ -151,11 +155,10 @@ public sealed class CircleService(ICircleRepository circles, ITeacherRepository 
             var schedules = await circles.SchedulesAsync(scope, mosqueId, id, false, ct);
             await circles.RemoveDraftSchedulesAsync(id, ct);
             circles.Remove(circle);
-            access.Append(scope.UserId, circle, AuditAction.CircleDeleted, ip, new
-            {
-                circle.Name, circle.Description, circle.Gender, circle.LevelId, circle.IsActive,
-                schedules = schedules.Select(CircleMapping.Schedule).ToArray()
-            }, null);
+            access.Append(scope.UserId, circle, AuditAction.CircleDeleted, ip,
+                new CircleAudit(Name: circle.Name, Description: circle.Description, Gender: (int)circle.Gender,
+                    LevelId: circle.LevelId, IsActive: circle.IsActive,
+                    Schedules: schedules.Select(x => new AuditSchedule(x.DayOfWeek, x.StartTime, x.EndTime)).ToArray()), null);
             return true;
         }, ct);
 

@@ -1,5 +1,6 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -18,7 +19,7 @@ namespace QuranCircles.BS.Features.Circles;
 // Shared scope, lock order and audit operations for the circle aggregate.
 public sealed class CircleAccess(IAccountRepository users, ISessionRepository sessions,
     IMosqueRepository mosques, ICircleRepository circles, ICircleLevelRepository levels,
-    ITeacherRepository teachers, IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock)
+    ITeacherRepository teachers, AuditService audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock)
 {
     public DateTime Now => clock.GetUtcNow().UtcDateTime;
     public MosqueScope Scope() => ToScope(current.Session.UserId, current.Session.Role);
@@ -96,16 +97,10 @@ public sealed class CircleAccess(IAccountRepository users, ISessionRepository se
         circles.Touch(circle);
     }
 
-    public void Append(Guid actor, Circle circle, AuditAction action, IPAddress? ip,
-        object? before, object? after, Guid? assignmentId = null) =>
-        audit.Append(new AuditLog
-        {
-            UserId = actor, MosqueId = circle.MosqueId,
-            EntityType = assignmentId == null ? "Circle" : "CircleTeacherAssignment",
-            EntityId = (assignmentId ?? circle.Id).ToString(), Action = action,
-            OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after), CreatedAt = Now, IpAddress = ip
-        });
+    internal void Append(Guid actor, Circle circle, AuditAction action, IPAddress? ip,
+        AuditValues? before, AuditValues? after, Guid? assignmentId = null) =>
+        audit.Append(actor, circle.MosqueId, action, assignmentId == null ? "Circle" : "CircleTeacherAssignment",
+            (assignmentId ?? circle.Id).ToString(), ip, before, after);
 
     // The caller holds the circle row lock, or owns a new, uncommitted draft.
     internal void StartSuspension(Circle circle, DateTime startedAt)
@@ -126,7 +121,7 @@ public sealed class CircleAccess(IAccountRepository users, ISessionRepository se
         period.EndedAt = now;
         circle.IsActive = true;
         Touch(circle, actor);
-        Append(actor, circle, AuditAction.CircleActivated, ip, new { isActive = false }, new { isActive = true });
+        Append(actor, circle, AuditAction.CircleActivated, ip, new CircleAudit(IsActive: false), new CircleAudit(IsActive: true));
     }
 
     public void Pause(Circle circle, Guid actor, string? reason, IPAddress? ip, DateTime? startedAt = null)
@@ -134,8 +129,8 @@ public sealed class CircleAccess(IAccountRepository users, ISessionRepository se
         if (!circle.IsActive) return;
         StartSuspension(circle, startedAt ?? Now);
         Touch(circle, actor);
-        Append(actor, circle, AuditAction.CircleDeactivated, ip, new { isActive = true },
-            reason == null ? new { isActive = false } : new { isActive = false, reason });
+        Append(actor, circle, AuditAction.CircleDeactivated, ip, new CircleAudit(IsActive: true),
+            new CircleAudit(IsActive: false, Reason: reason));
     }
 
     public static void Page(int page, int pageSize)

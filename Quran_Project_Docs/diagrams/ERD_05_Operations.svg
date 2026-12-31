@@ -196,16 +196,19 @@
 <title>AuditLogs</title>
 <polygon fill="#61568f" stroke="transparent" points="345,-599.5 345,-622.5 473,-622.5 473,-599.5 345,-599.5"/>
 <text text-anchor="start" x="369.5" y="-608.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">AuditLogs</text>
-<text text-anchor="start" x="349" y="-588.3" font-family="DejaVu Sans" font-size="9.00">Id : bigint PK</text>
-<text text-anchor="start" x="349" y="-570.3" font-family="DejaVu Sans" font-size="9.00">UserId : uuid </text>
-<text text-anchor="start" x="349" y="-552.3" font-family="DejaVu Sans" font-size="9.00">MosqueId : uuid &#160;?</text>
-<text text-anchor="start" x="349" y="-534.3" font-family="DejaVu Sans" font-size="9.00">Action : smallint </text>
-<text text-anchor="start" x="349" y="-516.3" font-family="DejaVu Sans" font-size="9.00">EntityType : varchar(100) </text>
-<text text-anchor="start" x="349" y="-498.3" font-family="DejaVu Sans" font-size="9.00">EntityId : varchar(100) </text>
-<text text-anchor="start" x="349" y="-480.3" font-family="DejaVu Sans" font-size="9.00">OldValues : jsonb &#160;?</text>
-<text text-anchor="start" x="349" y="-462.3" font-family="DejaVu Sans" font-size="9.00">NewValues : jsonb &#160;?</text>
-<text text-anchor="start" x="349" y="-444.3" font-family="DejaVu Sans" font-size="9.00">IpAddress : inet &#160;?</text>
-<text text-anchor="start" x="349" y="-426.3" font-family="DejaVu Sans" font-size="9.00">CreatedAt : timestamptz </text>
+<text text-anchor="start" x="349" y="-588" font-family="DejaVu Sans" font-size="8.00">Id : bigint PK</text>
+<text text-anchor="start" x="349" y="-574.5" font-family="DejaVu Sans" font-size="8.00">UserId : uuid </text>
+<text text-anchor="start" x="349" y="-561" font-family="DejaVu Sans" font-size="8.00">ActorName : varchar(256) ?</text>
+<text text-anchor="start" x="349" y="-547.5" font-family="DejaVu Sans" font-size="8.00">StudentId : uuid ?</text>
+<text text-anchor="start" x="349" y="-534" font-family="DejaVu Sans" font-size="8.00">StudentName : varchar(200) ?</text>
+<text text-anchor="start" x="349" y="-520.5" font-family="DejaVu Sans" font-size="8.00">MosqueId : uuid &#160;?</text>
+<text text-anchor="start" x="349" y="-507" font-family="DejaVu Sans" font-size="8.00">Action : smallint </text>
+<text text-anchor="start" x="349" y="-493.5" font-family="DejaVu Sans" font-size="8.00">EntityType : varchar(100) </text>
+<text text-anchor="start" x="349" y="-480" font-family="DejaVu Sans" font-size="8.00">EntityId : varchar(100) </text>
+<text text-anchor="start" x="349" y="-466.5" font-family="DejaVu Sans" font-size="8.00">OldValues : jsonb &#160;?</text>
+<text text-anchor="start" x="349" y="-453" font-family="DejaVu Sans" font-size="8.00">NewValues : jsonb &#160;?</text>
+<text text-anchor="start" x="349" y="-439.5" font-family="DejaVu Sans" font-size="8.00">IpAddress : inet &#160;?</text>
+<text text-anchor="start" x="349" y="-426" font-family="DejaVu Sans" font-size="8.00">CreatedAt : timestamptz </text>
 <polygon fill="none" stroke="#61568f" points="344,-419 344,-624 474,-624 474,-419 344,-419"/>
 </g>
 <!-- AuditLogs&#45;&gt;AspNetUsers -->

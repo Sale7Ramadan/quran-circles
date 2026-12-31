@@ -1,8 +1,9 @@
+using QuranCircles.BS.Features.Audit;
+using QuranCircles.BS.Features.Audit.Models;
 using System.Net;
 using Microsoft.Extensions.Logging;
 using QuranCircles.BS.Features.Files;
 using QuranCircles.Data.FileStorage;
-using System.Text.Json;
 using QuranCircles.BS.Features.Accounts;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
@@ -14,7 +15,7 @@ using QuranCircles.Data.Persistence;
 namespace QuranCircles.BS.Features.Library;
 
 public sealed partial class LibraryService(ILibraryRepository library, IAccountRepository accounts,
-    ISessionRepository sessions, IAuditRepository audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock,
+    ISessionRepository sessions, AuditService audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock,
     ImageService images, IFileStorage storage, FileUploadOptions limits, ILogger<LibraryService> logger)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -47,16 +48,8 @@ public sealed partial class LibraryService(ILibraryRepository library, IAccountR
         }
     }
 
-    private void Log(Guid userId, AuditAction action, string type, Guid id, IPAddress? ip, object? before, object? after)
-    {
-        audit.Append(new AuditLog
-        {
-            UserId = userId, EntityType = type, EntityId = id.ToString(), Action = action,
-            OldValues = before == null ? null : JsonSerializer.Serialize(before),
-            NewValues = after == null ? null : JsonSerializer.Serialize(after),
-            CreatedAt = Now, IpAddress = ip
-        });
-    }
+    private void Log(Guid userId, AuditAction action, string type, Guid id, IPAddress? ip, AuditValues? before, AuditValues? after) =>
+        audit.Append(userId, null, action, type, id.ToString(), ip, before, after);
 
     private static LibraryException Missing() => new(LibraryError.NotFound, "المحتوى المطلوب غير متاح حالياً.");
     private static LibraryException Conflict() => new(LibraryError.Conflict, "تغيّرت البيانات. حدّث الصفحة قبل إعادة المحاولة.");

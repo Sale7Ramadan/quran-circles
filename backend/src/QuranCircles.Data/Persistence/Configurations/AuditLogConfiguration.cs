@@ -18,6 +18,11 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Mosque>().WithMany().HasForeignKey(x => x.MosqueId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.ActorName).HasMaxLength(256);
+        builder.Property(x => x.StudentName).HasMaxLength(200);
+        builder.HasIndex(x => new { x.StudentId, x.CreatedAt, x.Id });
+        builder.HasIndex(x => new { x.UserId, x.CreatedAt, x.Id });
+        builder.HasIndex(x => new { x.CreatedAt, x.Id });
         builder.Property(x => x.EntityType).HasMaxLength(100);
         builder.Property(x => x.EntityId).HasMaxLength(100);
         builder.Property(x => x.OldValues).HasColumnType("jsonb");

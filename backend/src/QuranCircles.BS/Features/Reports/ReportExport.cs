@@ -12,6 +12,9 @@ public static class ReportExport
     private const string Light = "#EDF5F1";
     private static string Period(ReportPage page) => $"{page.From:yyyy-MM-dd} — {page.To:yyyy-MM-dd}";
 
+    private static string Summary(ReportPage report) =>
+        "الجامع الآن    |    " + string.Join("    |    ", report.Metrics.Select(m => $"{m.Label}  {m.Value}"));
+
     public static byte[] Excel(ReportPage report, CancellationToken ct)
     {
         using var book = new XLWorkbook();
@@ -34,7 +37,7 @@ public static class ReportExport
         int header = 3;
         if (report.FilterSummary != null) Banner(header++, report.FilterSummary);
         if (report.Metrics.Length > 0)
-            Banner(header++, string.Join("    |    ", report.Metrics.Select(m => $"{m.Label}  {m.Value ?? "—"}")));
+            Banner(header++, Summary(report));
         if (report.Note != null) Banner(header++, report.Note);
         for (int i = 0; i < width; i++)
         {
@@ -58,10 +61,6 @@ public static class ReportExport
                 // User-supplied names and titles are always text, never formulas.
                 switch (line.Cells[i])
                 {
-                    case decimal percent:
-                        cell.Value = (double)percent / 100;
-                        cell.Style.NumberFormat.Format = "0.0%";
-                        break;
                     case int count: cell.Value = count; break;
                     case long total: cell.Value = total; break;
                     default: cell.Value = line.Cells[i]?.ToString() ?? "—"; break;
@@ -91,8 +90,7 @@ public static class ReportExport
                 column.Item().ContentFromLeftToRight().AlignRight().Text(Period(report)).FontSize(10);
                 if (report.FilterSummary != null) column.Item().Text(report.FilterSummary);
                 if (report.Metrics.Length > 0)
-                    column.Item().PaddingTop(6).Text(string.Join("    |    ",
-                        report.Metrics.Select(m => $"{m.Label}  {m.Value ?? "—"}"))).Bold();
+                    column.Item().PaddingTop(6).Text(Summary(report)).Bold();
             });
             page.Content().Column(column =>
             {
@@ -101,7 +99,7 @@ public static class ReportExport
                     table.ColumnsDefinition(c =>
                     {
                         for (var i = 0; i < report.Columns.Length; i++)
-                            c.RelativeColumn(i == 0 || report.Columns[i] is "التفاصيل" or "مواعيد فيها تسجيل" ? 1.6f : 1);
+                            c.RelativeColumn(i == 0 || report.Columns[i] is "التفاصيل" or "المواعيد المسجّلة" ? 1.6f : 1);
                     });
                     table.Header(h =>
                     {
@@ -114,7 +112,7 @@ public static class ReportExport
                         ct.ThrowIfCancellationRequested();
                         var color = index++ % 2 == 0 ? "#FFFFFF" : Light;
                         foreach (var value in row.Cells)
-                            table.Cell().Background(color).Padding(7).Text(value is decimal rate ? $"{rate:0.#}%" : value?.ToString() ?? "—");
+                            table.Cell().Background(color).Padding(7).Text(value?.ToString() ?? "—");
                     }
                 });
                 if (report.Items.Length == 0) column.Item().Padding(12).Text("لا توجد سجلات لهذه الفترة.");

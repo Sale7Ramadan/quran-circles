@@ -84,15 +84,19 @@ internal sealed partial class ReportRepository
             if (f.StudentId.HasValue && !f.History)
                 result.StudentName = await students.Select(s => s.FullName).SingleOrDefaultAsync(ct);
         }
-        if (staff && f.Group == Breakdown.Circle && f.TeacherId == null && f.StudentId == null)
+        if (staff && f.Type == "overview" && f.CircleId == null && f.LevelId == null &&
+            f.TeacherId == null && f.StudentId == null)
         {
+            // Current memberships are independent of the date range and the displayed page.
             var active = members.Where(m => m.EndedAt == null && m.Status == StudentMembershipStatus.Active);
-            if (!f.CircleId.HasValue && !f.LevelId.HasValue)
-                result.ActiveMembers = await active.Select(m => m.StudentId).Distinct().CountAsync(ct);
-            result.Enrolled = await (from e in db.StudentEnrollments
-                                     join m in active on e.StudentMosqueId equals m.Id
-                                     where e.EndedAt == null && circles.Any(c => c.Id == e.CircleId)
-                                     select m.StudentId).Distinct().CountAsync(ct);
+            var withoutCircle = active.Where(m => !db.StudentEnrollments.Any(e =>
+                e.MosqueId == f.MosqueId && e.StudentMosqueId == m.Id && e.EndedAt == null));
+            result.Current = new(
+                await active.Select(m => m.StudentId).Distinct().CountAsync(ct),
+                await db.TeacherMosques.Where(m => m.MosqueId == f.MosqueId && m.EndedAt == null)
+                    .Select(m => m.TeacherId).Distinct().CountAsync(ct),
+                await circles.CountAsync(c => c.IsActive, ct),
+                await withoutCircle.Select(m => m.StudentId).Distinct().CountAsync(ct));
         }
 
         var ids = result.Rows.Select(r => r.Id).ToArray();

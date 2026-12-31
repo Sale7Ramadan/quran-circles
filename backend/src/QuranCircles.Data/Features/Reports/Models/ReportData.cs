@@ -4,6 +4,7 @@ namespace QuranCircles.Data.Features.Reports.Models;
 
 public sealed record ReportName(Guid Id, string Name);
 public sealed record ReportOptions(ReportName[] Circles, ReportName[] Teachers, ReportName[] Students, ReportName[] Levels);
+public sealed record MosqueCounts(int Students, int Teachers, int ActiveCircles, int Unenrolled);
 public sealed record AttendanceTotal(Guid Id, int Present, int Absent, int Excused);
 public sealed record ExamTotal(Guid Id, int Passed, int Count);
 public sealed record PageTotal(Guid Id, int Kind, int Count, long Pages, int DistinctPages);
@@ -21,8 +22,7 @@ public sealed class ReportData
     public string? TeacherName { get; set; }
     public string? LevelName { get; set; }
     public string? StudentName { get; set; }
-    public int? ActiveMembers { get; set; }
-    public int? Enrolled { get; set; }
+    public MosqueCounts? Current { get; set; }
     public Dictionary<Guid, int> StudentCounts { get; set; } = [];
     public Dictionary<Guid, string> CurrentTeachers { get; set; } = [];
     public AttendanceTotal[] Attendance { get; set; } = [];

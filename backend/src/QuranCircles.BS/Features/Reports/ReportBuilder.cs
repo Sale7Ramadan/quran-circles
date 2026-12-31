@@ -7,26 +7,20 @@ namespace QuranCircles.BS.Features.Reports;
 
 internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
 {
-    private static decimal? Percent(long numerator, long denominator) =>
-        denominator == 0 ? null : Math.Round(100m * numerator / denominator, 1, MidpointRounding.AwayFromZero);
-
-    private static int Recorded(AttendanceTotal x) => x.Present + x.Absent + x.Excused;
-    private static decimal? Presence(AttendanceTotal x) => Percent(x.Present, Recorded(x));
-
     public ReportPage Build(ReportQuery q, ReportData data)
     {
+        if (q.History) return History(q, data);
         var type = q.Type;
         var attendance = data.Attendance.ToDictionary(x => x.Id);
         var exams = data.Exams.ToDictionary(x => x.Id);
         var pages = data.Pages.ToDictionary(x => (x.Id, x.Kind));
-        var metrics = new List<ReportMetric>();
-        if (data.ActiveMembers.HasValue) metrics.Add(new("أعضاء الجامع الآن", data.ActiveMembers));
-        if (data.Enrolled.HasValue) metrics.Add(new("المسجّلون بحلقات الآن", data.Enrolled));
-        if (type is not ("recitations" or "revisions" or "examinations"))
-            metrics.Add(new("الحضور %", Percent(data.Attendance.Sum(a => (long)a.Present), data.Attendance.Sum(a => (long)Recorded(a)))));
-        if (type is not ("recitations" or "revisions" or "attendance"))
-            metrics.Add(new("النجاح %", Percent(data.Exams.Sum(e => (long)e.Passed), data.Exams.Sum(e => (long)e.Count))));
-        if (q.History) return History(q, data, metrics);
+        ReportMetric[] metrics = data.Current is { } current ?
+        [
+            new("الطلاب", current.Students),
+            new("المعلمون", current.Teachers),
+            new("الحلقات الفعالة", current.ActiveCircles),
+            new("طلاب بلا حلقة", current.Unenrolled)
+        ] : [];
 
         var (title, columns) = Heading(type, data.Timetable != null);
         var (coverage, incomplete) = Coverage(q, data.Timetable);
@@ -36,22 +30,20 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
             var name = subject.Name;
             var a = attendance.GetValueOrDefault(id) ?? new AttendanceTotal(id, 0, 0, 0);
             var e = exams.GetValueOrDefault(id) ?? new ExamTotal(id, 0, 0);
-            var success = Percent(e.Passed, e.Count);
+            var failed = e.Count - e.Passed;
             var rec = pages.GetValueOrDefault((id, 1));
             var rev = pages.GetValueOrDefault((id, 2));
             var range = type == "recitations" ? rec : rev;
             object?[] values = type switch
             {
-                "circles" when data.Timetable != null => [name, data.CurrentTeachers.GetValueOrDefault(id),
-                    data.StudentCounts.GetValueOrDefault(id), Recorded(a), Presence(a), coverage[id], e.Count, success],
-                "overview" when data.Timetable != null => [name, data.CurrentTeachers.GetValueOrDefault(id),
-                    data.StudentCounts.GetValueOrDefault(id), Presence(a), coverage[id], success],
-                "overview" or "circles" => [name, data.StudentCounts.GetValueOrDefault(id), Presence(a), success],
-                "teachers" => [name, Recorded(a), Presence(a), e.Passed, e.Count, success],
-                "students" => [name, Presence(a), rec?.DistinctPages ?? 0, rev?.DistinctPages ?? 0,
-                    pages.GetValueOrDefault((id, 3))?.Count ?? 0, e.Passed, e.Count, success],
-                "attendance" => [name, a.Present, a.Absent, a.Excused, Recorded(a), Presence(a)],
-                "examinations" => [name, e.Passed, e.Count - e.Passed, e.Count, success],
+                "overview" or "circles" when data.Timetable != null => [name, data.CurrentTeachers.GetValueOrDefault(id),
+                    data.StudentCounts.GetValueOrDefault(id), coverage[id], e.Count, e.Passed, failed],
+                "overview" or "circles" => [name, data.StudentCounts.GetValueOrDefault(id), e.Count, e.Passed, failed],
+                "teachers" => [name, a.Present, a.Absent, a.Excused, e.Count, e.Passed, failed],
+                "students" => [name, a.Present, a.Absent, a.Excused, rec?.DistinctPages ?? 0,
+                    rev?.DistinctPages ?? 0, e.Passed, failed],
+                "attendance" => [name, a.Present, a.Absent, a.Excused, a.Present + a.Absent + a.Excused],
+                "examinations" => [name, e.Count, e.Passed, failed],
                 _ => [name, range?.Count ?? 0, range?.Pages ?? 0L, range?.DistinctPages ?? 0]
             };
             return new(id, values);
@@ -60,25 +52,25 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
         {
             "recitations" or "revisions" => "الصفحات المختلفة تُحسب مرة واحدة لكل طالب ضمن الفترة، ولا تدل وحدها على الإتقان.",
             "overview" or "circles" when data.Timetable != null =>
-                "يكفي تسجيل طالب واحد لاحتساب الموعد. لا يدخل الموعد المستقبلي في العدد." +
+                "يُحسب الموعد إذا سُجّلت حالة طالب واحد على الأقل. تُستبعد المواعيد القادمة وفترات الإيقاف." +
                 (incomplete ? " التغطية جزئية لبعض الحلقات. نحسب المواعيد الموثوقة فقط من بداية التاريخ المتاح." : ""),
-            "attendance" => "النسبة من الحالات المسجّلة، بما فيها الغياب بعذر. لا يُحسب غير المسجّل غائباً.",
+            "attendance" => "لا يُحسب الطالب غائباً إذا لم تُسجّل له حالة.",
+            "students" or "teachers" or "examinations" => "ناجح وراسب هما عدد الاختبارات حسب النتيجة.",
             _ => null
         };
         return new(data.Mosque, title, q.From, q.Until.AddDays(-1), columns, data.Rows.Select(Row).ToArray(),
-            metrics.ToArray(), note, q.Offset / q.Limit + 1, q.Limit, data.Total);
+            metrics, note, q.Offset / q.Limit + 1, q.Limit, data.Total);
     }
 
     private static (string Title, string[] Columns) Heading(string type, bool coverage) => type switch
     {
-        "circles" when coverage => ("الحلقات", ["الحلقة", "المعلم الحالي", "طلاب الفترة", "حالات مسجّلة", "الحضور %", "مواعيد فيها تسجيل", "الاختبارات", "النجاح %"]),
         "overview" or "circles" => (type == "overview" ? "نظرة عامة" : "الحلقات",
-            coverage ? ["الحلقة", "المعلم الحالي", "طلاب الفترة", "الحضور %", "مواعيد فيها تسجيل", "النجاح %"]
-                : ["الحلقة", "طلاب الفترة", "الحضور %", "النجاح %"]),
-        "teachers" => ("المعلمون", ["المعلم", "حالات الحضور والغياب", "الحضور %", "ناجح", "الاختبارات", "النجاح %"]),
-        "students" => ("الطلاب", ["الطالب", "الحضور %", "صفحات تسميع مختلفة", "صفحات مراجعة مختلفة", "الواجبات", "ناجح", "الاختبارات", "النجاح %"]),
-        "attendance" => ("الحضور", ["الطالب", "حاضر", "غائب", "بعذر", "المسجّل", "الحضور %"]),
-        "examinations" => ("الاختبارات", ["الطالب", "ناجح", "راسب", "الإجمالي", "النجاح %"]),
+            coverage ? ["الحلقة", "المعلم الحالي", "طلاب الفترة", "المواعيد المسجّلة", "الاختبارات", "ناجح", "راسب"]
+                : ["الحلقة", "طلاب الفترة", "الاختبارات", "ناجح", "راسب"]),
+        "teachers" => ("المعلمون", ["المعلم", "حضور", "غياب", "بعذر", "الاختبارات", "ناجح", "راسب"]),
+        "students" => ("الطلاب", ["الطالب", "حضور", "غياب", "بعذر", "صفحات تسميع مختلفة", "صفحات مراجعة مختلفة", "ناجح", "راسب"]),
+        "attendance" => ("الحضور", ["الطالب", "حضور", "غياب", "بعذر", "المسجّل"]),
+        "examinations" => ("الاختبارات", ["الطالب", "الاختبارات", "ناجح", "راسب"]),
         _ => (type == "recitations" ? "التسميع" : "المراجعة", ["الطالب", "السجلات", "الصفحات مع التكرار", "الصفحات المختلفة"])
     };
 
@@ -110,7 +102,7 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
         return (values, partial);
     }
 
-    private ReportPage History(ReportQuery q, ReportData data, List<ReportMetric> metrics)
+    private static ReportPage History(ReportQuery q, ReportData data)
     {
         var rows = data.History.Select(x => new ReportRow(x.Id,
             [x.Day.ToString("yyyy-MM-dd"), x.Circle, x.Teacher,
@@ -122,7 +114,7 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
                     _ => $"ص {x.First} إلى {x.Last}" + (x.Due.HasValue ? $" · الاستحقاق {x.Due:yyyy-MM-dd}" : "")
                 }])).ToArray();
         return new(data.Mosque, "سجل الطالب · " + data.Rows.Single().Name, q.From, q.Until.AddDays(-1),
-            ["التاريخ", "الحلقة", "المعلم", "النشاط", "التفاصيل"], rows, metrics.ToArray(), null,
+            ["التاريخ", "الحلقة", "المعلم", "النشاط", "التفاصيل"], rows, [], null,
             q.Offset / q.Limit + 1, q.Limit, data.HistoryCount);
     }
 }

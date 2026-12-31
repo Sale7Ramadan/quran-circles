@@ -120,9 +120,6 @@ export class ReportsComponent {
   turn(page: PageChange) {
     if (validPage(page)) this.state.update((s) => ({ ...s, ...page }));
   }
-  percent(label: string, value: string | number | null) {
-    return label.endsWith('%') && typeof value === 'number';
-  }
   exportFile(format: 'pdf' | 'xlsx') {
     const mosque = this.context.selected(),
       owner = this.readKey(),

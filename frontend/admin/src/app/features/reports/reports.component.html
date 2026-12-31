@@ -105,19 +105,17 @@
   }
   @if (read.value(); as report) {
     @if (report.metrics.length) {
-      <dl class="summary">
-        @for (metric of report.metrics; track metric.label) {
-          <div>
-            <dt>{{ metric.label.replace(' %', '') }}</dt>
-            <dd>
-              {{ metric.value ?? '—' }}
-              @if (percent(metric.label, metric.value)) {
-                <small>%</small>
-              }
-            </dd>
-          </div>
-        }
-      </dl>
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">الجامع الآن</h2>
+        <dl>
+          @for (metric of report.metrics; track metric.label) {
+            <div>
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.value }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
     }
     <section class="panel results" aria-labelledby="result-heading">
       <div class="result-title">
@@ -136,7 +134,7 @@
           <thead>
             <tr>
               @for (label of report.columns; track $index) {
-                <th scope="col">{{ label.replace(' %', '') }}</th>
+                <th scope="col">{{ label }}</th>
               }
             </tr>
           </thead>
@@ -144,7 +142,7 @@
             @for (row of report.items; track row.id) {
               <tr>
                 @for (value of row.cells; track $index; let i = $index) {
-                  <td [attr.data-label]="report.columns[i].replace(' %', '')">
+                  <td [attr.data-label]="report.columns[i]">
                     @if (i === 0 && !state().history) {
                       <button
                         class="link subject"
@@ -153,12 +151,6 @@
                       >
                         <bdi>{{ value }}</bdi><app-icon name="arrow" />
                       </button>
-                    } @else if (percent(report.columns[i], value)) {
-                      <span class="percent"
-                        ><bdi>{{ value }}%</bdi
-                        ><span class="track" aria-hidden="true"
-                          ><span [style.width.%]="value"></span></span
-                      ></span>
                     } @else {
                       <bdi>{{ value ?? '—' }}</bdi>
                     }

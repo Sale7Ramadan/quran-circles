@@ -102,4 +102,4 @@ dotnet ef migrations script 0 AddCircleHistory --project backend/src/QuranCircle
 pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -ReportsOnly
 ```
 
-تشمل الحالات الأدوار والعزل وسحب ربط الولي والتداخل والحذف ونسب كل الصفحات وتغطية الإيقاف والتاريخ والتصدير. اختبارات عميل الإدارة من `frontend/admin` بالأمر `npm.cmd test`. الفحص المرئي مستقل.
+تشمل الحالات الأدوار والعزل وسحب ربط الولي والتداخل والحذف وأعداد الطلاب والمعلمين والحلقات والحالات المسجّلة عبر الصفحات وتغطية الإيقاف والتاريخ والتصدير. اختبارات عميل الإدارة من `frontend/admin` بالأمر `npm.cmd test`. الفحص المرئي مستقل.

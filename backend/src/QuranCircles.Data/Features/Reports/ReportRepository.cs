@@ -75,8 +75,8 @@ internal sealed partial class ReportRepository(QuranCirclesDbContext db, Educati
         var data = await SubjectsAsync(f, name, ct);
         if (data == null || (f.Export && !f.History && data.Total > f.Limit)) return data;
         var contexts = Contexts(f);
-        await TotalsAsync(f, contexts, data, ct);
         if (f.History) await HistoryAsync(f, contexts, data, ct);
+        else if (data.Rows.Length > 0) await TotalsAsync(f, contexts, data, ct);
         await tx.CommitAsync(ct);
         return data;
     }

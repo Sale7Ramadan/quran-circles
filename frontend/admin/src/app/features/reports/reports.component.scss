@@ -94,12 +94,20 @@ select {
 }
 .summary {
   margin: 1.25rem 0;
-  display: flex;
-  flex-wrap: wrap;
   background: var(--app-primary);
   color: white;
   border-radius: var(--app-radius);
-  padding: 1.3rem 0.2rem;
+  padding: 1rem 0.2rem 1.2rem;
+}
+.summary h2 {
+  margin: 0 clamp(1rem, 2.2vw, 2.1rem) 0.75rem;
+  color: #edd9ab;
+  font-size: 0.94rem;
+}
+.summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
   row-gap: 1rem;
 }
 .summary div {
@@ -120,17 +128,11 @@ dd {
   margin: 0.35rem 0 0;
   line-height: 1.2;
 }
-small {
-  font-size: 1.1rem;
-  margin-inline-start: 0.22rem;
-  color: #edd9ab;
-}
 .results {
   padding: clamp(0.8rem, 2vw, 1.6rem);
 }
 .result-title,
-.subject,
-.percent {
+.subject {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -181,7 +183,7 @@ th {
   color: var(--app-muted);
 }
 th:first-child {
-  width: 20%;
+  width: 18%;
 }
 td {
   border-block-end: 1px solid var(--app-border);
@@ -197,30 +199,12 @@ tr:hover td {
   color: var(--app-accent);
   width: 1rem;
 }
-.track {
-  background: var(--app-primary-soft);
-  inline-size: 4rem;
-  max-inline-size: 48%;
-  height: 0.33rem;
-  border-radius: 0.5rem;
-}
-.track span {
-  display: block;
-  height: 100%;
-  background: var(--app-primary);
-  border-radius: inherit;
-}
 @media (max-width: 1350px) {
   .filters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .control {
     grid-column: span 2;
-  }
-}
-@media (max-width: 1120px) {
-  .track {
-    display: none;
   }
 }
 @media (max-width: 800px) {

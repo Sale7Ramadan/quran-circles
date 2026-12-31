@@ -54,7 +54,7 @@ export interface ReportPage extends Page<ReportRow> {
   from: string;
   to: string;
   columns: string[];
-  metrics: { label: string; value: number | null }[];
+  metrics: { label: string; value: number }[];
   note: string | null;
 }
 export function initial(today = damascusToday()): ReportState {

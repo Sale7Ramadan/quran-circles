@@ -84,34 +84,49 @@ class RowLink extends StatelessWidget {
     this.note,
     this.tap,
     this.leading,
+    this.footer,
   });
   final String title;
   final String? note;
   final IconData icon;
-  final Widget? leading;
+  final Widget? leading, footer;
   final VoidCallback? tap;
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      ListTile(
-        contentPadding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: note == null || note!.isEmpty
-            ? null
-            : Text(note!, style: const TextStyle(color: muted)),
-        leading: leading ?? Icon(icon, color: pine),
-        trailing: tap == null
-            ? null
-            : const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: muted,
-              ),
-        onTap: tap,
-      ),
-      const Divider(),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final subtitle = note == null || note!.isEmpty
+        ? null
+        : Text(note!, style: const TextStyle(color: muted));
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 5,
+            horizontal: 4,
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: footer == null
+              ? subtitle
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [?subtitle, footer!],
+                ),
+          leading: leading ?? Icon(icon, color: pine),
+          trailing: tap == null
+              ? null
+              : const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 16,
+                  color: muted,
+                ),
+          onTap: tap,
+        ),
+        const Divider(),
+      ],
+    );
+  }
 }
 
 class LoadBody<T> extends StatelessWidget {

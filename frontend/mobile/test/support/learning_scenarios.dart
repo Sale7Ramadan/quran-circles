@@ -121,6 +121,83 @@ Object? _study(RequestOptions request) {
 }
 
 void learningScenarios() {
+  testWidgets('teacher sees clear add actions and whole-number exam results', (
+    tester,
+  ) async {
+    const route = 'mosques/m/students/s/examinations';
+    const passed = {
+      'id': 'passed',
+      'title': 'اختبار الحفظ',
+      'examinationAt': '2026-12-01T12:00:00Z',
+      'percentage': 92.5,
+      'result': 1,
+    };
+    final failed = {
+      ...passed,
+      'id': 'failed',
+      'title': 'اختبار التجويد',
+      'percentage': 30.25,
+      'result': 2,
+    };
+    final f = Fixture()
+      ..respond = (request) => switch (request.path) {
+        'mosques/m/students/s/revisions' ||
+        'mosques/m/students/s/homeworks' => _page([]),
+        route => _page([passed, failed]),
+        '$route/passed' => {
+          ...passed,
+          'questions': [
+            {'questionNumber': 1, 'obtainedScore': 9.25, 'maxScore': 10.0},
+            {'questionNumber': 2},
+          ],
+        },
+        _ => _study(request),
+      };
+    await f.open(tester, size: const Size(390, 844));
+    await f.login(tester, account: false);
+    await tap(tester, 'حلقة الفجر');
+    await tap(tester, 'عمر خالد');
+
+    final add = find.widgetWithText(FilledButton, 'إضافة');
+    for (final section in ['التسميع', 'المراجعة', 'الواجبات']) {
+      await tap(tester, section);
+      expect(add, findsOneWidget);
+      expect(tester.getSize(add).width, greaterThan(300));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, 'الاختبارات');
+    expect(add, findsOneWidget);
+    final colors = Theme.of(tester.element(add)).colorScheme;
+    expect(tester.widget<Text>(find.text('ناجح')).style!.color, colors.primary);
+    expect(tester.widget<Text>(find.text('راسب')).style!.color, colors.error);
+    expect(find.textContaining('93%'), findsOneWidget);
+    expect(find.textContaining('30%'), findsOneWidget);
+    await snapshot(tester, 'teacher-exams');
+
+    await tap(tester, 'اختبار الحفظ');
+    expect(find.text('9 من 10'), findsOneWidget);
+    expect(find.text('سؤال 2'), findsOneWidget);
+    final result = find.text('ناجح');
+    expect(
+      tester.getTopLeft(result).dy,
+      greaterThan(tester.getBottomLeft(find.text('سؤال 2')).dy),
+    );
+    expect(find.text('العلامة 93%'), findsOneWidget);
+    await snapshot(tester, 'teacher-exam-details');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'إضافة');
+    expect(find.text('نص السؤال (اختياري)'), findsOneWidget);
+    final resultField = find.byType(DropdownButtonFormField<int>);
+    expect(
+      tester.getTopLeft(resultField).dy,
+      greaterThan(tester.getBottomLeft(find.text('المحصلة')).dy),
+    );
+    await snapshot(tester, 'teacher-exam-editor');
+  });
   testWidgets('circle report opens read-only history on tablet', (
     tester,
   ) async {

@@ -70,15 +70,6 @@ class _EditorState extends State<EditorScreen> {
                   children: [
                     if (exam) ...[
                       field('title', 'عنوان الاختبار'),
-                      DropdownButtonFormField<int>(
-                        initialValue: vm.result,
-                        decoration: const InputDecoration(labelText: 'النتيجة'),
-                        items: const [
-                          DropdownMenuItem(value: 1, child: Text('ناجح')),
-                          DropdownMenuItem(value: 2, child: Text('راسب')),
-                        ],
-                        onChanged: (v) => vm.result = v,
-                      ),
                       for (final q in vm.questions)
                         _Question(
                           q,
@@ -140,6 +131,16 @@ class _EditorState extends State<EditorScreen> {
                       const SizedBox(height: 16),
                       field('notes', 'ملاحظات (اختياري)'),
                     ],
+                    if (exam)
+                      DropdownButtonFormField<int>(
+                        initialValue: vm.result,
+                        decoration: const InputDecoration(labelText: 'النتيجة'),
+                        items: const [
+                          DropdownMenuItem(value: 1, child: Text('ناجح')),
+                          DropdownMenuItem(value: 2, child: Text('راسب')),
+                        ],
+                        onChanged: (v) => vm.result = v,
+                      ),
                     if (vm.error != null) FeedbackText(vm.error!),
                     const SizedBox(height: 16),
                     if (vm.review)
@@ -196,7 +197,7 @@ class _Question extends StatelessWidget {
             ),
           ],
         ),
-        _Input('نص السؤال', q.text, (v) => q.text = v),
+        _Input('نص السؤال (اختياري)', q.text, (v) => q.text = v),
         Row(
           children: [
             Expanded(

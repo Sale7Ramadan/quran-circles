@@ -984,6 +984,11 @@
           "rule": "required"
         },
         {
+          "name": "Rating",
+          "type": "smallint",
+          "rule": "?"
+        },
+        {
           "name": "MemorizationText",
           "type": "text",
           "rule": "?"

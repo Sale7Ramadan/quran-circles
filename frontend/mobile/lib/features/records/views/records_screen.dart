@@ -21,6 +21,17 @@ class RecordsScreen extends StatelessWidget {
   final Learner learner;
   final RecordKind kind;
 
+  static Future<bool?> showDetails(
+    BuildContext context,
+    Learner learner,
+    StudyRecord item,
+  ) {
+    final repo = RecordsRepository(
+      RecordsApi(context.read<SessionApi>(), learner, item.kind),
+    );
+    return showScreen<bool>(context, _Details(item, repo));
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = RecordsRepository(
@@ -44,11 +55,14 @@ class RecordsScreen extends StatelessWidget {
             item.heading,
             kind.icon,
             note: [
-              dateLabel(item.date),
+              if (kind == RecordKind.recitation) item.rating,
+              kind == RecordKind.attendance
+                  ? item.date
+                  : studyDateLabel(studyDay(item.date)),
               item.data['circleName'],
               if (kind == RecordKind.exam) item.result,
               if (item.data['dueDate'] != null)
-                'الاستحقاق ${item.data["dueDate"]}',
+                'الاستحقاق ${readableDay(item.data["dueDate"])}',
               if (item.data['isClosed'] == true) 'مغلق',
             ].whereType<String>().join(' · '),
             tap: () => open(_Details(item, repo)),
@@ -97,7 +111,28 @@ class _Details extends StatelessWidget {
         (r) => ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Intro(r.heading, dateLabel(r.date), icon: r.kind.icon),
+            Intro(
+              r.heading,
+              r.kind == RecordKind.attendance
+                  ? r.date
+                  : studyDateLabel(studyDay(r.date)),
+              icon: r.kind.icon,
+            ),
+            if (r.kind == RecordKind.recitation)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  r.data['rating'] == 4
+                      ? Icons.replay
+                      : r.data['rating'] == null
+                      ? Icons.pending_outlined
+                      : Icons.check_circle_outline,
+                ),
+                title: Text('التقييم · ${r.rating}'),
+                subtitle: r.data['rating'] == null || r.data['rating'] == 4
+                    ? const Text('لا تدخل هذه الصفحات في الإنجاز حالياً.')
+                    : null,
+              ),
             Text(
               [
                 r.data['circleName'],
@@ -105,7 +140,7 @@ class _Details extends StatelessWidget {
               ].whereType<String>().join(' · '),
             ),
             if (r.data['dueDate'] != null)
-              Text('الاستحقاق ${r.data["dueDate"]}'),
+              Text('الاستحقاق ${readableDay(r.data["dueDate"])}'),
             if (r.kind == RecordKind.exam)
               Text(
                 [

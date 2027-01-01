@@ -98,6 +98,9 @@
                 <td>
                   جزء {{ row.juzNumber }}: {{ row.fromPage }}–{{ row.toPage }} ({{ row.pageCount }}
                   صفحة)
+                  @if (kind() === 'recitations') {
+                    <strong> · {{ rating(row) }}</strong>
+                  }
                 </td>
                 <td>{{ row.isClosed ? 'مغلق' : 'غير مغلق' }}</td>
                 <td>
@@ -160,7 +163,10 @@
           </tbody>
         </table>
       </div>
-      <p class="hint">الصفحات لا تعني إتقاناً، والواجب لا يعد منجزاً. المحذوفة مستبعدة من الملخص.</p>
+      <p class="hint">
+        يشمل العدد كل المحاولات. تُحتسب صفحات التسميع بتقييم جيد أو أعلى فقط. الواجبات المسجّلة لا
+        تعني إنجازها.
+      </p>
     }
   </section>
 }

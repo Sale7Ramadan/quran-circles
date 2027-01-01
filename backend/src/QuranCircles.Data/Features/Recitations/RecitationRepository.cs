@@ -37,7 +37,8 @@ internal sealed class RecitationRepository(QuranCirclesDbContext db, EducationQu
         if (filter.FromDate.HasValue) query = query.Where(e => e.Record.RecitationAt >= filter.FromDate.Value);
         if (filter.ToDate.HasValue) query = query.Where(e => e.Record.RecitationAt < filter.ToDate.Value);
         int count = await query.CountAsync(ct);
-        var rows = await query.OrderByDescending(e => e.Record.RecitationAt).ThenBy(e => e.Record.Id)
+        var rows = await query.OrderByDescending(e => e.Record.RecitationAt)
+            .ThenByDescending(e => e.Record.CreatedAt).ThenBy(e => e.Record.Id)
             .Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize)
             .Select(e => new RecitationSummary
             {
@@ -46,7 +47,7 @@ internal sealed class RecitationRepository(QuranCirclesDbContext db, EducationQu
                 EnrollmentId = e.Record.StudentEnrollmentId, AssignmentId = e.Record.CircleTeacherId,
                 TeacherId = e.Context.TeacherId, TeacherName = e.Context.TeacherName,
                 RecitationAt = e.Record.RecitationAt, JuzNumber = e.Record.JuzNumber,
-                FromPage = e.Record.FromPage, ToPage = e.Record.ToPage, Version = e.Record.Version,
+                FromPage = e.Record.FromPage, ToPage = e.Record.ToPage, Rating = e.Record.Rating, Version = e.Record.Version,
                 EnrollmentEndedAt = e.Context.EnrollmentEndedAt, AssignmentEndedAt = e.Context.AssignmentEndedAt,
                 MembershipEndedAt = e.Context.MembershipEndedAt, TeacherMembershipEndedAt = e.Context.TeacherMembershipEndedAt
             }).ToListAsync(ct);

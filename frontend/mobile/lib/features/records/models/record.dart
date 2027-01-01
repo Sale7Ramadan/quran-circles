@@ -19,6 +19,9 @@ enum RecordKind {
   final IconData icon;
 }
 
+const ratings = {1: 'ممتاز', 2: 'جيد جداً', 3: 'جيد', 4: 'بحاجة لإعادة'};
+String ratingLabel(int? rating) => ratings[rating] ?? 'غير مقيّم';
+
 const attendanceLabels = ['غير مسجّل', 'حاضر', 'غائب', 'بعذر'];
 const textFields = {
   'memorizationText': 'نص الحفظ',
@@ -40,8 +43,9 @@ class StudyRecord {
     RecordKind.exam => data['title'],
     RecordKind.attendance => attendanceLabels[data['status']],
     _ =>
-      'الجزء ${data["juzNumber"]} · ص ${data["fromPage"]} – ${data["toPage"]}',
+      'الجزء ${data["juzNumber"]} · ص ${data["fromPage"]}${data["fromPage"] == data["toPage"] ? "" : " إلى ${data["toPage"]}"}',
   };
+  String get rating => ratingLabel(data['rating']);
   String get result => data['result'] == 1 ? 'ناجح' : 'راسب';
   List<Json> get questions => (data['questions'] as List? ?? []).cast<Json>();
 }

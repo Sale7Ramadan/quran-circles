@@ -52,19 +52,20 @@ internal sealed class StudentEducationRepository(QuranCirclesDbContext db, Educa
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }
                 equals new { c.EnrollmentId, c.AssignmentId }
             where includeDeleted || r.DeletedAt == null
-            select new EducationRange { Kind = 1, EnrollmentId = r.StudentEnrollmentId,
+            select new EducationRange { Kind = 1, CountsPages = r.Rating >= 1 && r.Rating <= 3,
+                EnrollmentId = r.StudentEnrollmentId,
                 OccurredAt = r.RecitationAt, FromPage = r.FromPage, ToPage = r.ToPage };
         var revisions = from r in db.RevisionRecords.AsNoTracking()
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }
                 equals new { c.EnrollmentId, c.AssignmentId }
             where includeDeleted || r.DeletedAt == null
-            select new EducationRange { Kind = 2, EnrollmentId = r.StudentEnrollmentId,
+            select new EducationRange { Kind = 2, CountsPages = true, EnrollmentId = r.StudentEnrollmentId,
                 OccurredAt = r.RevisionAt, FromPage = r.FromPage, ToPage = r.ToPage };
         var homeworks = from r in db.HomeworkRecords.AsNoTracking()
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }
                 equals new { c.EnrollmentId, c.AssignmentId }
             where includeDeleted || r.DeletedAt == null
-            select new EducationRange { Kind = 3, EnrollmentId = r.StudentEnrollmentId,
+            select new EducationRange { Kind = 3, CountsPages = true, EnrollmentId = r.StudentEnrollmentId,
                 OccurredAt = r.CreatedAt, FromPage = r.FromPage, ToPage = r.ToPage };
         return recitations.Concat(revisions).Concat(homeworks);
     }
@@ -85,8 +86,8 @@ internal sealed class StudentEducationRepository(QuranCirclesDbContext db, Educa
         if (filter.ToDate.HasValue) rows = rows.Where(r => r.OccurredAt < filter.ToDate.Value);
         var pages = db.Database.SqlQuery<int>($"SELECT generate_series(1, 604) AS \"Value\"");
         return await rows.GroupBy(r => r.Kind).OrderBy(g => g.Key).Select(g => new EducationSummaryCounts(g.Key,
-            g.LongCount(), g.Sum(r => (long)r.ToPage - r.FromPage + 1),
-            g.Key == 3 ? 0 : pages.Count(p => rows.Any(r => r.Kind == g.Key && r.FromPage <= p && r.ToPage >= p))))
+            g.LongCount(), g.Sum(r => r.CountsPages ? (long)r.ToPage - r.FromPage + 1 : 0),
+            g.Key == 3 ? 0 : pages.Count(p => rows.Any(r => r.Kind == g.Key && r.CountsPages && r.FromPage <= p && r.ToPage >= p))))
             .ToListAsync(ct);
     }
 }

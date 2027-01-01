@@ -22,7 +22,7 @@ public sealed class RecitationsController(RecitationService records, RecitationR
     public async Task<ActionResult<RecitationDetails>> Create(Guid mosqueId, Guid studentId, CreateRecitationRequest request, CancellationToken ct)
     {
         var created = await records.CreateAsync(mosqueId, studentId, new(request.JuzNumber, request.FromPage, request.ToPage,
-            request.RecitationAt, request.MemorizationText, request.RecitationText, request.Notes), HttpContext.Connection.RemoteIpAddress, ct);
+            request.RecitationAt, request.Rating, request.Notes), HttpContext.Connection.RemoteIpAddress, ct);
         return CreatedAtAction(nameof(Get), new { mosqueId, studentId, id = created.Id }, created);
     }
 

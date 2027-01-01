@@ -24,8 +24,15 @@ export interface EducationBase {
   isClosed: boolean;
   version: number;
 }
+export const recitationRatings: Record<number, string> = {
+  1: 'ممتاز',
+  2: 'جيد جداً',
+  3: 'جيد',
+  4: 'بحاجة لإعادة',
+};
 export interface Recitation extends EducationBase {
   recitationAt: string;
+  rating: number | null;
   memorizationText: string | null;
   recitationText: string | null;
   notes: string | null;
@@ -53,8 +60,7 @@ export interface EducationWrite {
   toPage?: number;
   recitationAt?: string;
   revisionAt?: string;
-  memorizationText?: string | null;
-  recitationText?: string | null;
+  rating?: number;
   revisionText?: string | null;
   notes?: string | null;
   description?: string | null;

@@ -65,16 +65,13 @@
               >العنوان *<input pInputText formControlName="title" maxlength="200" required
             /></label>
             <label
-              >الوقت المحلي<input
+              >التاريخ<input
                 pInputText
-                type="datetime-local"
-                step="0.001"
+                type="date"
+                [max]="today()"
                 formControlName="occurredAt"
-              /><small
-                >فارغ عند الإنشاء يعني الوقت الحالي من الخادم. يمكن تسجيل وقت سابق ضمن الفترة
-                المفتوحة.</small
-              ></label
-            >
+                required
+            /></label>
             <label
               >النتيجة اليدوية *<select formControlName="result" required>
                 <option [ngValue]="1">ناجح</option>

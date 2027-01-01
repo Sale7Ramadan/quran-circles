@@ -1,8 +1,17 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/session_api.dart';
+import '../../../shared/dates.dart';
 import '../models/record.dart';
 import '../repositories/records_repository.dart';
+
+// Arabic and Persian keyboards may supply different decimal digits.
+String normalizeNumber(String value) =>
+    value.replaceAllMapped(RegExp('[٠-٩۰-۹٫]'), (match) {
+      final code = match[0]!.codeUnitAt(0);
+      if (code == 0x66b) return '.';
+      return (code - (code >= 0x6f0 ? 0x6f0 : 0x660)).toString();
+    });
 
 class EditorModel extends ChangeNotifier {
   EditorModel(this.repo, this.kind, this.record) {
@@ -18,6 +27,7 @@ class EditorModel extends ChangeNotifier {
         if (data[key] != null) fields[key] = data[key].toString();
       }
       result = data['result'];
+      rating = data['rating'];
       if (data['dueDate'] != null) due = DateTime.parse(data['dueDate']);
       questions.addAll(record!.questions.map(QuestionDraft.new));
     }
@@ -28,7 +38,16 @@ class EditorModel extends ChangeNotifier {
   final StudyRecord? record;
   final fields = <String, String>{};
   final questions = <QuestionDraft>[];
-  int? result;
+  int? result, rating;
+  DateTime get selectedDate =>
+      occurred ?? (record == null ? damascusToday() : studyDay(record!.date));
+
+  void selectRating(int value) {
+    rating = value;
+    error = null;
+    notifyListeners();
+  }
+
   DateTime? due, occurred;
   bool busy = false, review = false, _disposed = false;
   String? error;
@@ -95,18 +114,19 @@ class EditorModel extends ChangeNotifier {
       });
     } else {
       data['notes'] = field('notes');
-      if (occurred != null) {
-        data[kind.timeKey] = occurred!.toUtc().toIso8601String();
+      if (record != null && selectedDate == studyDay(record!.date)) {
+        data[kind.timeKey] = record!.date;
+      } else if (record != null || selectedDate != damascusToday()) {
+        data[kind.timeKey] = studyInstant(selectedDate);
       }
-      if (occurred == null && record != null) data[kind.timeKey] = record!.date;
       if (kind == RecordKind.revision) {
         data['revisionText'] = field('revisionText');
       }
       if (kind == RecordKind.recitation) {
-        data.addAll({
-          'memorizationText': field('memorizationText'),
-          'recitationText': field('recitationText'),
-        });
+        if (!ratings.containsKey(rating)) {
+          throw const FormatException('اختر تقييم التسميع قبل الحفظ.');
+        }
+        data['rating'] = rating;
       }
     }
     return data;

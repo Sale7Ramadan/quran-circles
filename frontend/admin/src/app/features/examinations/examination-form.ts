@@ -1,3 +1,4 @@
+import { studyDay, studyInstant } from '../../shared/study-date';
 import { Examination, ExaminationWrite } from './examinations.models';
 
 export function localInput(instant: string) {
@@ -36,7 +37,7 @@ export function emptyQuestion(number: number): QuestionFormValue {
 export function recordForm(record: Examination | null): ExaminationFormValue {
   return {
     title: record?.title ?? '',
-    occurredAt: record ? localInput(record.examinationAt) : '',
+    occurredAt: studyDay(record?.examinationAt),
     result: record?.result ?? 1,
     notes: record?.notes ?? '',
     questions: record?.questions.length
@@ -81,9 +82,7 @@ export function examinationBody(
       notes: text(q.notes),
     })),
   };
-  if (value.occurredAt && (!base || value.occurredAt !== recordForm(base).occurredAt)) {
-    const time = instant(value.occurredAt);
-    if (time) body.examinationAt = time;
-  } else if (base) body.examinationAt = base.examinationAt;
+  const time = studyInstant(value.occurredAt, base?.examinationAt);
+  if (time) body.examinationAt = time;
   return body;
 }

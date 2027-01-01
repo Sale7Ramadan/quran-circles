@@ -108,7 +108,7 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   $guardianClient=NewClient;$gc=(Send $guardianClient GET '/api/v1/auth/csrf-token' 200).token
   $gt=(Send $guardianClient POST '/api/v1/auth/login' 200 @{userName='dispatch.guardian';password=$gp} '' $gc).accessToken
   $null=Send $guardianClient PUT '/api/v1/devices/current' 204 @{fid='dispatch-fid'} $gt
-  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{juzNumber=1;fromPage=1;toPage=1} $token
+  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{rating=2;juzNumber=1;fromPage=1;toPage=1} $token
   Check ((Sql 'SELECT count(*) FROM "Notifications"')-eq 1 -and (Sql 'SELECT count(*) FROM "NotificationOutbox" WHERE "Status"=1')-eq 1) 'education write still stages inbox and pending outbox without Firebase'
   Start-Sleep -Seconds 3
   Check ((Sql 'SELECT count(*) FROM "NotificationOutbox" WHERE "Status"=1')-eq 1) 'unconfigured FCM leaves the eligible task pending'

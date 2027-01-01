@@ -16,6 +16,7 @@ internal sealed class RecitationRecordConfiguration : IEntityTypeConfiguration<R
             table.HasCheckConstraint("CK_RecitationRecords_Range", """
                 "JuzNumber" BETWEEN 1 AND 30 AND "FromPage" >= 1 AND "ToPage" >= "FromPage" AND "ToPage" <= 604
                 """);
+            table.HasCheckConstraint("CK_RecitationRecords_Rating", "\"Rating\" BETWEEN 1 AND 4");
             table.HasCheckConstraint("CK_RecitationRecords_Text", """
                 ("MemorizationText" IS NULL OR length("MemorizationText") <= 10000) AND
                 ("RecitationText" IS NULL OR length("RecitationText") <= 10000) AND

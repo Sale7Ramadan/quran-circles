@@ -22,6 +22,7 @@ public sealed class NotificationsController(NotificationInboxService inbox) : Co
     public Task<NotificationInboxItem> MarkRead(Guid id, CancellationToken ct) => inbox.MarkReadAsync(id, ct);
 
     [HttpPatch("read-all")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> MarkAllRead(CancellationToken ct)
     {
         await inbox.MarkAllReadAsync(ct);

@@ -17,6 +17,7 @@ public sealed class CircleAttendanceController(AttendanceService attendance, Att
         reads.BoardAsync(mosqueId, circleId, date, page, pageSize, ct);
 
     [HttpPatch("attendance")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Save(Guid mosqueId, Guid circleId, [FromQuery, Required] string date, SaveAttendanceRequest request, CancellationToken ct)
     {
         await attendance.SaveAsync(mosqueId, circleId, date,
@@ -25,6 +26,7 @@ public sealed class CircleAttendanceController(AttendanceService attendance, Att
         return NoContent();
     }
     [HttpDelete("attendance/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid mosqueId, Guid circleId, Guid id, EducationVersionRequest request, CancellationToken ct)
     {
         await attendance.DeleteAsync(mosqueId, circleId, id, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

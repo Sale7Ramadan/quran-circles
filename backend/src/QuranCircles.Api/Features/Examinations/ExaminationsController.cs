@@ -18,6 +18,7 @@ public sealed class ExaminationsController(ExaminationService records, Examinati
     public Task<ExaminationDetails> Get(Guid mosqueId, Guid studentId, Guid id, CancellationToken ct) => reads.GetAsync(mosqueId, studentId, id, ct);
 
     [HttpPost]
+    [ProducesResponseType<ExaminationDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ExaminationDetails>> Create(Guid mosqueId, Guid studentId, CreateExaminationRequest request, CancellationToken ct)
     {
         var created = await records.CreateAsync(mosqueId, studentId, new(request.Title, request.ExaminationAt, request.Result,
@@ -31,6 +32,7 @@ public sealed class ExaminationsController(ExaminationService records, Examinati
             request.Notes, Questions(request.Questions)), HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid mosqueId, Guid studentId, Guid id, EducationVersionRequest request, CancellationToken ct)
     {
         await records.DeleteAsync(mosqueId, studentId, id, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

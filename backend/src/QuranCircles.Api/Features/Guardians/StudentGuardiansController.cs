@@ -17,6 +17,7 @@ public sealed class StudentGuardiansController(GuardianLinkService links) : Cont
         links.CurrentAsync(mosqueId, studentId, ct);
 
     [HttpPost, EnableRateLimiting(AccountLimits.GuardianLink)]
+    [ProducesResponseType<GuardianLinkDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<GuardianLinkDetails>> Link(Guid mosqueId, Guid studentId,
         LinkGuardianRequest request, CancellationToken ct)
     {
@@ -26,6 +27,7 @@ public sealed class StudentGuardiansController(GuardianLinkService links) : Cont
     }
 
     [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid studentId, EndGuardianLinkRequest request, CancellationToken ct)
     {
         await links.EndAsync(mosqueId, studentId, request.LinkId, HttpContext.Connection.RemoteIpAddress, ct);

@@ -19,6 +19,7 @@ public sealed class CircleLevelsController(CircleLevelService levels) : Controll
         levels.GetAsync(mosqueId, levelId, ct);
 
     [HttpPost]
+    [ProducesResponseType<CircleLevelDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CircleLevelDetails>> Create(Guid mosqueId, CreateCircleLevelRequest request, CancellationToken ct)
     {
         var created = await levels.CreateAsync(mosqueId, request.Name, request.Description, request.DisplayOrder,
@@ -31,6 +32,7 @@ public sealed class CircleLevelsController(CircleLevelService levels) : Controll
         levels.PatchAsync(mosqueId, levelId, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpPost("{levelId:guid}/activate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Activate(Guid mosqueId, Guid levelId, CircleLevelVersionRequest request, CancellationToken ct)
     {
         await levels.SetActiveAsync(mosqueId, levelId, request.Version, true, HttpContext.Connection.RemoteIpAddress, ct);
@@ -38,6 +40,7 @@ public sealed class CircleLevelsController(CircleLevelService levels) : Controll
     }
 
     [HttpPost("{levelId:guid}/deactivate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deactivate(Guid mosqueId, Guid levelId, CircleLevelVersionRequest request, CancellationToken ct)
     {
         await levels.SetActiveAsync(mosqueId, levelId, request.Version, false, HttpContext.Connection.RemoteIpAddress, ct);
@@ -45,6 +48,7 @@ public sealed class CircleLevelsController(CircleLevelService levels) : Controll
     }
 
     [HttpDelete("{levelId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid mosqueId, Guid levelId, [FromBody] CircleLevelVersionRequest request, CancellationToken ct)
     {
         await levels.DeleteAsync(mosqueId, levelId, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

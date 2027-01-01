@@ -20,6 +20,7 @@ public sealed class GuardiansController(GuardianService guardians) : ControllerB
         guardians.GetAsync(mosqueId, guardianId, ct);
 
     [HttpPost]
+    [ProducesResponseType<GuardianLinkDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<GuardianLinkDetails>> Create(Guid mosqueId, CreateGuardianRequest request, CancellationToken ct)
     {
         var created = await guardians.CreateAsync(mosqueId, new CreateGuardian(request.UserName,

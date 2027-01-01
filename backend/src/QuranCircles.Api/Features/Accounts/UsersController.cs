@@ -10,6 +10,7 @@ namespace QuranCircles.Api.Features.Accounts;
 public sealed class UsersController(AccountService accounts) : ControllerBase
 {
     [HttpPost("reset-password"), EnableRateLimiting(AccountLimits.Reset)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Reset(Guid id, ResetPasswordRequest request, CancellationToken ct)
     {
         await accounts.ResetPasswordAsync(id, request.NewPassword, HttpContext.Connection.RemoteIpAddress, ct);
@@ -17,6 +18,7 @@ public sealed class UsersController(AccountService accounts) : ControllerBase
     }
 
     [HttpPost("activate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
     {
         await accounts.SetActiveAsync(id, true, HttpContext.Connection.RemoteIpAddress, ct);
@@ -24,6 +26,7 @@ public sealed class UsersController(AccountService accounts) : ControllerBase
     }
 
     [HttpPost("deactivate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
         await accounts.SetActiveAsync(id, false, HttpContext.Connection.RemoteIpAddress, ct);

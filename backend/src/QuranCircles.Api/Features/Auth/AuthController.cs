@@ -53,20 +53,25 @@ public sealed class AuthController(AuthService auth, SessionService sessions, Ac
     public Task<SessionInfo[]> Sessions(CancellationToken ct) => sessions.ListAsync(ct);
 
     [HttpPost("logout"), CookieOperation]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Logout(CancellationToken ct) => EndAsync(() => sessions.LogoutAsync(ct));
 
     [HttpPost("logout-all"), CookieOperation]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> LogoutAll(CancellationToken ct) => EndAsync(() => sessions.LogoutAllAsync(ct));
 
     [HttpPost("logout-others"), CookieOperation]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> LogoutOthers(CancellationToken ct) =>
         EndAsync(() => sessions.LogoutOthersAsync(ct), false);
 
     [HttpDelete("sessions/{id:guid}"), CookieOperation]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> DeleteSession(Guid id, CancellationToken ct) =>
         EndAsync(() => sessions.DeleteSessionAsync(id, ct), id == current.Session.SessionId);
 
     [HttpPost("change-password"), CookieOperation, EnableRateLimiting(AccountLimits.Change)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct) =>
         EndAsync(() => accounts.ChangePasswordAsync(request.CurrentPassword, request.NewPassword,
             HttpContext.Connection.RemoteIpAddress, ct));

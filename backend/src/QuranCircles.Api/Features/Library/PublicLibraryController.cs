@@ -10,14 +10,19 @@ namespace QuranCircles.Api.Features.Library;
 public sealed class PublicLibraryController(LibraryService library) : ControllerBase
 {
     [HttpGet("categories/{id:guid}/image")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp")]
     public async Task<IActionResult> CategoryImage(Guid id, CancellationToken ct) =>
         Media(await library.PublicImageAsync(id, false, ct));
 
     [HttpGet("contents/{id:guid}/cover")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp")]
     public async Task<IActionResult> Cover(Guid id, CancellationToken ct) =>
         Media(await library.PublicImageAsync(id, true, ct));
 
     [HttpGet("attachments/{id:guid}/file")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp", "audio/mpeg")]
+    [ProducesResponseType<Stream>(StatusCodes.Status206PartialContent, "audio/mpeg")]
+    [ProducesResponseType(StatusCodes.Status416RangeNotSatisfiable)]
     public async Task<IActionResult> FileById(Guid id, CancellationToken ct) =>
         Media(await library.PublicFileAsync(id, ct));
 

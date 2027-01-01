@@ -9,6 +9,7 @@ namespace QuranCircles.Api.Features.Notifications;
 public sealed class DevicesController(DeviceRegistrationService devices) : ControllerBase
 {
     [HttpPut("current")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Register(PutDeviceRequest request, CancellationToken ct)
     {
         await devices.RegisterAsync(request.Fid, ct);
@@ -16,6 +17,7 @@ public sealed class DevicesController(DeviceRegistrationService devices) : Contr
     }
 
     [HttpDelete("current")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Unregister(CancellationToken ct)
     {
         await devices.UnregisterAsync(ct);

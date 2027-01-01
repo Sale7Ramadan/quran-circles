@@ -20,6 +20,7 @@ public sealed class StudentEnrollmentsController(EnrollmentService enrollments) 
         enrollments.CurrentAsync(mosqueId, studentId, ct);
 
     [HttpPost("enrollments")]
+    [ProducesResponseType<EnrollmentDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<EnrollmentDetails>> Create(Guid mosqueId, Guid studentId,
         CreateEnrollmentRequest request, CancellationToken ct)
     {
@@ -29,6 +30,7 @@ public sealed class StudentEnrollmentsController(EnrollmentService enrollments) 
     }
 
     [HttpDelete("enrollments/current")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid studentId,
         EndEnrollmentRequest request, CancellationToken ct)
     {

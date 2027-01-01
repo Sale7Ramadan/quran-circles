@@ -11,6 +11,7 @@ namespace QuranCircles.Api.Features.Reports;
 public sealed class ReportsController(ReportService reports) : ControllerBase
 {
     [HttpGet("options"), Authorize(Roles = "SuperAdmin,MosqueAdmin")]
+    [ProducesResponseType<ReportChoices>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Options(Guid mosqueId, CancellationToken ct) =>
         Ok(await reports.OptionsAsync(mosqueId, ct));
 
@@ -19,6 +20,8 @@ public sealed class ReportsController(ReportService reports) : ControllerBase
         reports.GetAsync(mosqueId, reportType, request.Filter(), false, ct);
 
     [HttpGet("{reportType}/export"), Authorize(Roles = "SuperAdmin,MosqueAdmin,Teacher")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/pdf",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     public async Task<IActionResult> Export(Guid mosqueId, string reportType, [FromQuery] ReportRequest request,
         [FromQuery] string format, CancellationToken ct)
     {

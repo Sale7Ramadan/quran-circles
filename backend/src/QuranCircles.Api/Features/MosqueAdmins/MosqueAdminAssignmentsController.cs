@@ -15,6 +15,7 @@ public sealed class MosqueAdminAssignmentsController(MosqueAdminAssignmentServic
         CancellationToken ct) => assignments.ListAsync(mosqueId, query.Page, query.PageSize, ct);
 
     [HttpPost, Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType<MosqueAdminAssignmentDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<MosqueAdminAssignmentDetails>> Assign(Guid mosqueId,
         AssignMosqueAdminRequest request, CancellationToken ct)
     {
@@ -24,6 +25,7 @@ public sealed class MosqueAdminAssignmentsController(MosqueAdminAssignmentServic
     }
 
     [HttpDelete("{assignmentId:guid}"), Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid assignmentId, CancellationToken ct)
     {
         await assignments.EndAsync(mosqueId, assignmentId, HttpContext.Connection.RemoteIpAddress, ct);

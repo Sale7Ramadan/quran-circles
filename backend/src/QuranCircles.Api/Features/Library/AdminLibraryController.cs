@@ -39,6 +39,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
         library.GetAdminSectionsAsync(id, ct);
 
     [HttpPut("contents/{id:guid}/sections/order")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Reorder(Guid id, ReorderSectionsRequest request, CancellationToken ct)
     {
         await library.ReorderSectionsAsync(id, request.ContentVersion, request.SectionIds, Ip, ct);
@@ -46,6 +47,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
     }
 
     [HttpPost("categories")]
+    [ProducesResponseType<CategoryDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CategoryDetails>> CreateCategory(CreateCategoryRequest request, CancellationToken ct)
     {
         var created = await library.CreateCategoryAsync(request.Name, request.Description,
@@ -58,6 +60,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
         library.PatchCategoryAsync(id, request.Version, request.Changes, Ip, ct);
 
     [HttpDelete("categories/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteCategory(Guid id, [FromBody] LibraryVersionRequest request, CancellationToken ct)
     {
         await library.DeleteCategoryAsync(id, request.Version, Ip, ct);
@@ -65,6 +68,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
     }
 
     [HttpPost("contents")]
+    [ProducesResponseType<ContentDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ContentDetails>> CreateContent(CreateContentRequest request, CancellationToken ct)
     {
         var created = await library.CreateContentAsync(request.CategoryId, request.Title, request.Description,
@@ -77,6 +81,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
         library.PatchContentAsync(id, request.Version, request.Changes, Ip, ct);
 
     [HttpDelete("contents/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteContent(Guid id, [FromBody] LibraryVersionRequest request, CancellationToken ct)
     {
         await library.DeleteContentAsync(id, request.Version, Ip, ct);
@@ -84,6 +89,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
     }
 
     [HttpPost("contents/{id:guid}/sections")]
+    [ProducesResponseType<SectionDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<SectionDetails>> CreateSection(Guid id, CreateSectionRequest request, CancellationToken ct)
     {
         var created = await library.CreateSectionAsync(id, request.ContentVersion, request.Title, request.Body,
@@ -96,6 +102,7 @@ public sealed partial class AdminLibraryController(LibraryService library) : Con
         library.PatchSectionAsync(id, request.Version, request.Changes, Ip, ct);
 
     [HttpDelete("sections/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteSection(Guid id, [FromBody] LibraryVersionRequest request, CancellationToken ct)
     {
         await library.DeleteSectionAsync(id, request.Version, Ip, ct);

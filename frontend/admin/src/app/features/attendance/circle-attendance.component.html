@@ -226,7 +226,6 @@
                 <td>
                   <p-button
                     label="عرض الحضور"
-                    severity="secondary"
                     [disabled]="write.status().busy || write.status().blocked || hasChanges()"
                     (onClick)="applyDate(session.sessionDate)"
                   />

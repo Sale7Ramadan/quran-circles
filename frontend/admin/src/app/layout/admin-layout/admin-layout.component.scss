@@ -121,7 +121,7 @@
   padding: 0.7rem 1rem;
   transform: translateY(-200%);
   background: var(--app-primary);
-  color: white;
+  color: var(--app-on-primary);
   border-radius: 0.4rem;
 }
 .skip-link:focus {
@@ -171,6 +171,7 @@
 }
 @media (max-width: 480px) {
   .account-name,
+  .account-avatar,
   .logout-button span {
     display: none;
   }

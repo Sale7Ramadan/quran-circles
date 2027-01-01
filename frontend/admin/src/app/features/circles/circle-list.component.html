@@ -134,36 +134,42 @@
         <p class="empty-state">لا توجد حلقات مطابقة.</p>
       }
       <div
-        class="table-wrap"
+        class="table-wrap circle-directory-table"
         role="region"
-        aria-label="جدول البيانات، يمكن تمريره أفقياً"
+        aria-label="جدول الحلقات"
         tabindex="0"
       >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">الحلقة</th>
-              <th scope="col">الجنس</th>
-              <th scope="col">الحالة</th>
-              <th scope="col">الإدارة</th>
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">الحلقة</th>
+              <th scope="col" role="columnheader">الجنس</th>
+              <th scope="col" role="columnheader">الحالة</th>
+              <th scope="col" role="columnheader">الإدارة</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (row of p.items; track row.id) {
-              <tr>
-                <th scope="row">
+              <tr role="row">
+                <th scope="row" role="rowheader" class="circle-name">
                   <a class="table-primary" [routerLink]="['/circles', row.id]">{{ row.name }}</a>
                 </th>
-                <td>{{ row.gender === 1 ? 'ذكر' : 'أنثى' }}</td>
-                <td>
+                <td role="cell">{{ row.gender === 1 ? 'ذكر' : 'أنثى' }}</td>
+                <td role="cell">
                   <span class="status-badge" [class.is-muted]="!row.isActive">{{
                     row.isActive ? 'فعالة' : 'موقوفة'
                   }}</span>
                 </td>
-                <td>
-                  <a [routerLink]="['/circles', row.id]">إدارة الحلقة</a>
-                  <a [routerLink]="['/circles', row.id, 'students']">الطلاب والتسجيلات</a
-                  ><a [routerLink]="['/circles', row.id, 'attendance']">الحضور</a>
+                <td role="cell" class="circle-actions">
+                  <div class="table-actions">
+                    <a class="primary-action" [routerLink]="['/circles', row.id]">إدارة الحلقة</a>
+                    <a class="primary-action" [routerLink]="['/circles', row.id, 'students']">
+                      الطلاب والتسجيلات
+                    </a>
+                    <a class="primary-action" [routerLink]="['/circles', row.id, 'attendance']"
+                      >الحضور</a
+                    >
+                  </div>
                 </td>
               </tr>
             }

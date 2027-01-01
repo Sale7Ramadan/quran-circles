@@ -162,8 +162,7 @@
               <p-button
                 [label]="directory.context.selected()?.id === mosque.id ? 'مختار' : 'اختيار'"
                 [ariaLabel]="'اختيار جامع ' + mosque.name"
-                severity="secondary"
-                [outlined]="true"
+                [outlined]="directory.context.selected()?.id === mosque.id"
                 [loading]="directory.selection().pendingId === mosque.id"
                 [disabled]="
                   directory.retrySeconds() > 0 ||

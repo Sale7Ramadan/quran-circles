@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { roleLabels } from '../../core/auth/auth.models';
 import { MosqueContextService } from '../../core/mosque-context.service';
 import { IconComponent } from '../../shared/icon.component';
+import { ThemeToggleComponent } from '../../shared/theme-toggle.component';
 
 @Component({
   selector: 'app-admin-layout',
@@ -18,6 +19,7 @@ import { IconComponent } from '../../shared/icon.component';
     ButtonModule,
     DrawerModule,
     IconComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',

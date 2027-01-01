@@ -106,7 +106,11 @@
                 <td>{{ row.percentage === null ? 'لا علامات' : row.percentage + '%' }}</td>
                 <td>{{ row.isClosed ? 'مغلق' : 'غير مغلق' }}</td>
                 <td>
-                  <a [routerLink]="['/students', id(), 'examinations', row.id]">عرض الاختبار</a>
+                  <a
+                    class="primary-action"
+                    [routerLink]="['/students', id(), 'examinations', row.id]"
+                    >عرض الاختبار</a
+                  >
                 </td>
               </tr>
             }

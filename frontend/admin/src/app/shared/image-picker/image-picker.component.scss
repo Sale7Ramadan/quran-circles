@@ -64,7 +64,7 @@ button:disabled {
   cursor: default;
 }
 .remove {
-  color: #98392f;
+  color: var(--app-danger);
 }
 @media (pointer: coarse) {
   button {

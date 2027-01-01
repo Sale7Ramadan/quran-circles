@@ -7,10 +7,18 @@ import { MessageModule } from 'primeng/message';
 import { AuthService } from '../../../core/auth/auth.service';
 
 import { IconComponent } from '../../../shared/icon.component';
+import { ThemeToggleComponent } from '../../../shared/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
-  imports: [IconComponent, ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule],
+  imports: [
+    IconComponent,
+    ThemeToggleComponent,
+    ReactiveFormsModule,
+    ButtonModule,
+    InputTextModule,
+    MessageModule,
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })

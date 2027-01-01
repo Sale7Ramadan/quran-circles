@@ -84,7 +84,7 @@ select {
 }
 .apply {
   background: var(--app-primary);
-  color: white;
+  color: var(--app-on-primary);
   padding: 0.5rem 1rem;
   min-block-size: 2.55rem;
   border-radius: 0.4rem;
@@ -94,14 +94,14 @@ select {
 }
 .summary {
   margin: 1.25rem 0;
-  background: var(--app-primary);
-  color: white;
+  background: var(--app-emphasis);
+  color: var(--app-on-emphasis);
   border-radius: var(--app-radius);
   padding: 1rem 0.2rem 1.2rem;
 }
 .summary h2 {
   margin: 0 clamp(1rem, 2.2vw, 2.1rem) 0.75rem;
-  color: #edd9ab;
+  color: var(--app-on-emphasis-subtle);
   font-size: 0.94rem;
 }
 .summary dl {
@@ -120,7 +120,7 @@ select {
 }
 dt {
   font-size: 0.85rem;
-  color: #f4f1df;
+  color: var(--app-on-emphasis);
 }
 dd {
   font-size: 1.95rem;
@@ -158,7 +158,7 @@ dd {
   line-height: 1.8;
 }
 .error {
-  color: #8a2f23;
+  color: var(--app-danger);
 }
 .empty {
   text-align: center;

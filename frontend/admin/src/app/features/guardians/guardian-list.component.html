@@ -107,7 +107,9 @@
                     row.isActive ? 'فعال' : 'موقوف'
                   }}</span>
                 </td>
-                <td><a [routerLink]="['/guardians', row.id]">عرض وتعديل</a></td>
+                <td>
+                  <a class="primary-action" [routerLink]="['/guardians', row.id]">عرض وتعديل</a>
+                </td>
               </tr>
             }
           </tbody>

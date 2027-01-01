@@ -109,7 +109,11 @@
                     admin.isActive ? 'فعال' : 'موقوف'
                   }}</span>
                 </td>
-                <td><a [routerLink]="['/mosque-admins', admin.id]">عرض وتعديل</a></td>
+                <td>
+                  <a class="primary-action" [routerLink]="['/mosque-admins', admin.id]"
+                    >عرض وتعديل</a
+                  >
+                </td>
               </tr>
             }
           </tbody>

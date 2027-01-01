@@ -134,6 +134,7 @@
           }
         </div>
         <div class="account-actions">
+          <app-theme-toggle />
           @if (auth.user(); as user) {
             <span class="account-avatar" aria-hidden="true">{{
               user.userName.slice(0, 1).toUpperCase()

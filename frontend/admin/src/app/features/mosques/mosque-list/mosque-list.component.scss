@@ -43,7 +43,7 @@
   text-decoration: none;
 }
 .mosque-shortcuts a:first-child {
-  color: white;
+  color: var(--app-on-primary);
   border-color: var(--app-primary);
   background: var(--app-primary);
 }

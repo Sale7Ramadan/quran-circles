@@ -104,7 +104,11 @@
                 </td>
                 <td>{{ row.isClosed ? 'مغلق' : 'غير مغلق' }}</td>
                 <td>
-                  <a [routerLink]="['/students', id(), 'education', kind(), row.id]">عرض السجل</a>
+                  <a
+                    class="primary-action"
+                    [routerLink]="['/students', id(), 'education', kind(), row.id]"
+                    >عرض السجل</a
+                  >
                 </td>
               </tr>
             }

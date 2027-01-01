@@ -62,7 +62,7 @@ select {
 }
 .apply {
   background: var(--app-primary);
-  color: white;
+  color: var(--app-on-primary);
   padding: 0.6rem 1.25rem;
   border-radius: 0.4rem;
   height: 2.7rem;
@@ -88,7 +88,7 @@ details {
   font-size: 0.83rem;
 }
 [role='alert'] {
-  color: #963d2a;
+  color: var(--app-danger);
 }
 table {
   width: 100%;

@@ -79,11 +79,8 @@
               </select></label
             >
             <label class="wide"
-              >ملاحظات الاختبار الاختيارية<textarea
-                formControlName="notes"
-                maxlength="10000"
-                rows="3"
-              ></textarea>
+              >ملاحظات الاختبار <span class="optional-label">(اختياري)</span
+              ><textarea formControlName="notes" maxlength="10000" rows="3"></textarea>
             </label>
           </div>
           <div formArrayName="questions">
@@ -101,7 +98,8 @@
                       required
                   /></label>
                   <label
-                    >العظمى الاختيارية<input
+                    >العظمى <span class="optional-label">(اختياري)</span
+                    ><input
                       pInputText
                       type="number"
                       min="0.01"
@@ -109,7 +107,8 @@
                       formControlName="maxScore"
                   /></label>
                   <label
-                    >المحصلة الاختيارية<input
+                    >المحصلة <span class="optional-label">(اختياري)</span
+                    ><input
                       pInputText
                       type="number"
                       min="0"
@@ -117,18 +116,12 @@
                       formControlName="obtainedScore"
                   /></label>
                   <label class="wide"
-                    >نص السؤال الاختياري<textarea
-                      formControlName="questionText"
-                      maxlength="10000"
-                      rows="3"
-                    ></textarea>
+                    >نص السؤال <span class="optional-label">(اختياري)</span
+                    ><textarea formControlName="questionText" maxlength="10000" rows="3"></textarea>
                   </label>
                   <label class="wide"
-                    >ملاحظات السؤال الاختيارية<textarea
-                      formControlName="notes"
-                      maxlength="10000"
-                      rows="2"
-                    ></textarea>
+                    >ملاحظات السؤال <span class="optional-label">(اختياري)</span
+                    ><textarea formControlName="notes" maxlength="10000" rows="2"></textarea>
                   </label>
                 </div>
                 @if (canWrite() && questions.length > 1) {

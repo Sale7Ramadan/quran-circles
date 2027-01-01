@@ -192,7 +192,7 @@ function fillNew(view: StudentEditorComponent) {
     educationLevelId: 7,
     phoneNumber: '',
     gender: 2,
-    password: '  long student password  ',
+    password: '  long student password 7  ',
   });
 }
 async function directory(f: Fixture) {
@@ -365,7 +365,7 @@ test('student creation sends required profile fields with null optionals and cle
     phoneNumber: null,
     educationLevelId: 7,
     gender: 2,
-    password: '  long student password  ',
+    password: '  long student password 7  ',
   });
   assert.equal(view.form.controls.password.value, '');
   assert.equal(f.navigations.length, 0);
@@ -544,11 +544,11 @@ test('reactivation conflict preserves the original membership and requires expli
 test('account commands use userId and reset clears the password without trimming', async () => {
   const f = fixture(),
     view = await editor(f);
-  view.password.setValue('  new student password  ');
+  view.password.setValue('  new student password 7  ');
   view.requestAction('reset-password');
   view.confirmAction();
   const reset = f.requests.expectOne('/api/v1/users/user-a/reset-password');
-  assert.deepEqual(reset.request.body, { newPassword: '  new student password  ' });
+  assert.deepEqual(reset.request.body, { newPassword: '  new student password 7  ' });
   assert.equal(view.password.value, '');
   reset.flush(null);
   flushEditorReload(f, student);
@@ -691,4 +691,32 @@ test('failed education lookup never makes the student form ready and can be expl
   view.reload();
   f.requests.expectOne(educationPath).flush(levels);
   assert.equal(view.ready(), true);
+});
+
+test('new student accepts a plain username and an eight-character password with a letter and digit', async () => {
+  const f = fixture('MosqueAdmin', null);
+  const view = await freshEditor(f);
+  fillNew(view);
+  view.form.controls.userName.setValue('ali');
+  for (const password of ['12345678', 'abcdefgh', 'abc1234']) {
+    view.form.controls.password.setValue(password);
+    view.save();
+    assert.equal(view.form.controls.password.invalid, true);
+    f.requests.expectNone(path);
+  }
+  const password = 'مدرستي١٢';
+  view.form.controls.password.setValue(password);
+  view.save();
+  const request = f.requests.expectOne(path);
+  assert.equal(request.request.body.password, password);
+  assert.equal(request.request.body.userName, 'ali');
+  request.flush(
+    { errors: { userName: ['اسم المستخدم مستخدم. اختر اسماً آخر.'] } },
+    { status: 409, statusText: 'Conflict' },
+  );
+  assert.equal(
+    view.write.status().failure?.fieldErrors['userName']?.[0],
+    'اسم المستخدم مستخدم. اختر اسماً آخر.',
+  );
+  assert.equal(view.write.status().blocked, false);
 });

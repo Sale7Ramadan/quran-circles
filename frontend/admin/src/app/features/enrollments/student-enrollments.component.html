@@ -53,7 +53,8 @@
         />
         @if (data.current.enrollment) {
           <label
-            >سبب النقل الاختياري<textarea
+            >سبب النقل <span class="optional-label">(اختياري)</span
+            ><textarea
               [formControl]="reason"
               maxlength="500"
               [readOnly]="write.status().busy || write.status().blocked"

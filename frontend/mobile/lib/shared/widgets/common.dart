@@ -36,11 +36,13 @@ class PasswordField extends StatefulWidget {
     required this.label,
     this.onSubmit,
     this.newPassword = false,
+    this.validate,
   });
   final TextEditingController controller;
   final String label;
   final VoidCallback? onSubmit;
   final bool newPassword;
+  final String? Function(String)? validate;
   @override
   State<PasswordField> createState() => _PasswordFieldState();
 }
@@ -66,7 +68,7 @@ class _PasswordFieldState extends State<PasswordField> {
         ? 'أدخل كلمة المرور'
         : v.length > 256
         ? 'كلمة المرور طويلة جداً'
-        : null,
+        : widget.validate?.call(v),
     decoration: InputDecoration(
       labelText: widget.label,
       prefixIcon: const Icon(Icons.lock_outline_rounded),

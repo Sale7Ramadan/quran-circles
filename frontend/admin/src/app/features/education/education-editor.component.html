@@ -125,33 +125,23 @@
                 </div>
               } @else {
                 <label class="wide"
-                  >نص المراجعة الاختياري<textarea
-                    formControlName="contentText"
-                    maxlength="10000"
-                    rows="4"
-                  ></textarea>
+                  >نص المراجعة <span class="optional-label">(اختياري)</span
+                  ><textarea formControlName="contentText" maxlength="10000" rows="4"></textarea>
                 </label>
               }
               <label class="wide"
-                >ملاحظات اختيارية<textarea
-                  formControlName="notes"
-                  maxlength="10000"
-                  rows="3"
-                ></textarea>
+                >ملاحظات <span class="optional-label">(اختياري)</span
+                ><textarea formControlName="notes" maxlength="10000" rows="3"></textarea>
               </label>
             } @else {
               <label
-                >تاريخ الاستحقاق الاختياري<input
-                  pInputText
-                  type="date"
-                  formControlName="dueDate"
-                /><small>تاريخ فقط؛ يقبل الماضي والحاضر والمستقبل. الفراغ يمسحه.</small></label
+                >تاريخ الاستحقاق <span class="optional-label">(اختياري)</span
+                ><input pInputText type="date" formControlName="dueDate" /><small
+                  >تاريخ فقط؛ يقبل الماضي والحاضر والمستقبل. الفراغ يمسحه.</small
+                ></label
               ><label class="wide"
-                >وصف الواجب الاختياري<textarea
-                  formControlName="description"
-                  maxlength="10000"
-                  rows="4"
-                ></textarea>
+                >وصف الواجب <span class="optional-label">(اختياري)</span
+                ><textarea formControlName="description" maxlength="10000" rows="4"></textarea>
               </label>
             }
           </div>

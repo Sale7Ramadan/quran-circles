@@ -9,6 +9,8 @@ import { ButtonModule } from 'primeng/button';
 import { MosqueContextService } from '../../core/mosque-context.service';
 import { PageChange, ScopedRead, mosqueScope, validPage } from '../../shared/scoped-read';
 import { WriteOperation } from '../../shared/write-operation';
+import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
+import { FieldIssueComponent } from '../../shared/field-issue.component';
 import {
   PagedPickerComponent,
   PickerLoader,
@@ -52,6 +54,8 @@ export function validSchedules(rows: CircleSchedule[]) {
     PageControlsComponent,
     ConfirmActionComponent,
     RequestFeedbackComponent,
+    FormFeedbackDirective,
+    FieldIssueComponent,
   ],
   templateUrl: './circle-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',

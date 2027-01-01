@@ -42,11 +42,17 @@ class _EditorState extends State<EditorScreen> {
     }
   }
 
-  Widget field(String key, String label, {bool number = false}) => _Input(
+  Widget field(
+    String key,
+    String label, {
+    bool number = false,
+    bool optional = false,
+  }) => _Input(
     label,
     vm.fields[key] ?? '',
     (v) => vm.fields[key] = v,
     number: number,
+    optional: optional,
     max: key == 'title' ? 200 : null,
   );
   @override
@@ -129,7 +135,7 @@ class _EditorState extends State<EditorScreen> {
                         vm.setDate,
                       ),
                       const SizedBox(height: 16),
-                      field('notes', 'ملاحظات (اختياري)'),
+                      field('notes', 'ملاحظات', optional: true),
                     ],
                     if (exam)
                       DropdownButtonFormField<int>(
@@ -197,7 +203,7 @@ class _Question extends StatelessWidget {
             ),
           ],
         ),
-        _Input('نص السؤال (اختياري)', q.text, (v) => q.text = v),
+        _Input('نص السؤال', q.text, (v) => q.text = v, optional: true),
         Row(
           children: [
             Expanded(
@@ -227,11 +233,12 @@ class _Input extends StatelessWidget {
     this.value,
     this.changed, {
     this.number = false,
+    this.optional = false,
     this.max,
   });
   final String label, value;
   final ValueChanged<String> changed;
-  final bool number;
+  final bool number, optional;
   final int? max;
   @override
   Widget build(BuildContext context) => Padding(
@@ -246,7 +253,23 @@ class _Input extends StatelessWidget {
       maxLength: max ?? (number ? 12 : 10000),
       maxLines: number ? 1 : 4,
       minLines: 1,
-      decoration: InputDecoration(labelText: label, counterText: ''),
+      decoration: InputDecoration(
+        labelText: optional ? null : label,
+        label: optional
+            ? Text.rich(
+                TextSpan(
+                  text: label,
+                  children: const [
+                    TextSpan(
+                      text: ' (اختياري)',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              )
+            : null,
+        counterText: '',
+      ),
     ),
   );
 }

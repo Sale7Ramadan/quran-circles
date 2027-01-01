@@ -8,6 +8,9 @@ import { ButtonModule } from 'primeng/button';
 import { MosqueContextService } from '../../core/mosque-context.service';
 import { ScopedRead, PageChange, mosqueScope, validPage } from '../../shared/scoped-read';
 import { WriteOperation } from '../../shared/write-operation';
+import { newPasswordValidators, passwordHint, userNameHint } from '../../shared/account-form-rules';
+import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
+import { FieldIssueComponent } from '../../shared/field-issue.component';
 import {
   PagedPickerComponent,
   PickerLoader,
@@ -31,11 +34,15 @@ import { Guardian, GuardianFields, GuardianChild } from './guardians.models';
     ConfirmActionComponent,
     PageControlsComponent,
     RequestFeedbackComponent,
+    FormFeedbackDirective,
+    FieldIssueComponent,
   ],
   templateUrl: './guardian-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',
 })
 export class GuardianEditorComponent {
+  readonly passwordHint = passwordHint;
+  readonly userNameHint = userNameHint;
   readonly currentPick = currentPick;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -76,7 +83,7 @@ export class GuardianEditorComponent {
   });
   readonly password = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
+    validators: newPasswordValidators,
   });
   readonly read = new ScopedRead<{ guardian: Guardian | null }>(
     this.owner,
@@ -102,9 +109,7 @@ export class GuardianEditorComponent {
       this.form.reset();
       this.password.reset();
       this.write.reset();
-      this.form.controls.password.setValidators(
-        this.id() ? [] : [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
-      );
+      this.form.controls.password.setValidators(this.id() ? [] : newPasswordValidators);
       this.form.controls.relationshipConfirmed.setValidators(
         this.id() ? [] : [Validators.requiredTrue],
       );

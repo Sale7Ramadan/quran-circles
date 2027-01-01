@@ -62,7 +62,7 @@ public static class DependencyInjection
             {
                 options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
                 options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
-                options.Password.RequiredLength = 15;
+                options.Password.RequiredLength = PasswordValidator.MinimumLength;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireLowercase = false;

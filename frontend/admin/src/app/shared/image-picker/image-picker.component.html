@@ -12,7 +12,10 @@
   </div>
   <div class="body">
     <strong>{{ libraryLabel() || (photo() ? 'صورة المعلم' : 'شعار الجامع') }}</strong>
-    <small>اختياري · <bdi>JPG، PNG، WebP</bdi> حتى 5 ميغابايت</small>
+    <small
+      ><span class="optional-label">(اختياري)</span> · <bdi>JPG، PNG، WebP</bdi> حتى 5
+      ميغابايت</small
+    >
     <input #picker type="file" hidden accept=".jpg,.jpeg,.png,.webp" (change)="choose(picker)" />
     <div class="choices">
       @if (confirming()) {

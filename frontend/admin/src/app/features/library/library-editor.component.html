@@ -44,7 +44,8 @@
           required
       /></label>
       <label
-        >{{ e.kind === 'section' ? 'نص القسم' : 'الوصف' }} (اختياري)
+        >{{ e.kind === 'section' ? 'نص القسم' : 'الوصف' }}
+        <span class="optional-label">(اختياري)</span>
         <textarea formControlName="text" [rows]="e.kind === 'section' ? 7 : 3"></textarea>
       </label>
       <label

@@ -12,11 +12,16 @@ internal static class ApiProblemDetails
     public static void Customize(ProblemDetailsContext context) =>
         Apply(context.HttpContext, context.ProblemDetails);
 
-    public static Task WriteAsync(HttpContext context, string? safeTitle = null)
+    public static Task WriteAsync(HttpContext context, string? safeTitle = null, string? field = null)
     {
         var problem = new ProblemDetails { Status = context.Response.StatusCode };
         Apply(context, problem);
-        if (safeTitle != null) problem.Title = safeTitle;
+        if (safeTitle != null)
+        {
+            problem.Title = safeTitle;
+            if (field != null)
+                problem.Extensions["errors"] = new Dictionary<string, string[]> { [field] = [safeTitle] };
+        }
         return context.Response.WriteAsJsonAsync(problem, options: null,
             contentType: "application/problem+json", cancellationToken: context.RequestAborted);
     }

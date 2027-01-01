@@ -239,12 +239,14 @@ void main() {
       await tap(tester, 'تغيير كلمة المرور');
       await snapshot(tester, 'password');
       final fields = find.byType(TextFormField);
-      for (final (i, v) in ['old', 'new', 'different'].indexed) {
+      for (final (i, v) in ['old', 'مدرسة١', 'different'].indexed) {
         await tester.enterText(fields.at(i), v);
       }
       await tap(tester, 'حفظ كلمة المرور');
+      expect(find.text('أدخل كلمة مرور من 8 إلى 128 محرفاً.'), findsOneWidget);
       expect(find.text('كلمتا المرور غير متطابقتين.'), findsOneWidget);
-      await tester.enterText(fields.last, 'new');
+      await tester.enterText(fields.at(1), 'مدرستي١٢');
+      await tester.enterText(fields.last, 'مدرستي١٢');
       await tap(tester, 'حفظ كلمة المرور');
       expect(f.store.value, isNull);
       expect(find.text('حلقات القرآن'), findsOneWidget);

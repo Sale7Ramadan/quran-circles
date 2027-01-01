@@ -41,22 +41,64 @@
   @if (read.value(); as data) {
     <section class="panel">
       <h2>بيانات الحلقة</h2>
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form
+        [appFormFeedback]="write.status().failure"
+        (input)="write.clearFieldFailure()"
+        (change)="write.clearFieldFailure()"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+      >
         <fieldset [disabled]="write.status().busy || write.status().blocked">
           <div class="form-grid">
             <label
               >اسم الحلقة *<input
+                id="circle-name"
+                aria-describedby="circle-name-error"
                 pInputText
                 formControlName="name"
                 maxlength="150"
-                required /></label
-            ><label
-              >الجنس *<select formControlName="gender">
-                <option [ngValue]="1">ذكر</option>
-                <option [ngValue]="2">أنثى</option>
-              </select></label
-            ><label
-              >المستوى الاختياري<select formControlName="levelId">
+                required />
+
+              <app-field-issue
+                target="circle-name"
+                name="name"
+                [control]="form.controls.name"
+                hint="أدخل اسم الحلقة حتى 150 محرف."
+            /></label>
+            <fieldset class="radio-field">
+              <legend>الجنس *</legend>
+              <div class="radio-options">
+                <label
+                  ><input
+                    type="radio"
+                    id="circle-gender-male"
+                    name="gender"
+                    formControlName="gender"
+                    [value]="1"
+                    aria-describedby="circle-gender-male-error"
+                  />
+                  ذكر</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="gender"
+                    formControlName="gender"
+                    [value]="2"
+                    aria-describedby="circle-gender-male-error"
+                  />
+                  أنثى</label
+                >
+              </div>
+              <app-field-issue
+                target="circle-gender-male"
+                name="gender"
+                [control]="form.controls.gender"
+                hint="اختر ذكر أو أنثى."
+              />
+            </fieldset>
+            <label
+              >المستوى <span class="optional-label">(اختياري)</span
+              ><select formControlName="levelId">
                 <option value="">دون مستوى</option>
                 @for (level of levels(); track level.id) {
                   <option [value]="level.id">
@@ -65,12 +107,11 @@
                 }
               </select></label
             ><label class="wide"
-              >الوصف<textarea formControlName="description" rows="3"></textarea>
+              >الوصف <span class="optional-label">(اختياري)</span
+              ><textarea formControlName="description" rows="3"></textarea>
             </label>
           </div>
-          @if (form.touched && form.invalid) {
-            <p class="error">الاسم مطلوب حتى150 محرفاً والجنس مطلوب.</p>
-          }
+
           <div class="form-footer">
             <p-button
               type="submit"

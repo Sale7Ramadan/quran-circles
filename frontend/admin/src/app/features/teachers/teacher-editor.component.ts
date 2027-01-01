@@ -12,6 +12,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { MosqueContextService } from '../../core/mosque-context.service';
 import { RequestFeedbackComponent } from '../../shared/request-feedback.component';
 import { WriteOperation } from '../../shared/write-operation';
+import { newPasswordValidators, passwordHint, userNameHint } from '../../shared/account-form-rules';
+import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
+import { FieldIssueComponent } from '../../shared/field-issue.component';
 import { TeachersApiService } from './teachers.api';
 import { PatchTeacher, Teacher } from './teachers.models';
 
@@ -24,12 +27,16 @@ import { PatchTeacher, Teacher } from './teachers.models';
     InputTextModule,
     DialogModule,
     RequestFeedbackComponent,
+    FormFeedbackDirective,
+    FieldIssueComponent,
     ImagePickerComponent,
   ],
   templateUrl: './teacher-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',
 })
 export class TeacherEditorComponent {
+  readonly passwordHint = passwordHint;
+  readonly userNameHint = userNameHint;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(TeachersApiService);
@@ -103,7 +110,7 @@ export class TeacherEditorComponent {
   });
   readonly password = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
+    validators: newPasswordValidators,
   });
   private readonly reloads = new BehaviorSubject(0);
   readonly selectedGender = toSignal(this.form.controls.gender.valueChanges);
@@ -122,11 +129,7 @@ export class TeacherEditorComponent {
           this.record.set(null);
           this.action.set(null);
           this.write.reset();
-          this.form.controls.password.setValidators(
-            this.id()
-              ? []
-              : [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
-          );
+          this.form.controls.password.setValidators(this.id() ? [] : newPasswordValidators);
           this.form.controls.gender.setValidators(
             this.id() ? [] : [Validators.required, Validators.pattern(/^[12]$/)],
           );

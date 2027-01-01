@@ -510,7 +510,7 @@ test('guardian creation requires phone, chosen student and explicit relationship
     fullName: 'ولي جديد',
     userName: 'new.guardian',
     phoneNumber: '',
-    password: '  long password value  ',
+    password: '  long password value 7  ',
     relationshipConfirmed: true,
   });
   view.student.set({ id: student.id, label: student.fullName });
@@ -527,7 +527,7 @@ test('guardian creation requires phone, chosen student and explicit relationship
     fullName: 'ولي جديد',
     userName: 'new.guardian',
     phoneNumber: '123',
-    password: '  long password value  ',
+    password: '  long password value 7  ',
     studentId: student.id,
     relationshipConfirmed: true,
   });
@@ -554,13 +554,13 @@ test('uncertain guardian creation blocks repeat and ignores late account changes
     fullName: 'ولي',
     userName: 'new.guardian',
     phoneNumber: '123',
-    password: 'long password value',
+    password: 'long password value 7',
     relationshipConfirmed: true,
   });
   view.student.set({ id: student.id, label: student.fullName });
   view.save();
   f.requests.expectOne(m + '/guardians').flush({}, { status: 503, statusText: 'Unavailable' });
-  view.form.controls.password.setValue('another password value');
+  view.form.controls.password.setValue('another password value 7');
   view.save();
   view.reload();
   assert.equal(view.write.status().blocked, true);

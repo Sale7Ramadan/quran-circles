@@ -51,7 +51,7 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
                 throw new AccountException(AccountError.Unauthorized);
 
             user.UpdatedAt = Now;
-            Ensure(await users.ChangePasswordAsync(user, oldPassword, newPassword));
+            Ensure(await users.ChangePasswordAsync(user, oldPassword, newPassword), "newPassword");
             await sessions.RevokeAsync(user.Id, null, null, "PasswordChanged", Now, ct);
             Append(user.Id, user.Id, AuditAction.PasswordChanged, ip);
             return true;
@@ -126,7 +126,7 @@ public sealed class AccountService(IAccountRepository users, ISessionRepository 
             }
             else
             {
-                Ensure(await users.ResetPasswordAsync(user, password!));
+                Ensure(await users.ResetPasswordAsync(user, password!), "newPassword");
                 Append(actor.UserId, target, AuditAction.PasswordReset, ip, mosqueId: mosqueId);
             }
             await sessions.RevokeAsync(target, null, null, active == false ? "Deactivated" : "PasswordReset", Now, ct);

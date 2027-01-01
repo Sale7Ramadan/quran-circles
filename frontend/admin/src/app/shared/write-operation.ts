@@ -28,6 +28,13 @@ export class WriteOperation {
     this.state.set({ busy: false, blocked: false, failure: null, notice });
   }
 
+  clearFieldFailure(): void {
+    const value = this.state();
+    if (!value.busy && !value.blocked && Object.keys(value.failure?.fieldErrors ?? {}).length) {
+      this.state.set({ ...value, failure: null });
+    }
+  }
+
   run<T>(request: () => Observable<T>, accepted: (value: T) => void): void {
     if (!this.scope() || !this.allowed() || this.state().busy || this.state().blocked) return;
     const pending = { busy: true, blocked: false, failure: null, notice: '' };
@@ -66,7 +73,10 @@ export class WriteOperation {
     if (message) failure.message = message;
     const failed = {
       busy: false,
-      blocked: uncertain || [401, 403, 404, 409, 429].includes(failure.status),
+      blocked:
+        uncertain ||
+        [401, 403, 404, 429].includes(failure.status) ||
+        (failure.status === 409 && !failure.fieldErrors['userName']),
       failure,
       notice: writing ? '' : this.state().notice,
     };

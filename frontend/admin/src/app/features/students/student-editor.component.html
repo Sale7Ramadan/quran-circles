@@ -59,23 +59,38 @@
     }
     <section class="panel">
       <h2>الملف والحساب</h2>
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form
+        [appFormFeedback]="write.status().failure"
+        (input)="write.clearFieldFailure()"
+        (change)="write.clearFieldFailure()"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+      >
         <fieldset [disabled]="!canManage() || write.status().busy || write.status().blocked">
           <div class="form-grid">
             <h3 class="form-section-label">البيانات الأساسية</h3>
             <div>
               <label for="student-full-name">الاسم الكامل *</label
               ><input
+                aria-describedby="student-full-name-error"
                 pInputText
                 id="student-full-name"
                 formControlName="fullName"
                 maxlength="200"
                 required
               />
+
+              <app-field-issue
+                target="student-full-name"
+                name="fullName"
+                [control]="form.controls.fullName"
+                hint="أدخل الاسم الكامل حتى 200 محرف."
+              />
             </div>
             <div>
               <label for="student-user-name">اسم المستخدم *</label
               ><input
+                aria-describedby="student-user-name-error student-user-name-hint"
                 pInputText
                 id="student-user-name"
                 formControlName="userName"
@@ -83,34 +98,56 @@
                 dir="ltr"
                 autocomplete="off"
                 required
-              /><small class="hint"
-                >3–50 محرفاً: حروف إنجليزية وأرقام ونقطة وشرطة وشرطة سفلية.</small
-              >
+              />
+              <small class="hint" id="student-user-name-hint">{{ userNameHint }}</small>
+              <app-field-issue
+                target="student-user-name"
+                name="userName"
+                [control]="form.controls.userName"
+                hint="أدخل من 3 إلى 50 محرفاً. استخدم حروفاً إنجليزية أو أرقاماً، ويمكن إضافة نقطة أو شرطة أو شرطة سفلية."
+              />
             </div>
             <div>
               <label for="student-father">اسم الأب *</label
               ><input
+                aria-describedby="student-father-error"
                 pInputText
                 id="student-father"
                 formControlName="fatherName"
                 maxlength="100"
                 required
               />
+
+              <app-field-issue
+                target="student-father"
+                name="fatherName"
+                [control]="form.controls.fatherName"
+                hint="أدخل اسم الأب حتى 100 محرف."
+              />
             </div>
             <div>
               <label for="student-mother">اسم الأم *</label
               ><input
+                aria-describedby="student-mother-error"
                 pInputText
                 id="student-mother"
                 formControlName="motherName"
                 maxlength="100"
                 required
               />
+
+              <app-field-issue
+                target="student-mother"
+                name="motherName"
+                [control]="form.controls.motherName"
+                hint="أدخل اسم الأم حتى 100 محرف."
+              />
             </div>
             <h3 class="form-section-label">المعلومات الدراسية والتواصل</h3>
             <div>
               <label for="student-birth-year">سنة الميلاد *</label
               ><input
+                aria-describedby="student-birth-year-error"
                 pInputText
                 id="student-birth-year"
                 formControlName="birthYear"
@@ -119,26 +156,60 @@
                 [max]="currentYear"
                 step="1"
                 required
+              />
+
+              <app-field-issue
+                target="student-birth-year"
+                name="birthYear"
+                [control]="form.controls.birthYear"
+                hint="أدخل سنة ميلاد ضمن النطاق الموضّح."
               /><small class="hint">من 1900 إلى {{ currentYear }}، دون شرط عمر أدنى.</small>
             </div>
             <div>
               <label for="student-education">التحصيل الدراسي *</label
-              ><select id="student-education" formControlName="educationLevelId" required>
+              ><select
+                aria-describedby="student-education-error"
+                id="student-education"
+                formControlName="educationLevelId"
+                required
+              >
                 <option [ngValue]="null">اختر التحصيل</option>
                 @for (level of educationChoices(); track level.id) {
                   <option [ngValue]="level.id">
                     {{ level.name }}{{ level.isActive ? '' : ' (موقوف؛ القيمة الحالية)' }}
                   </option>
-                }</select
-              ><small class="hint">يمكن إبقاء التحصيل الحالي الموقوف عند تعديل بيانات أخرى.</small>
+                }
+              </select>
+
+              <app-field-issue
+                target="student-education"
+                name="educationLevelId"
+                [control]="form.controls.educationLevelId"
+                hint="اختر تحصيلاً دراسياً متاحاً."
+              /><small class="hint">يمكن إبقاء التحصيل الحالي الموقوف عند تعديل بيانات أخرى.</small>
             </div>
             <div>
-              <label for="student-country">البلد الاختياري</label
-              ><input pInputText id="student-country" formControlName="country" maxlength="100" />
-            </div>
-            <div>
-              <label for="student-phone">الهاتف الاختياري</label
+              <label for="student-country"
+                >البلد <span class="optional-label">(اختياري)</span></label
               ><input
+                aria-describedby="student-country-error"
+                pInputText
+                id="student-country"
+                formControlName="country"
+                maxlength="100"
+              />
+
+              <app-field-issue
+                target="student-country"
+                name="country"
+                [control]="form.controls.country"
+                hint="أدخل اسم بلد لا يتجاوز 100 محرف."
+              />
+            </div>
+            <div>
+              <label for="student-phone">الهاتف <span class="optional-label">(اختياري)</span></label
+              ><input
+                aria-describedby="student-phone-error"
                 pInputText
                 id="student-phone"
                 formControlName="phoneNumber"
@@ -146,26 +217,64 @@
                 type="tel"
                 dir="ltr"
               />
+
+              <app-field-issue
+                target="student-phone"
+                name="phoneNumber"
+                [control]="form.controls.phoneNumber"
+                hint="أدخل رقم هاتف لا يتجاوز 20 محرفاً."
+              />
             </div>
             @if (!id()) {
-              <div>
-                <label for="student-gender">الجنس *</label
-                ><select id="student-gender" formControlName="gender" required>
-                  <option [ngValue]="null">اختر الجنس</option>
-                  <option [ngValue]="1">ذكر</option>
-                  <option [ngValue]="2">أنثى</option>
-                </select>
-              </div>
+              <fieldset class="radio-field">
+                <legend>الجنس *</legend>
+                <div class="radio-options">
+                  <label
+                    ><input
+                      type="radio"
+                      id="student-gender-male"
+                      name="gender"
+                      formControlName="gender"
+                      [value]="1"
+                      aria-describedby="student-gender-male-error"
+                    />
+                    ذكر</label
+                  ><label
+                    ><input
+                      type="radio"
+                      name="gender"
+                      formControlName="gender"
+                      [value]="2"
+                      aria-describedby="student-gender-male-error"
+                    />
+                    أنثى</label
+                  >
+                </div>
+                <app-field-issue
+                  target="student-gender-male"
+                  name="gender"
+                  [control]="form.controls.gender"
+                  hint="اختر ذكر أو أنثى."
+                />
+              </fieldset>
               <div>
                 <label for="student-password">كلمة المرور *</label
                 ><input
+                  aria-describedby="student-password-error student-password-hint"
                   pInputText
                   id="student-password"
                   formControlName="password"
                   type="password"
                   autocomplete="new-password"
                   maxlength="256"
-                /><small class="hint">15–128 محرفاً؛ تُمسح من الحقل عند الإرسال.</small>
+                />
+                <small class="hint" id="student-password-hint">{{ passwordHint }}</small>
+                <app-field-issue
+                  target="student-password"
+                  name="password"
+                  [control]="form.controls.password"
+                  [hint]="passwordHint"
+                />
               </div>
             } @else {
               <div>
@@ -174,11 +283,7 @@
               </div>
             }
           </div>
-          @if (form.touched && form.invalid) {
-            <p class="error" role="alert">
-              تحقق من الحقول المطلوبة وحدودها، وسنة الميلاد والتحصيل الدراسي المتاح.
-            </p>
-          }
+
           @if (canManage()) {
             <div class="form-footer">
               <p-button
@@ -225,10 +330,16 @@
         <details class="panel danger-zone">
           <summary>إعادة تعيين كلمة المرور <span>إجراءات الحساب</span></summary>
           <p class="hint">تُلغى جلسات الطالب بعد النجاح.</p>
-          <form (submit)="$event.preventDefault(); requestAction('reset-password')">
+          <form
+            [appFormFeedback]="write.status().failure"
+            (input)="write.clearFieldFailure()"
+            (change)="write.clearFieldFailure()"
+            (submit)="$event.preventDefault(); requestAction('reset-password')"
+          >
             <fieldset [disabled]="write.status().busy || write.status().blocked">
               <label for="student-reset-password">كلمة المرور الجديدة</label
               ><input
+                aria-describedby="student-reset-password-error student-reset-password-hint"
                 pInputText
                 id="student-reset-password"
                 type="password"
@@ -236,10 +347,14 @@
                 autocomplete="new-password"
                 maxlength="256"
               />
-              <p class="hint">15–128 محرفاً؛ تُمسح عند الإرسال.</p>
-              @if (password.touched && password.invalid) {
-                <p class="error" role="alert">أدخل كلمة مرور جديدة بطول مناسب.</p>
-              }
+              <small class="hint" id="student-reset-password-hint">{{ passwordHint }}</small>
+              <app-field-issue
+                target="student-reset-password"
+                name="newPassword"
+                [control]="password"
+                [hint]="passwordHint"
+              />
+
               <div class="form-footer">
                 <p-button
                   type="submit"

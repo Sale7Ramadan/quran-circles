@@ -9,6 +9,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { MosqueContextService } from '../../core/mosque-context.service';
 import { RequestFeedbackComponent } from '../../shared/request-feedback.component';
 import { WriteOperation } from '../../shared/write-operation';
+import { newPasswordValidators, passwordHint, userNameHint } from '../../shared/account-form-rules';
+import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
+import { FieldIssueComponent } from '../../shared/field-issue.component';
 import { MosqueAdminsApiService } from './mosque-admins.api';
 import { MosqueAdmin } from './mosque-admins.models';
 
@@ -20,11 +23,15 @@ import { MosqueAdmin } from './mosque-admins.models';
     ButtonModule,
     InputTextModule,
     RequestFeedbackComponent,
+    FormFeedbackDirective,
+    FieldIssueComponent,
   ],
   templateUrl: './mosque-admin-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',
 })
 export class MosqueAdminEditorComponent {
+  readonly passwordHint = passwordHint;
+  readonly userNameHint = userNameHint;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(MosqueAdminsApiService);
@@ -72,7 +79,7 @@ export class MosqueAdminEditorComponent {
   });
   readonly password = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
+    validators: newPasswordValidators,
   });
   constructor() {
     toObservable(this.scope)
@@ -82,11 +89,7 @@ export class MosqueAdminEditorComponent {
           this.password.reset();
           this.record.set(null);
           this.write.reset();
-          this.form.controls.password.setValidators(
-            this.id()
-              ? []
-              : [Validators.required, Validators.minLength(15), Validators.maxLength(256)],
-          );
+          this.form.controls.password.setValidators(this.id() ? [] : newPasswordValidators);
           this.form.controls.password.updateValueAndValidity();
           if (!owner) return EMPTY;
           return this.reloads.pipe(

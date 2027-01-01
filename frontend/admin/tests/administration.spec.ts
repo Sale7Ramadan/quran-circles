@@ -343,14 +343,14 @@ test('new admin preserves password spaces, clears the control and keeps role out
   view.form.setValue({
     userName: 'manager.new',
     phoneNumber: '',
-    password: ' original password with spaces ',
+    password: ' original password 7 with spaces ',
   });
   view.save();
   const request = f.requests.expectOne('/api/v1/mosque-admins');
   assert.deepEqual(request.request.body, {
     userName: 'manager.new',
     phoneNumber: null,
-    password: ' original password with spaces ',
+    password: ' original password 7 with spaces ',
   });
   assert.equal(view.form.controls.password.value, '');
   request.flush(manager);
@@ -369,10 +369,10 @@ for (const role of ['MosqueAdmin', 'Teacher', 'Guardian', 'Student'] as const)
 test('reset password uses newPassword and clears the secret before response', async () => {
   const f = fixture('SuperAdmin', 'manager-a');
   const view = await adminEditor(f);
-  view.password.setValue(' original reset password ');
+  view.password.setValue(' original reset password 7 ');
   view.resetPassword();
   const request = f.requests.expectOne('/api/v1/users/manager-a/reset-password');
-  assert.deepEqual(request.request.body, { newPassword: ' original reset password ' });
+  assert.deepEqual(request.request.body, { newPassword: ' original reset password 7 ' });
   assert.equal(view.password.value, '');
   request.flush(null);
   f.requests.expectOne('/api/v1/mosque-admins/manager-a').flush({ ...manager, version: 'next' });

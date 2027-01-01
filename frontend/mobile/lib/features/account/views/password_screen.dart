@@ -3,6 +3,18 @@ import 'package:provider/provider.dart';
 import '../../../shared/widgets/common.dart';
 import '../viewmodels/password_view_model.dart';
 
+final _letter = RegExp(r'\p{L}', unicode: true);
+final _digit = RegExp(r'\p{Nd}', unicode: true);
+
+String? _newPasswordError(String value) {
+  final length = value.runes.length;
+  if (length < 8 || length > 128) return 'أدخل كلمة مرور من 8 إلى 128 محرفاً.';
+  if (!_letter.hasMatch(value) || !_digit.hasMatch(value)) {
+    return 'أضف حرفاً ورقماً على الأقل.';
+  }
+  return null;
+}
+
 class PasswordScreen extends StatefulWidget {
   const PasswordScreen({super.key});
   @override
@@ -61,12 +73,16 @@ class _PasswordScreenState extends State<PasswordScreen> {
                       controller: _new,
                       label: 'كلمة المرور الجديدة',
                       newPassword: true,
+                      validate: _newPasswordError,
                     ),
                     const SizedBox(height: 20),
                     PasswordField(
                       controller: _repeat,
                       label: 'تأكيد كلمة المرور',
                       newPassword: true,
+                      validate: (value) => value == _new.text
+                          ? null
+                          : 'كلمتا المرور غير متطابقتين.',
                       onSubmit: _submit,
                     ),
                     if (vm.message != null) FeedbackText(vm.message!),

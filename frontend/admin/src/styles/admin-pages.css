@@ -163,6 +163,49 @@ nav.actions > a[aria-current='page'],
 .form-grid label {
   margin-block-end: 0.4rem;
 }
+.optional-label {
+  color: var(--app-muted);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.admin-content .radio-field {
+  min-inline-size: 0;
+}
+.radio-field legend {
+  margin-block-end: 0.55rem;
+  font-weight: 500;
+}
+.radio-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.admin-content .radio-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+.admin-content .radio-options label:has(input:checked) {
+  border-color: var(--app-primary);
+  background: var(--app-primary-soft);
+}
+.admin-content :is(input, textarea, select).ng-invalid.ng-touched,
+.admin-content :is(input, textarea, select)[aria-invalid='true'] {
+  border-color: var(--app-danger);
+}
+app-field-issue .field-error {
+  display: block;
+  margin-block-start: 0.35rem;
+}
+.admin-content :is(div, label):has(> app-field-issue .field-error) > :is(input, select, textarea) {
+  border-color: var(--app-danger);
+}
 .wide {
   grid-column: 1 / -1;
 }

@@ -189,7 +189,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             };
             if (failure.Error == AccountError.Unauthorized)
                 httpContext.Response.Headers.WWWAuthenticate = "Bearer";
-            await ApiProblemDetails.WriteAsync(httpContext, failure.SafeTitle);
+            await ApiProblemDetails.WriteAsync(httpContext, failure.SafeTitle, failure.Field);
             return true;
         }
 

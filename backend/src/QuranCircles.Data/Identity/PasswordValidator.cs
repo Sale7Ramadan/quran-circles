@@ -5,6 +5,8 @@ namespace QuranCircles.Data.Identity;
 
 internal sealed class PasswordValidator(IPwnedPasswordChecker checker) : IPasswordValidator<ApplicationUser>
 {
+    internal const int MinimumLength = 8;
+
     private static readonly HashSet<string> Common = new(StringComparer.OrdinalIgnoreCase)
     {
         "123456789012345", "1234567890123456", "passwordpassword", "qwertyuiopasdfgh",
@@ -14,8 +16,10 @@ internal sealed class PasswordValidator(IPwnedPasswordChecker checker) : IPasswo
     public async Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager,
         ApplicationUser user, string? password)
     {
-        if (string.IsNullOrWhiteSpace(password) || password.EnumerateRunes().Count() is < 15 or > 128)
+        if (string.IsNullOrWhiteSpace(password) || password.EnumerateRunes().Count() is < MinimumLength or > 128)
             return Error("PasswordLength");
+        if (!password.EnumerateRunes().Any(Rune.IsLetter) || !password.EnumerateRunes().Any(Rune.IsDigit))
+            return Error("PasswordLetterAndDigit");
         if (Common.Contains(password))
             return Error("CompromisedPassword");
 

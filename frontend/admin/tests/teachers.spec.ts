@@ -150,7 +150,7 @@ function fillNew(view: TeacherEditorComponent) {
     fullName: ' معلم جديد ',
     phoneNumber: '',
     gender: 2,
-    password: '  long teacher password  ',
+    password: '  long teacher password 7  ',
   });
 }
 
@@ -305,7 +305,7 @@ test('creating teacher sends profile fields and optional phone, preserves passwo
     fullName: 'معلم جديد',
     gender: 2,
     phoneNumber: null,
-    password: '  long teacher password  ',
+    password: '  long teacher password 7  ',
   });
   assert.equal(view.form.controls.password.value, '');
   assert.equal(f.navigations.length, 0);
@@ -382,11 +382,11 @@ test('account activation requires confirmation and uses userId rather than teach
 test('password reset targets userId, preserves spaces, clears the secret and reloads', async () => {
   const f = fixture(),
     view = await editor(f);
-  view.password.setValue('  new teacher password  ');
+  view.password.setValue('  new teacher password 7  ');
   view.requestAction('reset-password');
   view.confirmAction();
   const request = f.requests.expectOne('/api/v1/users/user-a/reset-password');
-  assert.deepEqual(request.request.body, { newPassword: '  new teacher password  ' });
+  assert.deepEqual(request.request.body, { newPassword: '  new teacher password 7  ' });
   assert.equal(view.password.value, '');
   request.flush(null);
   f.requests.expectOne(path + '/' + teacher.id).flush(teacher);

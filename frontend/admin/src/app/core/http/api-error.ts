@@ -25,7 +25,7 @@ export function apiFailure(error: unknown, now = Date.now()): ApiFailure {
     429: 'طلبات كثيرة. انتظر المدة المحددة قبل المحاولة مجدداً.',
   };
   const fieldErrors: Record<string, readonly string[]> = {};
-  if (error.status === 400) {
+  if (error.status === 400 || error.status === 409) {
     const errors: unknown = error.error?.errors;
     if (errors && typeof errors === 'object' && !Array.isArray(errors)) {
       for (const [field, values] of Object.entries(errors).slice(0, 20)) {

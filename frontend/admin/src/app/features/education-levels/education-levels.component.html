@@ -89,8 +89,8 @@
     }
   }
 </section>
-@if (!canWrite()) {
-  <p class="hint">تعديل هذا القاموس متاح لمدير النظام فقط.</p>
+@if (ready() && !canWrite()) {
+  <p class="hint">يدير مدير النظام هذا القاموس عندما تكون النسخة مشتركة بين الجوامع.</p>
 }
 @if (ready() && canWrite()) {
   <section class="panel">
@@ -148,7 +148,7 @@
         </div>
       </fieldset>
     </form>
-    @if (base(); as level) {
+    @if (canChangeStatus() && base(); as level) {
       <div class="actions">
         <p-button
           [label]="level.isActive ? 'إيقاف القيمة' : 'تفعيل القيمة'"

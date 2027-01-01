@@ -9,6 +9,11 @@ export class EducationLevelsApiService {
       isActive === null ? new HttpParams() : new HttpParams().set('isActive', isActive);
     return this.http.get<EducationLevel[]>('/api/v1/education-levels', { params, timeout: 15_000 });
   }
+  permissions() {
+    return this.http.get<{ canWrite: boolean }>('/api/v1/education-levels/permissions', {
+      timeout: 15_000,
+    });
+  }
   create(body: EducationLevelFields) {
     return this.http.post<EducationLevel>('/api/v1/education-levels', body, { timeout: 15_000 });
   }

@@ -2,7 +2,7 @@ import { studyDay, validStudyDay } from '../../shared/study-date';
 import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DamascusDatePipe } from '../../shared/damascus-date.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -43,7 +43,7 @@ function visibleOrNull<T>(request: Observable<T>) {
   imports: [
     StudentNavigationComponent,
     InputTextModule,
-    DatePipe,
+    DamascusDatePipe,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,

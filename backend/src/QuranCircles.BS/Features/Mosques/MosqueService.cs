@@ -139,9 +139,10 @@ public sealed class MosqueService(IMosqueRepository mosques, IAccountRepository 
     public async Task<Stream> OpenLogoAsync(Guid id, CancellationToken ct)
     {
         var actor = current.Session;
-        var mosque = await mosques.GetAsync(Scope(actor.UserId, actor.Role), id, ct)
-            ?? throw new MosqueException(MosqueError.NotFound);
-        return images.OpenRead(ImageService.Logos, mosque.LogoPath);
+        var logo = actor.Role is Roles.SuperAdmin or "MosqueAdmin"
+            ? (await mosques.GetAsync(Scope(actor.UserId, actor.Role), id, ct))?.LogoPath
+            : await mosques.LearnerLogoAsync(id, actor.UserId, actor.Role, ct);
+        return images.OpenRead(ImageService.Logos, logo);
     }
 
     public async Task<MosqueDetails> ChangeLogoAsync(Guid id, uint version, UploadedFile? file,

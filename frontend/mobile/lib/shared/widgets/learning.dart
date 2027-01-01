@@ -33,9 +33,11 @@ class Intro extends StatelessWidget {
     this.subtitle, {
     super.key,
     this.icon = Icons.auto_stories_outlined,
+    this.trailing,
   });
   final String title, subtitle;
   final IconData icon;
+  final Widget? trailing;
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 20),
@@ -70,7 +72,7 @@ class Intro extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Icon(icon, color: const Color(0xffe8c98c), size: 36),
+        trailing ?? Icon(icon, color: const Color(0xffe8c98c), size: 36),
       ],
     ),
   );

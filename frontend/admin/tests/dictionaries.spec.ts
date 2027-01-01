@@ -18,6 +18,7 @@ import { AuthService } from '../src/app/core/auth/auth.service';
 import { AccessSession, AuthUser } from '../src/app/core/auth/auth.models';
 import { MosqueContextService } from '../src/app/core/mosque-context.service';
 import { EducationLevelsComponent } from '../src/app/features/education-levels/education-levels.component';
+import { formatDamascusDate } from '../src/app/shared/damascus-date.pipe';
 import { CircleLevelsComponent } from '../src/app/features/circle-levels/circle-levels.component';
 
 const fixtures: {
@@ -134,6 +135,9 @@ async function loaded(f: Fixture, kind: 'education' | 'circle') {
   const result = page(f, kind);
   await tick();
   f.requests.expectOne(result.path).flush([result.source]);
+  if (kind === 'education' && f.account()?.role === 'MosqueAdmin') {
+    f.requests.expectOne(result.path + '/permissions').flush({ canWrite: false });
+  }
   return result;
 }
 for (const kind of ['education', 'circle'] as const) {
@@ -334,7 +338,14 @@ for (const kind of ['education', 'circle'] as const) {
       assert.equal(p.view.ready(), false);
     });
 }
-test('MosqueAdmin reads global education levels but cannot invoke writes', async () => {
+test('date-only labels remain local dates and UTC instants display the Damascus day and time', () => {
+  assert.equal(formatDamascusDate('2027-01-01'), '1 كانون الثاني 2027');
+  const local = formatDamascusDate('2027-01-01T21:05:00.731464Z');
+  assert.match(local, /^2 كانون الثاني 2027 · 12:05/);
+  assert.equal(formatDamascusDate('not a date'), '—');
+});
+
+test('MosqueAdmin reads the shared dictionary when write permission is absent', async () => {
   const f = fixture('MosqueAdmin');
   const p = await loaded(f, 'education');
   p.pick();
@@ -345,6 +356,33 @@ test('MosqueAdmin reads global education levels but cannot invoke writes', async
   assert.equal(p.view.canWrite(), false);
   assert.equal(p.view.rows().length, 1);
 });
+test('MosqueAdmin can add and rename education levels only when the server allows it', async () => {
+  const f = fixture('MosqueAdmin');
+  const p = page(f, 'education');
+  await tick();
+  f.requests.expectOne(p.path).flush([p.source]);
+  f.requests.expectOne(p.path + '/permissions').flush({ canWrite: true });
+  assert.equal(p.view.canWrite(), true);
+  p.view.form.controls.name.setValue('مرحلة جديدة');
+  const created = { ...education, id: 31, name: 'مرحلة جديدة' };
+  p.view.save();
+  const add = f.requests.expectOne({ url: p.path, method: 'POST' });
+  add.flush(created);
+  f.requests.expectOne(p.path).flush([education, created]);
+  f.requests.expectOne(p.path + '/permissions').flush({ canWrite: true });
+  p.view.form.controls.name.setValue('مرحلة محدّثة');
+  p.view.save();
+  const rename = f.requests.expectOne({ url: p.path + '/31', method: 'PATCH' });
+  assert.deepEqual(rename.request.body, { name: 'مرحلة محدّثة', version: created.version });
+  rename.flush({ ...created, name: 'مرحلة محدّثة' });
+  f.requests.expectOne(p.path).flush([education, created]);
+  f.requests.expectOne(p.path + '/permissions').flush({ canWrite: true });
+  p.view.requestAction('delete');
+  p.view.confirmAction();
+  assert.equal(p.view.action(), null);
+  f.requests.expectNone((request) => request.method === 'DELETE');
+});
+
 test('MosqueAdmin manages circle levels in the selected mosque', async () => {
   const f = fixture('MosqueAdmin');
   const p = await loaded(f, 'circle');

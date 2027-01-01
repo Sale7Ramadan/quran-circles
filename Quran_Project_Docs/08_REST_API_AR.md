@@ -155,7 +155,7 @@ Base `/mosques/{mosqueId}/guardians`: GET/POST قائمة المخولين / إ�
 
 Personal GET `/student/profile`, `/student/circle`, `/student/summary`, `/student/enrollments`, `/guardian/profile`, `/guardian/children`, `/guardian/children/{id}`, `/guardian/children/{id}/summary`. PATCH `/users/me/phone`.
 
-EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. الإدارة SuperAdmin، القراءة للمستخدم المخول عند الحاجة، حذف غير مستخدم فقط. CircleLevels مستقل لكل جامع.
+EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE `/education-levels/{id}`، POST `/education-levels/{id}/activate`, `/education-levels/{id}/deactivate`. يقرأ القاموس مدير النظام ومدير الجامع. مدير الجامع المعيّن على الجامع الوحيد الفعال في القاعدة يستطيع إضافة القيم وتعديلها. تبقى أوامر الحذف والتفعيل والإيقاف لمدير النظام، والحذف لقيمة غير مستخدمة فقط. CircleLevels مستقل لكل جامع.
 
 ### تطبيق الأولياء في M-03.4
 
@@ -228,6 +228,7 @@ EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE
 | الطلب | البيانات | النجاح |
 |---|---|---|
 | GET `/education-levels` | `isActive` اختياري | 200 مصفوفة مباشرة، دون paging |
+| GET `/education-levels/permissions` | دون جسم | 200 مع `canWrite` لإضافة القيم وتعديلها |
 | POST `/education-levels` | `name,displayOrder`، الترتيب الافتراضي 0 | 201 مع DTO وLocation للقائمة |
 | PATCH `/education-levels/{id}` | `version` والحقول المتغيرة من `name,displayOrder` | 200 مع DTO والنسخة الحالية |
 | POST `/education-levels/{id}/activate` | `{"version":123}` | 204 |
@@ -560,7 +561,7 @@ GET /student/attendance و/summary يعيدان السجل والملخص للط
 
 ## تنفيذ M-08.1 — الصور الإدارية
 
-تستخدم المسارات المعتمدة تحت `/api/v1`، وهي `/mosques/{mosqueId}/logo` و`/mosques/{mosqueId}/teachers/{teacherId}/photo`. يطبق الخادم أدوار الإدارة ونطاق المورد. ترتبط صورة المعلم الذكر بحسابه المشترك، ولا يغيّرها مدير جامع عند تعدد العضويات غير المنتهية.
+تستخدم المسارات المعتمدة تحت `/api/v1`، وهي `/mosques/{mosqueId}/logo` و`/mosques/{mosqueId}/teachers/{teacherId}/photo`. يتحقق الخادم من نطاق المورد. يقرأ التطبيق شعار جامع فعال بعد تسجيل الدخول عند وجود عضوية معلم أو طالب سارية، أو ارتباط ولي أمر بطالب ذي عضوية سارية. إدارة الشعار وصورة المعلم تبقى لأدوار الإدارة. ترتبط صورة المعلم الذكر بحسابه المشترك، ولا يغيّرها مدير جامع عند تعدد العضويات غير المنتهية.
 
 - GET يعيد image/webp مع no-store أو 404 عند غياب الصورة أو خروج المورد من النطاق. يستخدم العميل طلباً مصادقاً ويحرر رابط العرض المؤقت. لا يضع رمز الوصول في العنوان.
 - PUT يستقبل `multipart/form-data` بحقل ملف واحد اسمه `file`. يحمل PUT وDELETE ترويسة `X-Record-Version` من آخر تفاصيل مقروءة، بقيمة رقمية للجامع ونصية للمعلم. كلاهما يعيد 200 مع التفاصيل والنسخة الحالية. يضاف `hasLogo` أو `hasPhoto` دون كشف مسار الملف.

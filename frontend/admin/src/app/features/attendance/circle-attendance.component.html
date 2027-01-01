@@ -56,10 +56,10 @@
   }
   @if (read.value(); as data) {
     <section class="panel">
-      <h2>{{ data.board.circleName }} — {{ data.board.date }}</h2>
+      <h2>{{ data.board.circleName }} — {{ data.board.date | damascusDate }}</h2>
       <p>
         المعلم: {{ data.board.teacherName || 'لا يوجد تعيين لهذا الموعد' }} — الموعد:
-        {{ data.board.startTime || 'غير محدد' }} إلى {{ data.board.endTime || 'غير محدد' }}
+        {{ scheduleTime(data.board.startTime) }} إلى {{ scheduleTime(data.board.endTime) }}
       </p>
       <p class="hint">أوقات الجلسة بتوقيت دمشق. تحفظ الجلسة معلمها وموعدها عند أول حفظ.</p>
       @if (!data.board.canWrite) {
@@ -221,8 +221,10 @@
           <tbody>
             @for (session of page.items; track session.id) {
               <tr>
-                <td>{{ session.sessionDate }}</td>
-                <td>{{ session.startTime }} — {{ session.endTime }}</td>
+                <td>{{ session.sessionDate | damascusDate }}</td>
+                <td>
+                  {{ scheduleTime(session.startTime) }} إلى {{ scheduleTime(session.endTime) }}
+                </td>
                 <td>
                   <p-button
                     label="عرض الحضور"

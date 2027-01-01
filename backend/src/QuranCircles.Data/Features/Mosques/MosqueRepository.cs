@@ -50,6 +50,36 @@ internal sealed class MosqueRepository(QuranCirclesDbContext db) : IMosqueReposi
         return mosque;
     }
 
+    // Hold the single-mosque condition and admin assignment through the edit.
+    public Task LockEducationCatalogScopeAsync(CancellationToken ct) =>
+        db.Database.ExecuteSqlRawAsync("""LOCK TABLE "Mosques", "MosqueAdmins" IN SHARE MODE""", ct);
+
+    public Task<Guid?> SoleManagedMosqueAsync(Guid userId, CancellationToken ct) =>
+        Visible(new MosqueScope(userId, false))
+            .Where(mosque => !db.Mosques.Any(other => other.Id != mosque.Id))
+            .Select(mosque => (Guid?)mosque.Id)
+            .SingleOrDefaultAsync(ct);
+
+    public Task<string?> LearnerLogoAsync(Guid mosqueId, Guid userId, string role, CancellationToken ct)
+    {
+        var mosque = db.Mosques.AsNoTracking().Where(m => m.Id == mosqueId && m.IsActive);
+        var scoped = role switch
+        {
+            "Teacher" => mosque.Where(m => db.TeacherMosques.Any(member =>
+                member.MosqueId == m.Id && member.EndedAt == null &&
+                db.Teachers.Any(teacher => teacher.Id == member.TeacherId && teacher.UserId == userId))),
+            "Student" => mosque.Where(m => db.StudentMosques.Any(member =>
+                member.MosqueId == m.Id && member.EndedAt == null &&
+                db.Students.Any(student => student.Id == member.StudentId && student.UserId == userId))),
+            "Guardian" => mosque.Where(m => db.StudentMosques.Any(member =>
+                member.MosqueId == m.Id && member.EndedAt == null &&
+                db.StudentGuardians.Any(link => link.StudentId == member.StudentId && link.EndedAt == null &&
+                    db.Guardians.Any(guardian => guardian.Id == link.GuardianId && guardian.UserId == userId)))),
+            _ => mosque.Where(_ => false)
+        };
+        return scoped.Select(m => m.LogoPath).SingleOrDefaultAsync(ct);
+    }
+
     public Task<bool> UsesLogoAsync(string key, CancellationToken ct) =>
         db.Mosques.AnyAsync(m => m.LogoPath == key, ct);
 

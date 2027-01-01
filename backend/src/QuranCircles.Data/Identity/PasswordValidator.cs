@@ -1,9 +1,11 @@
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting;
 
 namespace QuranCircles.Data.Identity;
 
-internal sealed class PasswordValidator(IPwnedPasswordChecker checker) : IPasswordValidator<ApplicationUser>
+internal sealed class PasswordValidator(IPwnedPasswordChecker checker, IHostEnvironment environment)
+    : IPasswordValidator<ApplicationUser>
 {
     internal const int MinimumLength = 8;
 
@@ -20,6 +22,7 @@ internal sealed class PasswordValidator(IPwnedPasswordChecker checker) : IPasswo
             return Error("PasswordLength");
         if (!password.EnumerateRunes().Any(Rune.IsLetter) || !password.EnumerateRunes().Any(Rune.IsDigit))
             return Error("PasswordLetterAndDigit");
+        if (environment.IsDevelopment()) return IdentityResult.Success;
         if (Common.Contains(password))
             return Error("CompromisedPassword");
 

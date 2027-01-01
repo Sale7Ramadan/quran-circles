@@ -6,6 +6,7 @@ using QuranCircles.BS.Features.Auth;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.EducationLevels;
+using QuranCircles.Data.Features.Mosques;
 using QuranCircles.Data.Features.Sessions;
 using QuranCircles.Data.Persistence;
 
@@ -13,7 +14,7 @@ namespace QuranCircles.BS.Features.EducationLevels;
 
 public sealed class EducationLevelService(IEducationLevelRepository levels, IAccountRepository users,
     ISessionRepository sessions, AuditService audit, IUnitOfWork work,
-    ICurrentUser current, TimeProvider clock)
+    ICurrentUser current, TimeProvider clock, IMosqueRepository mosques)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -24,10 +25,18 @@ public sealed class EducationLevelService(IEducationLevelRepository levels, IAcc
         return (await levels.ListAsync(isActive, ct)).Select(Details).ToArray();
     }
 
+    public async Task<EducationLevelPermissions> PermissionsAsync(CancellationToken ct)
+    {
+        var actor = current.Session;
+        var canWrite = actor.Role == Roles.SuperAdmin ||
+            (actor.Role == "MosqueAdmin" && await mosques.SoleManagedMosqueAsync(actor.UserId, ct) != null);
+        return new(canWrite);
+    }
+
     public Task<EducationLevelDetails> CreateAsync(string name, int displayOrder,
         IPAddress? ip, CancellationToken ct) => InTransactionAsync(async () =>
         {
-            var actor = await LockActorAsync(ct);
+            var actor = await LockActorAsync(ct, allowMosqueAdmin: true);
             var level = new EducationLevel
             {
                 Name = Name(name), DisplayOrder = Order(displayOrder), IsActive = true, CreatedAt = Now
@@ -43,7 +52,7 @@ public sealed class EducationLevelService(IEducationLevelRepository levels, IAcc
         IReadOnlyDictionary<string, object?> changes, IPAddress? ip, CancellationToken ct) =>
         InTransactionAsync(async () =>
         {
-            var actor = await LockActorAsync(ct);
+            var actor = await LockActorAsync(ct, allowMosqueAdmin: true);
             var level = await LockAsync(id, version, ct);
             var before = new Dictionary<string, object?>();
             var after = new Dictionary<string, object?>();
@@ -101,14 +110,22 @@ public sealed class EducationLevelService(IEducationLevelRepository levels, IAcc
             return true;
         }, ct);
 
-    private async Task<Guid> LockActorAsync(CancellationToken ct)
+    private async Task<(Guid UserId, Guid? MosqueId)> LockActorAsync(
+        CancellationToken ct, bool allowMosqueAdmin = false)
     {
         var actor = current.Session;
         await users.LockUserAsync(actor.UserId, ct);
         var live = await sessions.LiveAsync(actor.UserId, actor.SessionId, Now, ct)
             ?? throw new AccountException(AccountError.Unauthorized);
-        if (live.Role != Roles.SuperAdmin) throw new AccountException(AccountError.Forbidden);
-        return live.UserId;
+        if (live.Role == Roles.SuperAdmin) return (live.UserId, null);
+        if (allowMosqueAdmin && live.Role == "MosqueAdmin")
+        {
+            await mosques.LockEducationCatalogScopeAsync(ct);
+            if (await mosques.SoleManagedMosqueAsync(live.UserId, ct) is { } mosqueId)
+                return (live.UserId, mosqueId);
+        }
+
+        throw new AccountException(AccountError.Forbidden);
     }
 
     private async Task<EducationLevel> LockAsync(int id, uint version, CancellationToken ct)
@@ -141,9 +158,9 @@ public sealed class EducationLevelService(IEducationLevelRepository levels, IAcc
         }
     }
 
-    private void Append(Guid actor, int id, AuditAction action, IPAddress? ip,
+    private void Append((Guid UserId, Guid? MosqueId) actor, int id, AuditAction action, IPAddress? ip,
         Dictionary<string, object?>? before, Dictionary<string, object?>? after) =>
-        audit.Append(actor, null, action, "EducationLevel", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ip,
+        audit.Append(actor.UserId, actor.MosqueId, action, "EducationLevel", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ip,
             AuditContract.Changes<LevelAudit>(before), AuditContract.Changes<LevelAudit>(after));
 
     private static Dictionary<string, object?> Values(EducationLevel level) => new()

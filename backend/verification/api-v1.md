@@ -50,6 +50,7 @@
 | PATCH | `/education-levels/{id}` | `EducationLevels_Patch` | PatchEducationLevelRequest | 200 EducationLevelDetails |
 | POST | `/education-levels/{id}/activate` | `EducationLevels_Activate` | EducationLevelVersionRequest | 204 — |
 | POST | `/education-levels/{id}/deactivate` | `EducationLevels_Deactivate` | EducationLevelVersionRequest | 204 — |
+| GET | `/education-levels/permissions` | `EducationLevels_Permissions` | — | 200 EducationLevelPermissions |
 | GET | `/guardian/children` | `GuardianProfile_Children` | — | 200 GuardianChildrenResponse |
 | GET | `/guardian/children/{studentId}` | `GuardianProfile_Child` | — | 200 GuardianChildDetails |
 | GET | `/guardian/children/{studentId}/attendance` | `GuardianAttendance_List` | — | 200 AttendancePageResponseOfAttendanceRecordDetails |

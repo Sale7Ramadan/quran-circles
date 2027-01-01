@@ -2,7 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BehaviorSubject, EMPTY, catchError, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, EMPTY, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../core/auth/auth.service';
@@ -32,7 +32,14 @@ export class EducationLevelsComponent {
     const owner = this.context.accountKey();
     return owner ? `${owner}:${this.auth.user()?.role}` : null;
   });
-  readonly canWrite = computed(() => !!this.scope() && this.auth.user()?.role === 'SuperAdmin');
+  readonly canChangeStatus = computed(
+    () => !!this.scope() && this.auth.user()?.role === 'SuperAdmin',
+  );
+  private readonly mosqueAdminCanWrite = linkedSignal(() => {
+    this.scope();
+    return false;
+  });
+  readonly canWrite = computed(() => this.canChangeStatus() || this.mosqueAdminCanWrite());
   readonly rows = linkedSignal(() => {
     this.scope();
     return [] as EducationLevel[];
@@ -100,9 +107,15 @@ export class EducationLevelsComponent {
               this.ready.set(false);
               this.rows.set([]);
               this.action.set(null);
-              return this.api.list(query.isActive).pipe(
-                tap((rows) => {
+              return forkJoin({
+                rows: this.api.list(query.isActive),
+                canWrite: this.canChangeStatus()
+                  ? of(true)
+                  : this.api.permissions().pipe(map((permissions) => permissions.canWrite)),
+              }).pipe(
+                tap(({ rows, canWrite }) => {
                   if (owner !== this.scope()) return;
+                  this.mosqueAdminCanWrite.set(!this.canChangeStatus() && canWrite);
                   this.rows.set(rows);
                   this.loadForm(rows.find((row) => row.id === query.editing) ?? null);
                   this.loading.set(false);
@@ -174,7 +187,7 @@ export class EducationLevelsComponent {
     );
   }
   requestAction(action: 'delete' | 'toggle') {
-    if (this.base() && this.canEdit()) this.action.set(action);
+    if (this.base() && this.canChangeStatus() && this.canEdit()) this.action.set(action);
   }
   cancelAction() {
     if (!this.write.status().busy) this.action.set(null);
@@ -182,7 +195,7 @@ export class EducationLevelsComponent {
   confirmAction() {
     const base = this.base(),
       action = this.action();
-    if (!base || !action || !this.canEdit()) return;
+    if (!base || !action || !this.canChangeStatus() || !this.canEdit()) return;
     this.write.run(
       () => {
         this.action.set(null);

@@ -75,14 +75,26 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   Check ([bool]$token) 'web login using test-only admin'
 
   $mosque=Send $sa POST '/api/v1/mosques' 201 @{name='جامع النور';isActive=$true} $token
-  $other=Send $sa POST '/api/v1/mosques' 201 @{name='جامع آخر';isActive=$true} $token
   $path="/api/v1/mosques/$($mosque.id)"
   $mp=PrivateValue
   $manager=Send $sa POST '/api/v1/mosque-admins' 201 @{userName='images.manager';password=$mp} $token
   $null=Send $sa POST "$path/admins" 201 @{userId=$manager.id} $token
   $managerClient=NewClient;$mc=(Send $managerClient GET '/api/v1/auth/csrf-token' 200).token
   $mt=(Send $managerClient POST '/api/v1/auth/login' 200 @{userName=$manager.userName;password=$mp} '' $mc).accessToken
-  $tp=PrivateValue
+  $permissions=Send $managerClient GET '/api/v1/education-levels/permissions' 200 $null $mt
+  Check $permissions.canWrite 'sole-mosque administrator can manage education entries'
+  $level=Send $managerClient POST '/api/v1/education-levels' 201 @{name='تحصيل الاختبار';displayOrder=15} $mt $mc
+  $levelPath="/api/v1/education-levels/$($level.id)"
+  $level=Send $managerClient PATCH $levelPath 200 @{name='تحصيل محدث';version=$level.version} $mt $mc
+  Check ($level.name -eq 'تحصيل محدث') 'manager can rename an existing database entry'
+  $null=Send $managerClient DELETE $levelPath 403 @{version=$level.version} $mt $mc
+  $other=Send $sa POST '/api/v1/mosques' 201 @{name='جامع آخر';isActive=$true} $token
+  $permissions=Send $managerClient GET '/api/v1/education-levels/permissions' 200 $null $mt
+  Check (!$permissions.canWrite) 'shared education dictionary remains read-only for MosqueAdmin'
+  $null=Send $managerClient PATCH $levelPath 403 @{name='ممنوع';version=$level.version} $mt $mc
+  $null=Send $managerClient POST '/api/v1/education-levels' 403 @{name='ممنوع';displayOrder=16} $mt $mc
+
+  $tp='password1'
   $teacher=Send $sa POST "$path/teachers" 201 @{userName='images.teacher';password=$tp;fullName='عمر الخطيب';gender=1} $token
 
   function ImageRequest($method,$route,$version,$status,$access=$token,$data=$png,$count=1,$mime='image/png',$name='logo.png'){
@@ -139,6 +151,24 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   ImageRequest PUT "/api/v1/mosques/$($other.id)/logo" $other.version 404 $mt
   $saved=ImageRequest PUT $logo $mosque.version 200 $mt
   Check ($saved.hasLogo -and $saved.version -ne $mosque.version) 'logo visible and version advanced'
+  $learnerClient=NewClient
+  try {
+    $learnerCsrf=(Send $learnerClient GET '/api/v1/auth/csrf-token' 200).token
+    $teacherToken=(Send $learnerClient POST '/api/v1/auth/login' 200 @{userName=$teacher.userName;password=$tp} '' $learnerCsrf).accessToken
+    $null=ImageRequest GET $logo $null 200 $teacherToken
+    ImageRequest PUT $logo $saved.version 403 $teacherToken
+    $otherPath="/api/v1/mosques/$($other.id)"
+    $outsider=Send $sa POST "$otherPath/teachers" 201 @{userName='images.outsider';password=$tp;fullName='معلم الجامع الآخر';gender=1} $token
+    $outsideToken=(Send $learnerClient POST '/api/v1/auth/login' 200 @{userName=$outsider.userName;password=$tp} '' $learnerCsrf).accessToken
+    ImageRequest GET $logo $null 404 $outsideToken
+    $learner=Send $sa POST "$path/students" 201 @{userName='images.student';password=$tp;fullName='طالب الاختبار';fatherName='الأب';motherName='الأم';gender=1;birthYear=2012;educationLevelId=$level.id} $token
+    $studentToken=(Send $learnerClient POST '/api/v1/auth/login' 200 @{userName=$learner.userName;password=$tp} '' $learnerCsrf).accessToken
+    $null=ImageRequest GET $logo $null 200 $studentToken
+    $guardian=Send $sa POST "$path/guardians" 201 @{userName='images.guardian';password=$tp;fullName='ولي الاختبار';phoneNumber='123';studentId=$learner.id;relationshipConfirmed=$true} $token
+    $guardianToken=(Send $learnerClient POST '/api/v1/auth/login' 200 @{userName=$guardian.guardian.userName;password=$tp} '' $learnerCsrf).accessToken
+    $null=ImageRequest GET $logo $null 200 $guardianToken
+    Check ($null -ne $guardianToken) 'teachers, students and guardians can read their mosque logo'
+  } finally { $learnerClient.Dispose() }
   $webp=ImageRequest GET $logo $null 200 $mt
   Check ([Text.Encoding]::ASCII.GetString($webp,0,4) -eq 'RIFF' -and [Text.Encoding]::ASCII.GetString($webp,12,4) -eq 'VP8L') 'lossless private WebP'
   $bits=[BitConverter]::ToUInt32($webp,21)

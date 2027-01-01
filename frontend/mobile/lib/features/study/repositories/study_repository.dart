@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../shared/load_model.dart';
 import '../../auth/models/account.dart';
@@ -9,6 +10,8 @@ import '../services/study_api.dart';
 class StudyRepository {
   StudyRepository(this.api);
   final StudyApi api;
+  Future<Uint8List> logo(String mosqueId, CancelToken ct) =>
+      api.logo(mosqueId, ct);
   Future<PageData<Circle>> circles(
     bool history,
     int page,

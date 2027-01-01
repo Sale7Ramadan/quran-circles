@@ -14,6 +14,7 @@ import '../models/scope.dart';
 import '../repositories/study_repository.dart';
 import '../viewmodels/roster_model.dart';
 import 'student_screen.dart';
+import 'mosque_logo.dart';
 
 class StudyHome extends StatelessWidget {
   const StudyHome({super.key});
@@ -39,10 +40,16 @@ class StudyHome extends StatelessWidget {
             vm,
             'لا يوجد أبناء مرتبطون بحسابك.',
             (l) => _StudentLink(l),
-            header: const Intro(
-              'متابعة الأبناء',
-              'اختر اسماً لمراجعة سجله وحضوره',
-              icon: Icons.family_restroom_outlined,
+            header: ListenableBuilder(
+              listenable: vm,
+              builder: (_, _) => Intro(
+                'متابعة الأبناء',
+                'اختر اسماً لمراجعة سجله وحضوره',
+                trailing: MosqueLogo(
+                  singleMosqueId(vm.value?.items.map((child) => child.mosque)),
+                  fallback: Icons.family_restroom_outlined,
+                ),
+              ),
             ),
           ),
         ),
@@ -130,7 +137,19 @@ class _Circles extends StatelessWidget {
         ),
         header: history
             ? null
-            : const Intro('حلقات التعليم', 'اختر حلقة للحضور أو متابعة طلابها'),
+            : ListenableBuilder(
+                listenable: vm,
+                builder: (_, _) => Intro(
+                  'حلقات التعليم',
+                  'اختر حلقة للحضور أو متابعة طلابها',
+                  trailing: MosqueLogo(
+                    singleMosqueId(
+                      vm.value?.items.map((circle) => circle.mosque),
+                    ),
+                    fallback: Icons.auto_stories_outlined,
+                  ),
+                ),
+              ),
       ),
     );
   }

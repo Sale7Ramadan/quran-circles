@@ -36,8 +36,8 @@
       @if (data.record; as record) {
         <p>الحلقة: {{ record.circleName }} — المعلم المنسوب إليه السجل: {{ record.teacherName }}</p>
         <p>
-          الحالة: {{ record.isClosed ? 'مغلق؛ قراءة فقط' : 'غير مغلق' }} — الوقت المحلي:
-          {{ time(record) | date: 'yyyy-MM-dd HH:mm' }}
+          الحالة: {{ record.isClosed ? 'مغلق؛ قراءة فقط' : 'غير مغلق' }} — الوقت بتوقيت دمشق:
+          {{ time(record) | damascusDate }}
         </p>
       } @else {
         <p>

@@ -121,6 +121,33 @@ Object? _study(RequestOptions request) {
 }
 
 void learningScenarios() {
+  testWidgets('teacher loads the authorized mosque logo in the home header', (
+    tester,
+  ) async {
+    final f = Fixture()
+      ..respond = (request) => request.path == 'mosques/m/logo'
+          ? base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=',
+            )
+          : _study(request);
+    await f.open(tester);
+    await f.login(tester, account: false);
+    expect(find.bySemanticsLabel('شعار الجامع'), findsOneWidget);
+    final request = f.requests.singleWhere((r) => r.path == 'mosques/m/logo');
+    expect(request.headers['Authorization'], 'Bearer access');
+    expect(request.responseType, ResponseType.bytes);
+  });
+
+  testWidgets('teacher sees the default symbol when a mosque has no logo', (
+    tester,
+  ) async {
+    final f = Fixture()..respond = _study;
+    await f.open(tester);
+    await f.login(tester, account: false);
+    expect(find.bySemanticsLabel('شعار الجامع'), findsNothing);
+    expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
+  });
+
   testWidgets('teacher sees clear add actions and whole-number exam results', (
     tester,
   ) async {
@@ -239,7 +266,7 @@ void learningScenarios() {
     await f.open(tester);
     await f.login(tester, account: false);
     await snapshot(tester, 'teacher');
-    expect(f.requests.last.path, 'teacher/circles');
+    expect(f.requests.any((r) => r.path == 'teacher/circles'), isTrue);
     await tap(tester, 'حلقة الفجر');
     await snapshot(tester, 'roster');
     await tap(tester, 'الحضور');

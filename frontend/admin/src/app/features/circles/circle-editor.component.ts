@@ -11,6 +11,7 @@ import { PageChange, ScopedRead, mosqueScope, validPage } from '../../shared/sco
 import { WriteOperation } from '../../shared/write-operation';
 import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
 import { FieldIssueComponent } from '../../shared/field-issue.component';
+import { DamascusDatePipe } from '../../shared/damascus-date.pipe';
 import {
   PagedPickerComponent,
   PickerLoader,
@@ -24,6 +25,9 @@ import { CircleLevelsApiService } from '../circle-levels/circle-levels.api';
 import { TeachersApiService } from '../teachers/teachers.api';
 import { CirclesApiService } from './circles.api';
 import { CircleFields, CircleSchedule } from './circles.models';
+function displayInputTime(time: string) {
+  return time.replace(/^(\d{2}:\d{2}):00(?:\.0+)?$/, '$1');
+}
 function timeSeconds(time: string) {
   const parts = time.split(':');
   return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2] ?? 0);
@@ -56,6 +60,7 @@ export function validSchedules(rows: CircleSchedule[]) {
     RequestFeedbackComponent,
     FormFeedbackDirective,
     FieldIssueComponent,
+    DamascusDatePipe,
   ],
   templateUrl: './circle-editor.component.html',
   styleUrl: '../../shared/admin-pages.scss',
@@ -242,17 +247,18 @@ export class CircleEditorComponent {
       () => this.read.reload(),
     );
   }
-  addSchedule(
-    value: CircleSchedule = { dayOfWeek: 0, startTime: '08:00:00', endTime: '09:00:00' },
-  ) {
+  addSchedule(value: CircleSchedule = { dayOfWeek: 0, startTime: '08:00', endTime: '09:00' }) {
     if (this.scheduleRows.length >= 7) return;
     this.scheduleRows.push(
       new FormGroup({
         dayOfWeek: new FormControl(value.dayOfWeek, { nonNullable: true }),
-        startTime: new FormControl(value.startTime, { nonNullable: true }),
-        endTime: new FormControl(value.endTime, { nonNullable: true }),
+        startTime: new FormControl(displayInputTime(value.startTime), { nonNullable: true }),
+        endTime: new FormControl(displayInputTime(value.endTime), { nonNullable: true }),
       }),
     );
+  }
+  scheduleStep(time: string) {
+    return time.includes('.') ? 0.001 : time.length > 5 ? 1 : 60;
   }
   removeSchedule(index: number) {
     if (!this.write.status().busy && !this.write.status().blocked)

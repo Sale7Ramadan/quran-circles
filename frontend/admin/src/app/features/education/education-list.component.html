@@ -83,7 +83,7 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">الوقت المحلي</th>
+              <th scope="col">الوقت بتوقيت دمشق</th>
               <th scope="col">الحلقة والمعلم</th>
               <th scope="col">الجزء والصفحات</th>
               <th scope="col">الحالة</th>
@@ -93,7 +93,7 @@
           <tbody>
             @for (row of data.records.items; track row.id) {
               <tr>
-                <th>{{ time(row) | date: 'yyyy-MM-dd HH:mm' }}</th>
+                <th>{{ time(row) | damascusDate }}</th>
                 <td>{{ row.circleName }} — {{ row.teacherName }}</td>
                 <td>
                   جزء {{ row.juzNumber }}: {{ row.fromPage }}–{{ row.toPage }} ({{ row.pageCount }}

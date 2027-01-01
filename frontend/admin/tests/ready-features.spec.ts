@@ -749,6 +749,25 @@ test('weekly schedules validate unique Saturday-based days and true time orderin
   );
   assert.equal(validSchedules([]), true);
 });
+test('schedule inputs hide zero seconds and preserve meaningful seconds on save', async () => {
+  const f = fixture('SuperAdmin', 'circle-a');
+  const view = await circleEditor(f);
+  assert.equal(view.scheduleRows.at(0).controls.startTime.value, '08:00');
+  assert.equal(view.scheduleStep('08:00'), 60);
+  view.addSchedule({ dayOfWeek: 1, startTime: '10:00:03.25', endTime: '11:00:00' });
+  assert.equal(view.scheduleStep(view.scheduleRows.at(1).controls.startTime.value), 0.001);
+  view.request('schedules');
+  view.confirm();
+  const request = f.requests.expectOne(cpath + '/schedules');
+  assert.deepEqual(request.request.body, {
+    version: 9,
+    schedules: [
+      { dayOfWeek: 0, startTime: '08:00:00', endTime: '09:00:00' },
+      { dayOfWeek: 1, startTime: '10:00:03.25', endTime: '11:00:00' },
+    ],
+  });
+  request.flush({}, { status: 409, statusText: 'Conflict' });
+});
 test('schedule save replaces full array and empty array requires confirmation', async () => {
   const f = fixture('SuperAdmin', 'circle-a'),
     view = await circleEditor(f);

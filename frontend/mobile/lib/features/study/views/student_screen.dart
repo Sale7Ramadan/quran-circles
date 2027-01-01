@@ -12,6 +12,7 @@ import '../models/scope.dart';
 import '../../../shared/widgets/tile_grid.dart';
 import '../../../shared/theme/app_theme.dart';
 import 'family_panel.dart';
+import 'mosque_logo.dart';
 import 'study_tile.dart';
 import '../repositories/study_repository.dart';
 
@@ -62,7 +63,7 @@ class StudentBody extends StatelessWidget {
         Intro(
           learner.name,
           learner.circle?.name ?? learner.note,
-          icon: Icons.school_outlined,
+          trailing: MosqueLogo(learner.mosque, fallback: Icons.school_outlined),
         ),
         ?family,
         LoadBody(

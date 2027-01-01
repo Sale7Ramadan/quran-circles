@@ -114,7 +114,7 @@ Local Storage مناسب للبداية على خادم واحد؛ التوسع 
 ### عقود القراءة (تبدأ /api/v1)
 | Method | Route | المورد |
 |---|---|---|
-| GET | /mosques/{mosqueId}/logo | شعار الجامع ضمن النطاق المعتمد |
+| GET | /mosques/{mosqueId}/logo | شعار الجامع للإدارة ضمن النطاق، وللمعلّم والطالب وولي الأمر بعد التحقق من ارتباط حالي بجامع فعّال |
 | GET | /mosques/{mosqueId}/teachers/{teacherId}/photo | صورة المعلم الذكر ضمن النطاق المعتمد |
 | GET | /library/categories/{id}/image | صورة التصنيف المتاح للجمهور |
 | GET | /library/contents/{id}/cover | غلاف المحتوى المنشور ضمن تصنيف فعال |

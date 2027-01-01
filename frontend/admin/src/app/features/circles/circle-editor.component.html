@@ -199,13 +199,13 @@
                 >البداية<input
                   pInputText
                   type="time"
-                  step="0.001"
+                  [attr.step]="scheduleStep(row.controls.startTime.value)"
                   formControlName="startTime" /></label
               ><label
                 >النهاية<input
                   pInputText
                   type="time"
-                  step="0.001"
+                  [attr.step]="scheduleStep(row.controls.endTime.value)"
                   formControlName="endTime" /></label
               ><p-button
                 label="إزالة الموعد"
@@ -250,16 +250,18 @@
               <thead>
                 <tr>
                   <th scope="col">المعلم</th>
-                  <th scope="col">بداية الفترة UTC</th>
-                  <th scope="col">نهايتها UTC</th>
+                  <th scope="col">بداية التعيين</th>
+                  <th scope="col">نهاية التعيين</th>
                 </tr>
               </thead>
               <tbody>
                 @for (t of p.items; track t.id) {
                   <tr>
                     <th>{{ t.fullName }}</th>
-                    <td>{{ t.assignedAt }}</td>
-                    <td>{{ t.endedAt || 'حالياً' }}</td>
+                    <td>
+                      <time [attr.datetime]="t.assignedAt">{{ t.assignedAt | damascusDate }}</time>
+                    </td>
+                    <td>{{ t.endedAt ? (t.endedAt | damascusDate) : 'حالياً' }}</td>
                   </tr>
                 }
               </tbody>

@@ -13,7 +13,10 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
     public Task<IReadOnlyList<EducationLevelDetails>> List([FromQuery] bool? isActive, CancellationToken ct) =>
         levels.ListAsync(isActive, ct);
 
-    [HttpPost, Authorize(Roles = Roles.SuperAdmin)]
+    [HttpGet("permissions")]
+    public Task<EducationLevelPermissions> Permissions(CancellationToken ct) => levels.PermissionsAsync(ct);
+
+    [HttpPost]
     [ProducesResponseType<EducationLevelDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<EducationLevelDetails>> Create(CreateEducationLevelRequest request, CancellationToken ct)
     {
@@ -22,7 +25,7 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
         return CreatedAtAction(nameof(List), routeValues: null, value: created);
     }
 
-    [HttpPatch("{id:int}"), Authorize(Roles = Roles.SuperAdmin)]
+    [HttpPatch("{id:int}")]
     public Task<EducationLevelDetails> Patch(int id, PatchEducationLevelRequest request, CancellationToken ct) =>
         levels.PatchAsync(id, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 

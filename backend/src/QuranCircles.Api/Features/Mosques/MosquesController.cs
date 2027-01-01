@@ -7,32 +7,34 @@ using QuranCircles.BS.Features.Mosques;
 
 namespace QuranCircles.Api.Features.Mosques;
 
-[ApiController, Authorize(Roles = Roles.SuperAdmin + ",MosqueAdmin"), Route("api/v1/mosques")]
+[ApiController, Authorize, Route("api/v1/mosques")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class MosquesController(MosqueService mosques) : ControllerBase
 {
-    [HttpGet("{mosqueId:guid}/logo")]
+    private const string Administrators = Roles.SuperAdmin + ",MosqueAdmin";
+
+    [HttpGet("{mosqueId:guid}/logo"), Authorize(Roles = Administrators + ",Teacher,Student,Guardian")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp")]
     public async Task<IActionResult> GetLogo(Guid mosqueId, CancellationToken ct) =>
         File(await mosques.OpenLogoAsync(mosqueId, ct), "image/webp");
 
-    [HttpPut("{mosqueId:guid}/logo"), Consumes("multipart/form-data")]
+    [HttpPut("{mosqueId:guid}/logo"), Authorize(Roles = Administrators), Consumes("multipart/form-data")]
     [RequestSizeLimit(ImageUploadRequest.RequestLimit), EnableRateLimiting(ImageUploadRequest.Policy)]
     public Task<MosqueDetails> UploadLogo(Guid mosqueId, [FromHeader(Name = "X-Record-Version")] uint version,
         [FromForm] ImageUploadRequest request, CancellationToken ct) =>
         request.ReadAsync(Request.Form, file => mosques.ChangeLogoAsync(mosqueId, version,
             file, HttpContext.Connection.RemoteIpAddress, ct));
 
-    [HttpDelete("{mosqueId:guid}/logo")]
+    [HttpDelete("{mosqueId:guid}/logo"), Authorize(Roles = Administrators)]
     public Task<MosqueDetails> DeleteLogo(Guid mosqueId, [FromHeader(Name = "X-Record-Version")] uint version, CancellationToken ct) =>
         mosques.ChangeLogoAsync(mosqueId, version, null, HttpContext.Connection.RemoteIpAddress, ct);
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = Administrators)]
     public Task<MosqueListResponse> List([FromQuery] MosqueListQuery query, CancellationToken ct) =>
         mosques.ListAsync(query.Page, query.PageSize, query.Search, query.IsActive,
             query.SortBy, query.SortDirection == "desc", ct);
 
-    [HttpGet("{mosqueId:guid}")]
+    [HttpGet("{mosqueId:guid}"), Authorize(Roles = Administrators)]
     public Task<MosqueDetails> Get(Guid mosqueId, CancellationToken ct) => mosques.GetAsync(mosqueId, ct);
 
     [HttpPost, Authorize(Roles = Roles.SuperAdmin)]
@@ -44,7 +46,7 @@ public sealed class MosquesController(MosqueService mosques) : ControllerBase
         return CreatedAtAction(nameof(Get), new { mosqueId = created.Id }, created);
     }
 
-    [HttpPatch("{mosqueId:guid}")]
+    [HttpPatch("{mosqueId:guid}"), Authorize(Roles = Administrators)]
     public Task<MosqueDetails> Patch(Guid mosqueId, PatchMosqueRequest request, CancellationToken ct) =>
         mosques.PatchAsync(mosqueId, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 

@@ -9,17 +9,22 @@ class SessionApi {
   SessionApi(this._client, this._session);
   final ApiClient _client;
   final AuthRepository _session;
-  Future<dynamic> get(String path, CancelToken cancel, {Json? query}) =>
-      _session.authorized(
-        (token) => _client.send(
-          'GET',
-          path,
-          token: token,
-          cancel: cancel,
-          query: query,
-        ),
-        retryRead: true,
-      );
+  Future<dynamic> get(
+    String path,
+    CancelToken cancel, {
+    Json? query,
+    bool bytes = false,
+  }) => _session.authorized(
+    (token) => _client.send(
+      'GET',
+      path,
+      token: token,
+      cancel: cancel,
+      query: query,
+      bytes: bytes,
+    ),
+    retryRead: true,
+  );
   Future<dynamic> write(
     String method,
     String path, {

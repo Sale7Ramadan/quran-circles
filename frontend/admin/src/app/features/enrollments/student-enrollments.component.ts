@@ -1,6 +1,6 @@
 import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DamascusDatePipe } from '../../shared/damascus-date.pipe';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -26,7 +26,7 @@ import { EnrollmentsApiService } from './enrollments.api';
   selector: 'app-student-enrollments',
   imports: [
     StudentNavigationComponent,
-    DatePipe,
+    DamascusDatePipe,
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,

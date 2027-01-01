@@ -110,8 +110,8 @@
             @for (row of p.items; track row.id) {
               <tr>
                 <th>{{ row.circleName }}</th>
-                <td>{{ row.enrolledAt | date: 'yyyy-MM-dd HH:mm' }}</td>
-                <td>{{ row.endedAt ? (row.endedAt | date: 'yyyy-MM-dd HH:mm') : 'حالية' }}</td>
+                <td>{{ row.enrolledAt | damascusDate }}</td>
+                <td>{{ row.endedAt ? (row.endedAt | damascusDate) : 'حالية' }}</td>
               </tr>
             }
           </tbody>

@@ -1,3 +1,4 @@
+import { DamascusDatePipe, formatScheduleTime } from '../../shared/damascus-date.pipe';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -25,12 +26,14 @@ import { attendanceChanges, damascusToday, nextDate, validAttendanceDate } from 
     PageControlsComponent,
     ConfirmActionComponent,
     RequestFeedbackComponent,
+    DamascusDatePipe,
   ],
   templateUrl: './circle-attendance.component.html',
   styleUrl: '../../shared/admin-pages.scss',
 })
 export class CircleAttendanceComponent {
   readonly today = damascusToday;
+  readonly scheduleTime = formatScheduleTime;
   readonly context = inject(MosqueContextService);
   private readonly api = inject(AttendanceApiService);
   private readonly route = inject(ActivatedRoute);

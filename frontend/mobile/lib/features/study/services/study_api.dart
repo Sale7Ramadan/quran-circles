@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../core/network/session_api.dart';
 import '../models/scope.dart';
@@ -5,6 +6,8 @@ import '../models/scope.dart';
 class StudyApi {
   StudyApi(this.api);
   final SessionApi api;
+  Future<Uint8List> logo(String mosqueId, CancelToken token) async =>
+      await api.get('mosques/$mosqueId/logo', token, bytes: true);
   Future<Json> circles(bool history, int page, CancelToken token) async =>
       await api.get(
         history ? 'teacher/circle-history' : 'teacher/circles',

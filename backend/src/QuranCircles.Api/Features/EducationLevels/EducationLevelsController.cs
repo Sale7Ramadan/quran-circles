@@ -14,6 +14,7 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
         levels.ListAsync(isActive, ct);
 
     [HttpPost, Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType<EducationLevelDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<EducationLevelDetails>> Create(CreateEducationLevelRequest request, CancellationToken ct)
     {
         var created = await levels.CreateAsync(request.Name, request.DisplayOrder,
@@ -26,6 +27,7 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
         levels.PatchAsync(id, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpPost("{id:int}/activate"), Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Activate(int id, EducationLevelVersionRequest request, CancellationToken ct)
     {
         await levels.SetActiveAsync(id, request.Version, true, HttpContext.Connection.RemoteIpAddress, ct);
@@ -33,6 +35,7 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
     }
 
     [HttpPost("{id:int}/deactivate"), Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deactivate(int id, EducationLevelVersionRequest request, CancellationToken ct)
     {
         await levels.SetActiveAsync(id, request.Version, false, HttpContext.Connection.RemoteIpAddress, ct);
@@ -40,6 +43,7 @@ public sealed class EducationLevelsController(EducationLevelService levels) : Co
     }
 
     [HttpDelete("{id:int}"), Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(int id, [FromBody] EducationLevelVersionRequest request, CancellationToken ct)
     {
         await levels.DeleteAsync(id, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

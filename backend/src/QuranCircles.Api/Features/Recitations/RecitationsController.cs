@@ -18,6 +18,7 @@ public sealed class RecitationsController(RecitationService records, RecitationR
     public Task<RecitationDetails> Get(Guid mosqueId, Guid studentId, Guid id, CancellationToken ct) => reads.GetAsync(mosqueId, studentId, id, ct);
 
     [HttpPost]
+    [ProducesResponseType<RecitationDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<RecitationDetails>> Create(Guid mosqueId, Guid studentId, CreateRecitationRequest request, CancellationToken ct)
     {
         var created = await records.CreateAsync(mosqueId, studentId, new(request.JuzNumber, request.FromPage, request.ToPage,
@@ -30,6 +31,7 @@ public sealed class RecitationsController(RecitationService records, RecitationR
         records.PatchAsync(mosqueId, studentId, id, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid mosqueId, Guid studentId, Guid id, EducationVersionRequest request, CancellationToken ct)
     {
         await records.DeleteAsync(mosqueId, studentId, id, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

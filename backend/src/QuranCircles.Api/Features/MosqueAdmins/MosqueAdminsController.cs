@@ -18,6 +18,7 @@ public sealed class MosqueAdminsController(MosqueAdminAccountService admins) : C
     public Task<MosqueAdminDetails> Get(Guid adminId, CancellationToken ct) => admins.GetAsync(adminId, ct);
 
     [HttpPost]
+    [ProducesResponseType<MosqueAdminDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<MosqueAdminDetails>> Create(CreateMosqueAdminRequest request, CancellationToken ct)
     {
         var created = await admins.CreateAsync(request.UserName, request.Password, request.PhoneNumber,

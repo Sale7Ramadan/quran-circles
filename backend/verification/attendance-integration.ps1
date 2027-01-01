@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory,ParameterSetName='Attendance')][string]$RollbackSql,
   [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly,
+  [Parameter(Mandatory,ParameterSetName='Contract')][switch]$ApiContract,
   [Parameter(Mandatory,ParameterSetName='Audit')][string]$AuditRollbackSql)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
@@ -48,6 +49,9 @@ $sa=$null;$managerClient=$null;$guardianClient=$null;$studentClient=$null;$teach
 try{
   $env:PGPASSWORD|Set-Content -LiteralPath "$tempdir/private-init" -Encoding ascii
   try{& "$pg/initdb.exe" -D $cluster -U postgres -A scram-sha-256 --pwfile="$tempdir/private-init" -E UTF8 --no-locale --no-sync | Out-Null}finally{Remove-Item -LiteralPath "$tempdir/private-init"}
+  if ($ApiContract) {
+    Add-Content -LiteralPath "$cluster/postgresql.conf" -Value "shared_preload_libraries = 'pg_stat_statements'"
+  }
   $controller=Start-Process -FilePath "$pg/pg_ctl.exe" -WindowStyle Hidden -ArgumentList @('-D',$cluster,'-l',"$tempdir/postgres.log",'-o',"`"-p $env:PGPORT -h 127.0.0.1`"",'-w','start') -PassThru
   $controller.WaitForExit();if($controller.ExitCode-ne 0){throw 'Isolated PostgreSQL failed to start'};$dbStarted=$true
   if((Sql 'SHOW data_directory').Replace('\','/')-ne $cluster.Replace('\','/')){throw 'Unexpected database target'}
@@ -108,6 +112,11 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   function Events {[int](Sql 'SELECT count(*) FROM "Notifications"')}
   function Audits {[int](Sql 'SELECT count(*) FROM "AuditLogs" WHERE "Action" BETWEEN 57 AND 60')}
   function Save($rows,[int]$expected=204){$null=Send $managerClient PATCH $url $expected @{students=@($rows)} $mt}
+  if ($ApiContract) {
+    . "$PSScriptRoot/api-contract-checks.ps1"
+    Write-Output "PASS: $checks assertions in API contract workflow"
+    return
+  }
   if ($AuditRollbackSql) {
     . "$PSScriptRoot/audit-checks.ps1"
     Write-Output "PASS: $checks assertions in audit workflow"

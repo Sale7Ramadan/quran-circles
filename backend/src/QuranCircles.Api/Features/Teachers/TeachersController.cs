@@ -14,6 +14,7 @@ namespace QuranCircles.Api.Features.Teachers;
 public sealed class TeachersController(TeacherService teachers, TeacherMembershipService memberships) : ControllerBase
 {
     [HttpGet("{teacherId:guid}/photo")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp")]
     public async Task<IActionResult> GetPhoto(Guid mosqueId, Guid teacherId, CancellationToken ct) =>
         File(await teachers.OpenPhotoAsync(mosqueId, teacherId, ct), "image/webp");
 
@@ -38,6 +39,7 @@ public sealed class TeachersController(TeacherService teachers, TeacherMembershi
         teachers.GetAsync(mosqueId, teacherId, ct);
 
     [HttpPost]
+    [ProducesResponseType<TeacherDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<TeacherDetails>> Create(Guid mosqueId, CreateTeacherRequest request, CancellationToken ct)
     {
         var created = await teachers.CreateAsync(mosqueId, new CreateTeacher(request.UserName,
@@ -52,6 +54,7 @@ public sealed class TeachersController(TeacherService teachers, TeacherMembershi
             HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpPost("link"), EnableRateLimiting(AccountLimits.TeacherLink)]
+    [ProducesResponseType<TeacherDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<TeacherDetails>> Link(Guid mosqueId, LinkTeacherRequest request, CancellationToken ct)
     {
         var linked = await memberships.LinkAsync(mosqueId, request.UserName, request.RelationshipConfirmed,
@@ -60,6 +63,7 @@ public sealed class TeachersController(TeacherService teachers, TeacherMembershi
     }
 
     [HttpDelete("{teacherId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid teacherId, EndTeacherMembershipRequest request, CancellationToken ct)
     {
         await memberships.EndAsync(mosqueId, teacherId, request.MembershipId, HttpContext.Connection.RemoteIpAddress, ct);

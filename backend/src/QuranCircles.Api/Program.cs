@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using QuranCircles.Api.Features.Files;
 using QuranCircles.Data.FileStorage;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.OpenApi;
+using QuranCircles.Api.OpenApi;
 using QuranCircles.Api.Authentication;
 using QuranCircles.Api.Bootstrap;
 using QuranCircles.Api.Errors;
@@ -41,30 +40,7 @@ builder.Services.AddHostedService<NotificationWorker>();
 
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddOpenApi("v1", options =>
-    {
-        options.AddDocumentTransformer((document, _, _) =>
-        {
-            document.Info.Title = "Quran Circles API";
-            document.Info.Version = "v1";
-            document.AddComponent("Bearer", new OpenApiSecurityScheme
-            {
-                Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
-            });
-            return Task.CompletedTask;
-        });
-        options.AddOperationTransformer((operation, context, _) =>
-        {
-            if (!context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
-            {
-                operation.Security = [new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
-                }];
-            }
-            return Task.CompletedTask;
-        });
-    });
+    builder.Services.AddOpenApi("v1", ApiContract.Configure);
 }
 
 var app = builder.Build();

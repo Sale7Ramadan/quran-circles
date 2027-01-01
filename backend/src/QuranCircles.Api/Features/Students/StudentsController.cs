@@ -21,6 +21,7 @@ public sealed class StudentsController(StudentService students, StudentMembershi
         students.GetAsync(mosqueId, studentId, ct);
 
     [HttpPost]
+    [ProducesResponseType<StudentDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<StudentDetails>> Create(Guid mosqueId, CreateStudentRequest request, CancellationToken ct)
     {
         var created = await students.CreateAsync(mosqueId, new CreateStudent(request.UserName,
@@ -35,6 +36,7 @@ public sealed class StudentsController(StudentService students, StudentMembershi
         students.PatchAsync(mosqueId, studentId, request.Version, request.Changes, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpDelete("{studentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid studentId, StudentMembershipRequest request, CancellationToken ct)
     {
         await memberships.EndAsync(mosqueId, studentId, request.MembershipId, HttpContext.Connection.RemoteIpAddress, ct);
@@ -42,6 +44,7 @@ public sealed class StudentsController(StudentService students, StudentMembershi
     }
 
     [HttpPost("{studentId:guid}/reactivate")]
+    [ProducesResponseType<StudentDetails>(StatusCodes.Status201Created)]
     public async Task<ActionResult<StudentDetails>> Reactivate(Guid mosqueId, Guid studentId,
         StudentMembershipRequest request, CancellationToken ct)
     {

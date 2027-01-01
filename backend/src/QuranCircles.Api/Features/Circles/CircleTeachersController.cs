@@ -19,6 +19,7 @@ public sealed class CircleTeachersController(CircleTeacherService teachers) : Co
         teachers.ReplaceAsync(mosqueId, circleId, request.Version, request.TeacherId, HttpContext.Connection.RemoteIpAddress, ct);
 
     [HttpDelete("teacher")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End(Guid mosqueId, Guid circleId, [FromBody] CircleVersionRequest request, CancellationToken ct)
     {
         await teachers.EndAsync(mosqueId, circleId, request.Version, HttpContext.Connection.RemoteIpAddress, ct);

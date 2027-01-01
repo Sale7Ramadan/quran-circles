@@ -119,3 +119,21 @@ dotnet ef migrations script AddAuditSnapshots AddCircleHistory -p backend/src/Qu
 if ($LASTEXITCODE) { throw 'Down failed' }
 pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -AuditRollbackSql $down
 ```
+
+## M-10 — فحص عقد API
+
+استخدم Windows وPowerShell 7 وPostgreSQL 16 مع ملفات امتداد pg_stat_statements. تتطلب التجربة شهادة HTTPS محلية موثوقة. نفذ بناء Debug وتوليد `$probeSql` كما في M-09.3 أعلاه. لا يحتاج هذا الوضع إلى ملف التراجع.
+
+```powershell
+pwsh -NoProfile -File backend/verification/attendance-integration.ps1 -SchemaSql $probeSql -ApiContract
+```
+
+يحمل السكربت الامتداد في العنقود المؤقت فقط ثم يبني 30 طالباً عبر API ويقارن عدد أوامر الحساب التجريبي عند استرجاع طالب واحد و30. يعزل القياس عن العمل الدوري بأخذ أدنى عدد من ثلاث عينات بعد الإحماء. لا تشغّل `api-contract-checks.ps1` منفرداً.
+
+الفحص يطابق [الفهرس](api-v1.md) مع العقد المولّد. عند تغيير عقد معتمد، راجع التغييرات أولاً. لتوليد فهرس مرشح من خادم التطوير المشغّل، استخدم من جذر المشروع ما يلي.
+
+```powershell
+$doc = (Invoke-WebRequest 'https://localhost:7143/openapi/v1.json' -NoProxy).Content | ConvertFrom-Json -Depth 100 -AsHashtable
+& ./backend/verification/api-index.ps1 -Document $doc | Set-Content -Encoding utf8 ./backend/verification/api-v1.md
+git diff -- backend/verification/api-v1.md
+```

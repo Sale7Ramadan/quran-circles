@@ -132,14 +132,14 @@ class AuthViewModel extends ChangeNotifier {
       );
       cleanupRequired = false;
       if (!confirmed) {
-        message = 'تم الخروج محلياً. تعذّر تأكيد إنهاء الجلسة على الخادم.';
+        message = 'تم الخروج من التطبيق. ما قدرنا نتأكد إن تسجيل الخروج اكتمل.';
       }
       if (passwordChanged) message = 'تغيّرت كلمة المرور. سجّل الدخول مجدداً.';
       phase = Phase.signedOut;
     } catch (_) {
       cleanupRequired = true;
       phase = Phase.offline;
-      message = 'تعذّر مسح بيانات الجلسة. أعد محاولة الخروج.';
+      message = 'تعذّر تسجيل الخروج من هالجهاز. جرّب مرة تانية.';
     }
     notifyListeners();
   }

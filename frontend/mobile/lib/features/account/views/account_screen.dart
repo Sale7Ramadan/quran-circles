@@ -19,7 +19,7 @@ class AccountScreen extends StatelessWidget {
       all ? 'الخروج من كل الأجهزة؟' : 'تسجيل الخروج؟',
       all
           ? 'ستحتاج إلى تسجيل الدخول مجدداً على جميع أجهزتك.'
-          : 'ستنتهي جلستك على هذا الجهاز.',
+          : 'سيتم تسجيل الخروج من حسابك على هذا الجهاز.',
     );
     if (ok && context.mounted) await auth.logout(all: all);
   }
@@ -81,12 +81,12 @@ class AccountScreen extends StatelessWidget {
                 if (auth.message != null) FeedbackText(auth.message!),
                 if (account.role.isAdmin)
                   const FeedbackText(
-                    'لإدارة الجامع، افتح لوحة الإدارة على الويب.',
+                    'لإدارة الجامع، افتح لوحة الإدارة على الموقع.',
                   )
                 else ...[
                   _Link(
                     Icons.devices_outlined,
-                    'الجلسات النشطة',
+                    'الأجهزة المسجّل دخولها',
                     () => context.push('/sessions'),
                   ),
                   _Link(

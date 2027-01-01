@@ -73,8 +73,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             offline
                                 ? (auth.cleanupRequired
-                                      ? 'تعذّر إنهاء الجلسة'
-                                      : 'تعذّر استعادة جلستك')
+                                      ? 'تعذّر تسجيل الخروج'
+                                      : 'ما قدر التطبيق يفتح حسابك')
                                 : 'سجّل الدخول لمتابعة حلقتك',
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 16, color: muted),
@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (offline && !auth.cleanupRequired)
                             TextButton(
                               onPressed: () => auth.logout(),
-                              child: const Text('إنهاء الجلسة المحلية'),
+                              child: const Text('تسجيل الخروج من هالجهاز'),
                             ),
                           const SizedBox(height: 20),
                           const Row(

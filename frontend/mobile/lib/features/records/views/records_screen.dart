@@ -65,7 +65,7 @@ class RecordsScreen extends StatelessWidget {
             if (teacherExam) _examGrade(item),
             if (kind == RecordKind.exam && !teacherExam) item.result,
             if (item.data['dueDate'] != null)
-              'الاستحقاق ${readableDay(item.data["dueDate"])}',
+              'موعد التسليم ${readableDay(item.data["dueDate"])}',
             if (item.data['isClosed'] == true) 'مغلق',
           ].whereType<String>().join(' · '),
           footer: teacherExam ? _ExamResult(item) : null,
@@ -176,7 +176,7 @@ class _Details extends StatelessWidget {
               ].whereType<String>().join(' · '),
             ),
             if (r.data['dueDate'] != null)
-              Text('الاستحقاق ${readableDay(r.data["dueDate"])}'),
+              Text('موعد التسليم ${readableDay(r.data["dueDate"])}'),
             if (r.kind == RecordKind.exam && !teacher)
               Text(
                 [

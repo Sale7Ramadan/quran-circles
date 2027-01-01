@@ -59,7 +59,9 @@ String dateLabel(String? text) {
   if (text == null) return 'غير محدد';
   if (text.length == 10) return text;
   final value = DateTime.tryParse(text)?.toLocal();
-  return value == null
-      ? text
-      : '${day(value)} · ${value.toString().substring(11, 16)}';
+  if (value == null) return text;
+  final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
+  final minute = value.minute.toString().padLeft(2, '0');
+  final period = value.hour < 12 ? 'صباحاً' : 'مساءً';
+  return '${readableDay(day(value))} · $hour:$minute $period';
 }

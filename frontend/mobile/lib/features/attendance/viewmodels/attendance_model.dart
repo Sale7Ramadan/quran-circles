@@ -11,7 +11,8 @@ class AttendanceModel extends LoadModel<Board> {
   DateTime date = damascusToday();
   int page = 1;
   bool saving = false, review = false;
-  bool get dirty => value?.changes.isNotEmpty == true;
+  bool get dirty => value?.rows.items.any((row) => row.edited) == true;
+  bool get canSave => value?.changes.isNotEmpty == true;
   String? feedback;
   @override
   Future<Board> fetch(CancelToken cancel) =>
@@ -35,6 +36,7 @@ class AttendanceModel extends LoadModel<Board> {
 
   Future<void> submit({AttendanceRow? delete}) async {
     if (saving || review || busy || value?.writable != true || disposed) return;
+    if (delete == null && !canSave) return;
     saving = true;
     feedback = null;
     notifyListeners();
@@ -45,7 +47,7 @@ class AttendanceModel extends LoadModel<Board> {
         await repo.save(day(date), value!);
       }
       await load();
-      feedback = delete == null ? 'حُفظت التغييرات' : 'حُذف تسجيل الحضور';
+      feedback = delete == null ? 'تم حفظ الحضور' : 'تم حذف تسجيل الحضور';
     } catch (e) {
       review =
           e is ApiFailure &&
@@ -53,7 +55,7 @@ class AttendanceModel extends LoadModel<Board> {
               e.status == null && !e.notSent ||
               (e.status ?? 0) >= 500);
       feedback = review
-          ? 'راجع التغييرات، ثم أعد تحميل الحضور للتحقق من النتيجة.'
+          ? 'حدّث الحضور لتتأكد من اللي انحفظ قبل ما تحاول مرة تانية.'
           : explain(e);
     } finally {
       saving = false;

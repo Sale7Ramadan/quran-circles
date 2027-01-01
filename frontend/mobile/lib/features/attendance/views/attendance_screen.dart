@@ -26,8 +26,8 @@ class AttendanceScreen extends StatelessWidget {
             !vm.dirty ||
             await confirm(
               context,
-              'ترك التعديلات؟',
-              'ستفقد تغييرات الحضور غير المحفوظة على هذه الصفحة.',
+              'تغادر قبل حفظ الحضور؟',
+              'اختياراتك بهالصفحة لسه ما انحفظت.',
             );
         Future<void> move(int page, [DateTime? date]) async {
           if (await discard() && context.mounted) vm.move(page, selected: date);
@@ -49,7 +49,7 @@ class AttendanceScreen extends StatelessWidget {
                   children: [
                     Flexible(
                       child: DateButton(
-                        'دمشق',
+                        'التاريخ',
                         vm.date,
                         (date) => move(1, date),
                       ),
@@ -71,10 +71,12 @@ class AttendanceScreen extends StatelessWidget {
                         if (i == 0) {
                           return FeedbackText(
                             !b.writable
-                                ? b.reason ?? 'الجلسة للقراءة فقط'
+                                ? 'تسجيل الحضور غير متاح بهالموعد.'
                                 : b.rows.items.isEmpty
-                                ? 'لا يوجد طلاب لهذه الجلسة.'
-                                : 'اختر حالة كل طالب. تركها فارغة لا يسجّل غياباً.',
+                                ? 'ما في طلاب بهالموعد.'
+                                : b.rows.pages > 1
+                                ? 'الحضور محدّد مسبقاً للطلاب بلا تسجيل. غيّر حالة الغايبين واحفظ الحضور بكل صفحة.'
+                                : 'الحضور محدّد مسبقاً للطلاب بلا تسجيل. غيّر حالة الغايبين واحفظ الحضور.',
                           );
                         }
                         if (i > b.rows.items.length) {
@@ -100,9 +102,9 @@ class AttendanceScreen extends StatelessWidget {
                             onPressed: () => move(vm.page),
                           )
                         : PrimaryAction(
-                            'حفظ التغييرات (${vm.value!.changes.length})',
+                            'حفظ الحضور',
                             busy: vm.saving,
-                            onPressed: vm.dirty ? () => vm.submit() : null,
+                            onPressed: vm.canSave ? () => vm.submit() : null,
                           ),
                   ),
               ],

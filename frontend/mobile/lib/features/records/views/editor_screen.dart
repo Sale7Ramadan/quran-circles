@@ -110,7 +110,7 @@ class _EditorState extends State<EditorScreen> {
                     if (kind == RecordKind.homework) ...[
                       field('description', 'وصف الواجب'),
                       DateButton(
-                        'تاريخ الاستحقاق',
+                        'موعد التسليم (اختياري)',
                         vm.due,
                         vm.setDate,
                         future: true,

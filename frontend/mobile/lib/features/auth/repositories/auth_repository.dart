@@ -17,7 +17,9 @@ class AuthRepository {
   bool get active => _access != null;
 
   void _check(int expected) {
-    if (_epoch != expected) throw const ApiFailure('تغيّرت الجلسة.');
+    if (_epoch != expected) {
+      throw const ApiFailure('تغيّر تسجيل الدخول. حاول مجدداً.');
+    }
   }
 
   Future<void> _serialize(Future<void> Function() task) {
@@ -34,7 +36,7 @@ class AuthRepository {
       try {
         await _api.logout(tokens.access);
       } catch (_) {}
-      throw const ApiFailure('تعذّر حفظ الجلسة بأمان. سجّل الدخول مجدداً.');
+      throw const ApiFailure('تعذّر تسجيل الدخول. حاول مجدداً.');
     }
     _check(expected);
     _access = tokens.access;
@@ -85,9 +87,7 @@ class AuthRepository {
       final fresh = used == _access ? await _renew(expected) : _access!;
       _check(expected);
       if (!retryRead) {
-        throw const ApiFailure(
-          'تجدّدت الجلسة. تحقّق من البيانات وأعد الإجراء.',
-        );
+        throw const ApiFailure('تحقّق من البيانات وجرّب الإجراء مجدداً.');
       }
       try {
         final result = await request(fresh);
@@ -95,7 +95,7 @@ class AuthRepository {
         return result;
       } on ApiFailure catch (retry) {
         if (retry.status == 401 && expected == _epoch && fresh == _access) {
-          await _expire('انتهت الجلسة. سجّل الدخول مجدداً.');
+          await _expire('سجّل الدخول مجدداً للمتابعة.');
         }
         rethrow;
       }
@@ -112,7 +112,9 @@ class AuthRepository {
     try {
       final current = saved ?? await _store.read();
       _check(expected);
-      if (current == null) throw const ApiFailure('انتهت الجلسة.', status: 401);
+      if (current == null) {
+        throw const ApiFailure('سجّل الدخول مجدداً.', status: 401);
+      }
       // A process killed mid-rotation must not reuse a potentially spent token.
       await _serialize(_store.clear);
       _check(expected);
@@ -134,7 +136,7 @@ class AuthRepository {
         rethrow;
       }
       // The server may have rotated the credential even when the response was lost.
-      const message = 'تعذّر تأكيد تجديد الجلسة. سجّل الدخول مجدداً.';
+      const message = 'ما قدر التطبيق يفتح حسابك. سجّل الدخول مجدداً.';
       await _expire(message);
       throw const ApiFailure(message);
     }

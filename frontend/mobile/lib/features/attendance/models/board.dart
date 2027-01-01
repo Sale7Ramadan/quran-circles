@@ -2,22 +2,27 @@ import '../../../core/network/session_api.dart';
 import '../../../shared/load_model.dart';
 
 class AttendanceRow {
-  AttendanceRow.from(Json j)
+  AttendanceRow.from(Json j, {required bool boardWritable})
     : student = j['studentId'],
       name = j['studentName'],
       id = j['recordId'],
       version = j['version'],
       original = j['status'],
-      status = j['status'],
       notes = j['notes'] ?? '',
       originalNotes = j['notes'] ?? '',
-      writable = j['canWrite'] == true && j['isClosed'] != true;
+      writable =
+          boardWritable && j['canWrite'] == true && j['isClosed'] != true {
+    status = initialStatus;
+  }
   final String student, name, originalNotes;
   final String? id;
   final int? version, original;
   final bool writable;
   int? status;
   String notes;
+  int? get initialStatus => original ?? (writable ? 1 : null);
+  bool get edited =>
+      writable && (status != initialStatus || notes != originalNotes);
   bool get changed =>
       writable &&
       status != null &&
@@ -33,14 +38,16 @@ class AttendanceRow {
 
 class Board {
   Board.from(Json j)
-    : rows = PageData.parse(j['students'], AttendanceRow.from),
+    : rows = PageData.parse(
+        j['students'],
+        (row) => AttendanceRow.from(row, boardWritable: j['canWrite'] == true),
+      ),
       writable = j['canWrite'] == true,
-      reason = j['writeBlockedReason'],
       start = j['startTime'],
       end = j['endTime'];
   final PageData<AttendanceRow> rows;
   final bool writable;
-  final String? reason, start, end;
+  final String? start, end;
   List<Json> get changes => [
     if (writable)
       for (final row in rows.items)

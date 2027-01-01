@@ -220,19 +220,29 @@ void learningScenarios() {
     await f.login(tester, account: false);
     await tap(tester, 'حلقة الفجر');
     await tap(tester, 'الحضور');
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.widgetWithText(ChoiceChip, 'حاضر'))
+          .every((chip) => chip.selected),
+      isTrue,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('الحضور'), findsOneWidget);
+    await tap(tester, 'الحضور');
     await tester.tap(find.text('بعذر').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tap(tester, 'إلغاء');
-    expect(find.text('حفظ التغييرات (1)'), findsOneWidget);
+    expect(find.text('حفظ الحضور'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tap(tester, 'تأكيد');
     expect(find.text('الحضور'), findsOneWidget);
     expect(f.requests.any((r) => r.method == 'PATCH'), isFalse);
   });
-  testWidgets('teacher opens roster and saves only the marked student', (
+  testWidgets('teacher saves the changed absence and the proposed presence', (
     tester,
   ) async {
     final f = Fixture()..respond = _study;
@@ -243,13 +253,15 @@ void learningScenarios() {
     await tap(tester, 'حلقة الفجر');
     await snapshot(tester, 'roster');
     await tap(tester, 'الحضور');
-    await tester.tap(find.text('حاضر').first);
+    expect(f.requests.any((r) => r.method == 'PATCH'), isFalse);
+    await tester.tap(find.text('غائب').first);
     await tester.pumpAndSettle();
     await snapshot(tester, 'attendance');
-    await tap(tester, 'حفظ التغييرات (1)');
+    await tap(tester, 'حفظ الحضور');
     final patch = f.requests.singleWhere((r) => r.method == 'PATCH');
     expect(patch.data['students'], [
-      {'studentId': 'عمر خالد', 'status': 1},
+      {'studentId': 'عمر خالد', 'status': 2},
+      {'studentId': 'آدم علي', 'status': 1},
     ]);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -317,7 +329,7 @@ void learningScenarios() {
       if (role == 'Guardian') {
         expect(find.text('بحاجة لإعادة'), findsOneWidget);
         expect(
-          find.textContaining('الاستحقاق 4 كانون الأول 2026'),
+          find.textContaining('موعد التسليم 4 كانون الأول 2026'),
           findsOneWidget,
         );
         expect(
@@ -344,9 +356,12 @@ void learningScenarios() {
     await f.login(tester, account: false);
     await tester.tap(find.byTooltip('الإشعارات'));
     await tester.pumpAndSettle();
+    final clock = RegExp(r'\b(?:[1-9]|1[012]):[0-5]\d (?:صباحاً|مساءً)');
+    expect(find.textContaining(clock), findsOneWidget);
     await snapshot(tester, 'inbox');
     expect(f.requests.any((r) => r.method == 'PATCH'), isFalse);
     await tap(tester, 'مراجعة جديدة');
+    expect(find.textContaining(clock), findsOneWidget);
     expect(find.text('تم تسجيل المراجعة.'), findsOneWidget);
     final paths = f.requests.map((r) => r.path).toList();
     expect(

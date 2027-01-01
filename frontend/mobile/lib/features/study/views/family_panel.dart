@@ -48,7 +48,7 @@ class FamilyPanel extends StatelessWidget {
                 [
                   task.heading,
                   if (task.data['dueDate'] != null)
-                    'الاستحقاق ${readableDay(task.data["dueDate"])}',
+                    'موعد التسليم ${readableDay(task.data["dueDate"])}',
                 ].join('\n'),
                 task,
               ),

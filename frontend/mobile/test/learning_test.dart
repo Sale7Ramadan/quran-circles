@@ -126,7 +126,7 @@ void main() {
       );
     },
   );
-  test('partial attendance preserves versions, untouched and locked rows', () {
+  test('attendance suggests present only for writable unrecorded students', () {
     final board = Board.from({
       'canWrite': true,
       'students': {
@@ -152,11 +152,35 @@ void main() {
         ],
       },
     });
-    board.rows.items.first.notes = '';
-    board.rows.items.last.status = 2;
+    final [saved, unrecorded, locked] = board.rows.items;
+    expect([saved.status, unrecorded.status, locked.status], [1, 1, null]);
+    expect(board.changes, [
+      {'studentId': 'b', 'status': 1},
+    ]);
+    expect(unrecorded.edited, isFalse);
+
+    saved.notes = '';
+    unrecorded.status = null;
+    locked.status = 2;
+    expect(unrecorded.edited, isTrue);
     expect(board.changes, [
       {'studentId': 'a', 'version': 5, 'status': 1, 'notes': null},
     ]);
+
+    final row = AttendanceRow.from({
+      'studentId': 'b',
+      'studentName': 'B',
+      'canWrite': true,
+    }, boardWritable: false);
+    expect(row.status, isNull);
+    expect(row.changed, isFalse);
+  });
+  test('dates use a 12-hour clock at midnight, noon and in the afternoon', () {
+    String at(int hour) =>
+        dateLabel(DateTime(2026, 12, 1, hour, 5).toIso8601String());
+    expect(at(0), '1 كانون الأول 2026 · 12:05 صباحاً');
+    expect(at(12), '1 كانون الأول 2026 · 12:05 مساءً');
+    expect(at(17), '1 كانون الأول 2026 · 5:05 مساءً');
   });
   test('exam requires unique positive numbers and paired scores', () {
     final vm = EditorModel(_LostReply(), RecordKind.exam, null)..result = 1;

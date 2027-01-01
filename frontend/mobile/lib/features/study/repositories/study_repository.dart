@@ -51,10 +51,22 @@ class StudyRepository {
 
   Future<StudySummary> summary(Learner l, CancelToken ct) async =>
       StudySummary.from(await api.summary(l, ct));
+  Future<StudyRecord?> latestRecitation(Learner learner, CancelToken ct) async {
+    final rows = await api.latest(
+      learner,
+      'recitations',
+      ct,
+      enrollmentId: learner.teacher ? learner.enrollment : null,
+    );
+    return rows.isEmpty
+        ? null
+        : StudyRecord(RecordKind.recitation, rows.first, learner);
+  }
+
   Future<FamilySnapshot> family(Learner child, CancelToken ct) async {
     if (child.role != Role.guardian) throw StateError('Guardian only');
-    final (recitations, tasks, absent, excused) = await (
-      api.latest(child, 'recitations', ct),
+    final (recitation, tasks, absent, excused) = await (
+      latestRecitation(child, ct),
       api.latest(child, 'homeworks', ct, limit: 2),
       api.latest(child, 'attendance', ct, status: 2),
       api.latest(child, 'attendance', ct, status: 3),
@@ -62,9 +74,7 @@ class StudyRepository {
     final absences = [...absent, ...excused]
       ..sort((a, b) => (b['date'] as String).compareTo(a['date']));
     return FamilySnapshot(
-      recitations.isEmpty
-          ? null
-          : StudyRecord(RecordKind.recitation, recitations.first, child),
+      recitation,
       [for (final task in tasks) StudyRecord(RecordKind.homework, task, child)],
       absences.isEmpty
           ? null

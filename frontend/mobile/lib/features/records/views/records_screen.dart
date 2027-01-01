@@ -10,16 +10,18 @@ import '../repositories/records_repository.dart';
 import '../services/records_api.dart';
 import 'editor_screen.dart';
 
-class RecordsScreen extends StatelessWidget {
+class RecordsScreen extends StatefulWidget {
   const RecordsScreen(
     this.learner,
     this.kind, {
     super.key,
     required this.onChanged,
     this.onRoster,
+    this.latestRecitation,
   });
   final VoidCallback onChanged;
   final VoidCallback? onRoster;
+  final StudyRecord? Function()? latestRecitation;
   final Learner learner;
   final RecordKind kind;
 
@@ -38,7 +40,16 @@ class RecordsScreen extends StatelessWidget {
   }
 
   @override
+  State<RecordsScreen> createState() => _RecordsScreenState();
+}
+
+class _RecordsScreenState extends State<RecordsScreen> {
+  StudyRecord? recent;
+
+  @override
   Widget build(BuildContext context) {
+    final learner = widget.learner;
+    final kind = widget.kind;
     final repo = RecordsRepository(
       RecordsApi(context.read<SessionApi>(), learner, kind),
     );
@@ -46,10 +57,30 @@ class RecordsScreen extends StatelessWidget {
     final teacherExam = learner.teacher && kind == RecordKind.exam;
     return ScreenScope(() => PageModel(repo.list)..load(), (vm) {
       Future<void> open(Widget child) async {
-        if (await showScreen<bool>(context, child) == true && !vm.disposed) {
-          onChanged();
+        if (await showScreen<bool>(context, child) == true &&
+            mounted &&
+            !vm.disposed) {
+          if (recent != null) setState(() => recent = null);
+          widget.onChanged();
           await vm.move(1);
         }
+      }
+
+      Future<void> add() async {
+        final result = await showScreen<RecordEditResult>(
+          context,
+          EditorScreen(
+            repo,
+            kind,
+            suggestedRange: kind == RecordKind.recitation
+                ? widget.latestRecitation?.call()?.pageRange
+                : null,
+          ),
+        );
+        if (result == null || !mounted || vm.disposed) return;
+        setState(() => recent = result.created);
+        widget.onChanged();
+        await vm.move(1);
       }
 
       final body = PagedBody(
@@ -67,7 +98,7 @@ class RecordsScreen extends StatelessWidget {
             if (teacherExam) _examGrade(item),
             if (kind == RecordKind.exam && !teacherExam) item.result,
             if (item.data['dueDate'] != null)
-              'الاستحقاق ${readableDay(item.data["dueDate"])}',
+              'موعد التسليم ${readableDay(item.data["dueDate"])}',
             if (item.data['isClosed'] == true) 'مغلق',
           ].whereType<String>().join(' · '),
           footer: teacherExam ? _ExamResult(item) : null,
@@ -95,21 +126,33 @@ class RecordsScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
                     child: FilledButton.icon(
-                      onPressed: () => open(EditorScreen(repo, kind)),
+                      onPressed: add,
                       icon: const Icon(Icons.add),
                       label: const Text('إضافة'),
                     ),
                   ),
+                  if (recent case final StudyRecord saved)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: RowLink(
+                        'آخر سجل أضفته',
+                        kind.icon,
+                        note: saved.heading,
+                        tap: () => open(
+                          _Details(saved, repo, teacher: learner.teacher),
+                        ),
+                      ),
+                    ),
                   Expanded(child: body),
                 ],
               )
             : body,
         actions: [
-          if (onRoster != null)
+          if (widget.onRoster != null)
             IconButton(
               tooltip: 'العودة إلى طلاب الحلقة',
               icon: const Icon(Icons.groups_outlined),
-              onPressed: onRoster,
+              onPressed: widget.onRoster,
             ),
         ],
       );
@@ -160,7 +203,7 @@ class _Details extends StatelessWidget {
             Intro(
               r.heading,
               r.kind == RecordKind.attendance
-                  ? r.date
+                  ? readableDay(r.date)
                   : studyDateLabel(studyDay(r.date)),
               icon: r.kind.icon,
             ),
@@ -188,7 +231,7 @@ class _Details extends StatelessWidget {
               ].whereType<String>().join(' · '),
             ),
             if (r.data['dueDate'] != null)
-              Text('الاستحقاق ${readableDay(r.data["dueDate"])}'),
+              Text('موعد التسليم ${readableDay(r.data["dueDate"])}'),
             if (r.kind == RecordKind.exam && !teacher)
               Text(
                 [
@@ -242,11 +285,11 @@ class _Details extends StatelessWidget {
             if (r.editable)
               FilledButton(
                 onPressed: () async {
-                  if (await showScreen<bool>(
+                  if (await showScreen<RecordEditResult>(
                             context,
                             EditorScreen(repo, r.kind, record: r),
-                          ) ==
-                          true &&
+                          ) !=
+                          null &&
                       context.mounted) {
                     Navigator.pop(context, true);
                   }

@@ -42,6 +42,48 @@ class EditorModel extends ChangeNotifier {
   DateTime get selectedDate =>
       occurred ?? (record == null ? damascusToday() : studyDay(record!.date));
 
+  void useRecitationRange(StudyPageRange range) {
+    if (kind != RecordKind.recitation || record != null || busy) return;
+    fields['juzNumber'] = range.juz.toString();
+    fields['fromPage'] = range.first.toString();
+    fields['toPage'] = range.last.toString();
+    error = null;
+    notifyListeners();
+  }
+
+  bool showScoreErrors = false;
+
+  void scoreChanged(
+    QuestionDraft question,
+    String value, {
+    required bool maximum,
+  }) {
+    if (maximum) {
+      question.max = value;
+    } else {
+      question.score = value;
+    }
+    notifyListeners();
+  }
+
+  ({ExamScores scores, int percentage})? get examPreview {
+    if (questions.isEmpty) return null;
+    var earned = 0;
+    var maximum = 0;
+    for (final question in questions) {
+      final scores = question.scores;
+      if (scores == null) return null;
+      earned += scores.earned;
+      maximum += scores.maximum;
+    }
+    // Match the saved result: the API rounds to two decimals before the app displays a whole percent.
+    final hundredths = (earned * 10000 / maximum).round();
+    return (
+      scores: (maximum: maximum, earned: earned),
+      percentage: (hundredths / 100).round(),
+    );
+  }
+
   void selectRating(int? value) {
     rating = value;
     error = null;
@@ -51,6 +93,7 @@ class EditorModel extends ChangeNotifier {
   DateTime? due, occurred;
   bool busy = false, review = false, _disposed = false;
   String? error;
+  StudyRecord? created;
   void addQuestion() {
     if (questions.length >= 100) return;
     var n = 1;
@@ -90,6 +133,7 @@ class EditorModel extends ChangeNotifier {
           numbers.any((n) => n < 1 || n > 32767)) {
         throw const FormatException('رقم كل سؤال بين 1 و32767 دون تكرار.');
       }
+
       data.addAll({
         'title': field('title'),
         'result': result,
@@ -135,6 +179,7 @@ class EditorModel extends ChangeNotifier {
 
   Future<bool> submit({bool delete = false}) async {
     if (busy || review) return false;
+    if (kind == RecordKind.exam && !delete) showScoreErrors = true;
     busy = true;
     error = null;
     notifyListeners();
@@ -142,7 +187,8 @@ class EditorModel extends ChangeNotifier {
       if (delete) {
         await repo.remove(record!);
       } else {
-        await repo.save(record, payload());
+        final saved = await repo.save(record, payload());
+        if (record == null) created = saved;
       }
       return true;
     } on FormatException catch (e) {

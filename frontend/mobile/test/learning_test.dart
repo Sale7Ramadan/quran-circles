@@ -16,7 +16,7 @@ import 'package:quran_circles/shared/dates.dart';
 class _LostReply extends Fake implements RecordsRepository {
   int calls = 0;
   @override
-  Future<void> save(StudyRecord? record, Json data) async {
+  Future<StudyRecord?> save(StudyRecord? record, Json data) async {
     calls++;
     throw const ApiFailure('timeout');
   }
@@ -210,6 +210,11 @@ void main() {
       vm.questions.last.number = '2';
       expect(vm.payload()['questions'][0]['obtainedScore'], 9);
       expect(vm.payload()['questions'][1]['obtainedScore'], 0);
+      expect(vm.examPreview?.scores, (maximum: 11, earned: 9));
+      expect(vm.examPreview?.percentage, 82);
+      vm.questions.last.score = '2';
+      expect(vm.examPreview, isNull);
+      expect(vm.questions.last.earnedError, 'المحصّلة أكبر من الدرجة العظمى.');
     },
   );
   test('revision sends a selected evaluation and can clear it', () {

@@ -6,17 +6,34 @@ import 'rating_picker.dart';
 import '../repositories/records_repository.dart';
 import '../viewmodels/editor_model.dart';
 
+typedef RecordEditResult = ({StudyRecord? created});
+
 class EditorScreen extends StatefulWidget {
-  const EditorScreen(this.repo, this.kind, {super.key, this.record});
+  const EditorScreen(
+    this.repo,
+    this.kind, {
+    super.key,
+    this.record,
+    this.suggestedRange,
+  });
   final RecordsRepository repo;
   final RecordKind kind;
   final StudyRecord? record;
+  final StudyPageRange? suggestedRange;
   @override
   State<EditorScreen> createState() => _EditorState();
 }
 
 class _EditorState extends State<EditorScreen> {
   late final vm = EditorModel(widget.repo, widget.kind, widget.record);
+  int rangeRevision = 0;
+
+  void _useRange(StudyPageRange range) {
+    FocusScope.of(context).unfocus();
+    rangeRevision++;
+    vm.useRecitationRange(range);
+  }
+
   @override
   void dispose() {
     vm.dispose();
@@ -37,7 +54,7 @@ class _EditorState extends State<EditorScreen> {
     final ok = await vm.submit(delete: delete);
     if (!mounted) return;
     if (ok) {
-      Navigator.pop(context, true);
+      Navigator.pop<RecordEditResult>(context, (created: vm.created));
       notice(context, delete ? 'تم الحذف' : 'تم الحفظ');
     }
   }
@@ -51,6 +68,10 @@ class _EditorState extends State<EditorScreen> {
     label,
     vm.fields[key] ?? '',
     (v) => vm.fields[key] = v,
+    key: switch (key) {
+      'juzNumber' || 'fromPage' || 'toPage' => ValueKey((key, rangeRevision)),
+      _ => null,
+    },
     number: number,
     optional: optional,
     max: key == 'title' ? 200 : null,
@@ -80,6 +101,7 @@ class _EditorState extends State<EditorScreen> {
                         _Question(
                           q,
                           key: ObjectKey(q),
+                          vm: vm,
                           remove: vm.questions.length > 1
                               ? () => vm.remove(q)
                               : null,
@@ -92,6 +114,15 @@ class _EditorState extends State<EditorScreen> {
                         label: const Text('إضافة سؤال'),
                       ),
                     ] else ...[
+                      if (widget.suggestedRange case final StudyPageRange range)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: () => _useRange(range),
+                            icon: const Icon(Icons.history),
+                            label: const Text('استخدم آخر نطاق صفحات'),
+                          ),
+                        ),
                       field('juzNumber', 'رقم الجزء', number: true),
                       Row(
                         children: [
@@ -137,7 +168,8 @@ class _EditorState extends State<EditorScreen> {
                       const SizedBox(height: 16),
                       field('notes', 'ملاحظات', optional: true),
                     ],
-                    if (exam)
+                    if (exam) ...[
+                      _ExamPreview(vm.examPreview),
                       DropdownButtonFormField<int>(
                         initialValue: vm.result,
                         decoration: const InputDecoration(labelText: 'النتيجة'),
@@ -147,12 +179,16 @@ class _EditorState extends State<EditorScreen> {
                         ],
                         onChanged: (v) => vm.result = v,
                       ),
+                    ],
                     if (vm.error != null) FeedbackText(vm.error!),
                     const SizedBox(height: 16),
                     if (vm.review)
                       PrimaryAction(
                         'العودة وتحديث القائمة',
-                        onPressed: () => Navigator.pop(context, true),
+                        onPressed: () => Navigator.pop<RecordEditResult>(
+                          context,
+                          (created: null),
+                        ),
                       )
                     else
                       PrimaryAction(
@@ -177,9 +213,50 @@ class _EditorState extends State<EditorScreen> {
   }
 }
 
+class _ExamPreview extends StatelessWidget {
+  const _ExamPreview(this.preview);
+  final ({ExamScores scores, int percentage})? preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final grade = preview;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Semantics(
+        liveRegion: true,
+        child: ListTile(
+          tileColor: Color.alphaBlend(
+            colors.primary.withValues(alpha: 0.08),
+            colors.surface,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text('العلامة قبل الحفظ'),
+          subtitle: grade == null
+              ? const Text('أكمل درجات الأسئلة لعرض النسبة.')
+              : Wrap(
+                  spacing: 10,
+                  children: [
+                    Text('${grade.scores.earned} من ${grade.scores.maximum}'),
+                    Text(
+                      '${grade.percentage}%',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Question extends StatelessWidget {
-  const _Question(this.q, {super.key, required this.remove});
+  const _Question(this.q, {super.key, required this.vm, required this.remove});
   final QuestionDraft q;
+  final EditorModel vm;
   final VoidCallback? remove;
   @override
   Widget build(BuildContext context) => Padding(
@@ -205,13 +282,17 @@ class _Question extends StatelessWidget {
         ),
         _Input('نص السؤال', q.text, (v) => q.text = v, optional: true),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: _Input(
                 'الدرجة العظمى *',
                 q.max,
-                (v) => q.max = v,
+                (v) => vm.scoreChanged(q, v, maximum: true),
                 number: true,
+                error: q.max.isNotEmpty || vm.showScoreErrors
+                    ? q.maximumError
+                    : null,
               ),
             ),
             const SizedBox(width: 10),
@@ -219,8 +300,11 @@ class _Question extends StatelessWidget {
               child: _Input(
                 'المحصلة *',
                 q.score,
-                (v) => q.score = v,
+                (v) => vm.scoreChanged(q, v, maximum: false),
                 number: true,
+                error: q.score.isNotEmpty || vm.showScoreErrors
+                    ? q.earnedError
+                    : null,
               ),
             ),
           ],
@@ -237,14 +321,17 @@ class _Input extends StatelessWidget {
     this.label,
     this.value,
     this.changed, {
+    super.key,
     this.number = false,
     this.optional = false,
     this.max,
+    this.error,
   });
   final String label, value;
   final ValueChanged<String> changed;
   final bool number, optional;
   final int? max;
+  final String? error;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -271,6 +358,8 @@ class _Input extends StatelessWidget {
                 ),
               )
             : null,
+        errorText: error,
+        errorMaxLines: 3,
         counterText: '',
       ),
     ),

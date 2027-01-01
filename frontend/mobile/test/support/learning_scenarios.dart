@@ -88,6 +88,24 @@ Object? _study(RequestOptions request) {
         'recitationAt': '2026-12-01T12:00:00Z',
       },
     ]),
+    'guardian/children/s/recitations/r' => {
+      'id': 'r',
+      'juzNumber': 1,
+      'fromPage': 3,
+      'toPage': 5,
+      'rating': 4,
+      'recitationAt': '2026-12-01T12:00:00Z',
+      'notes': 'راجع مطلع السورة',
+    },
+    'guardian/children/s/homeworks/h' => {
+      'id': 'h',
+      'juzNumber': 1,
+      'fromPage': 6,
+      'toPage': 7,
+      'dueDate': '2026-12-04',
+      'createdAt': '2026-12-01T10:00:00Z',
+      'description': 'حضّر الصفحتين للتسميع',
+    },
     'guardian/children/s/homeworks' => _page([
       {
         'id': 'h',
@@ -223,6 +241,27 @@ void learningScenarios() {
       tester.getTopLeft(resultField).dy,
       greaterThan(tester.getBottomLeft(find.text('المحصلة *')).dy),
     );
+    final maximum = find.widgetWithText(TextFormField, 'الدرجة العظمى *');
+    final earned = find.widgetWithText(TextFormField, 'المحصلة *');
+    await tester.enterText(maximum, '٢٠');
+    await tester.enterText(earned, '٢١');
+    await tester.pumpAndSettle();
+    expect(find.text('المحصّلة أكبر من الدرجة العظمى.'), findsOneWidget);
+    expect(find.text('أكمل درجات الأسئلة لعرض النسبة.'), findsOneWidget);
+    expect(
+      f.requests.any(
+        (r) => r.method == 'POST' && r.path.endsWith('/examinations'),
+      ),
+      isFalse,
+    );
+    await snapshot(tester, 'teacher-exam-score-error');
+    await tester.enterText(earned, '١٧');
+    await tester.pumpAndSettle();
+    expect(find.text('17 من 20'), findsOneWidget);
+    expect(find.text('85%'), findsOneWidget);
+    expect(find.text('المحصّلة أكبر من الدرجة العظمى.'), findsNothing);
+    await tester.ensureVisible(find.text('العلامة قبل الحفظ'));
+    await tester.pumpAndSettle();
     await snapshot(tester, 'teacher-exam-editor');
   });
   testWidgets('circle report opens read-only history on tablet', (
@@ -357,6 +396,72 @@ void learningScenarios() {
       );
     },
   );
+  testWidgets('teacher reuses the latest range from the current enrollment', (
+    tester,
+  ) async {
+    const path = 'mosques/m/students/s/recitations';
+    var recent = <String, dynamic>{
+      'id': 'recent',
+      'juzNumber': 1,
+      'fromPage': 3,
+      'toPage': 5,
+      'rating': 4,
+      'notes': 'الملاحظة القديمة',
+      'recitationAt': '2026-12-01T12:00:00Z',
+    };
+    final f = Fixture();
+    f.respond = (request) {
+      if (request.path != path) return _study(request);
+      if (request.method == 'POST') {
+        recent = {
+          ...recent,
+          ...Map<String, dynamic>.from(request.data as Map),
+          'id': 'new',
+          'recitationAt': DateTime.now().toUtc().toIso8601String(),
+        };
+        return recent;
+      }
+      return _page([recent]);
+    };
+    await f.open(tester);
+    await f.login(tester, account: false);
+    await tap(tester, 'حلقة الفجر');
+    await tap(tester, 'عمر خالد');
+    expect(
+      find.textContaining('بحاجة لإعادة · من صفحة 3 إلى صفحة 5'),
+      findsOneWidget,
+    );
+    final previewRead = f.requests.singleWhere((r) => r.path == path);
+    expect(previewRead.queryParameters['enrollmentId'], 'e');
+    expect(previewRead.queryParameters['pageSize'], 1);
+    await snapshot(tester, 'teacher-student-latest');
+
+    await tap(tester, 'التسميع');
+    await tap(tester, 'إضافة');
+    await tap(tester, 'استخدم آخر نطاق صفحات');
+    final fields = find.byType(EditableText);
+    expect(tester.widget<EditableText>(fields.at(0)).controller.text, '1');
+    expect(tester.widget<EditableText>(fields.at(1)).controller.text, '3');
+    expect(tester.widget<EditableText>(fields.at(2)).controller.text, '5');
+    expect(find.text('الملاحظة القديمة'), findsNothing);
+    await snapshot(tester, 'teacher-recitation-reuse');
+    await tap(tester, 'حفظ');
+    expect(find.textContaining('اختر تقييم التسميع'), findsOneWidget);
+    await tap(tester, 'جيد');
+    await tap(tester, 'حفظ');
+    final write = f.requests.singleWhere(
+      (r) => r.path == path && r.method == 'POST',
+    );
+    expect(write.data['fromPage'], 3);
+    expect(write.data['toPage'], 5);
+    expect(write.data['rating'], 3);
+    expect(write.data['notes'], isNull);
+    expect(find.text('آخر سجل أضفته'), findsOneWidget);
+    expect(find.text('إضافة'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('جيد · من صفحة 3 إلى صفحة 5'), findsOneWidget);
+  });
   for (final width in [320, 390, 800]) {
     testWidgets('family quick links on $width with accessible text', (
       tester,
@@ -374,6 +479,18 @@ void learningScenarios() {
       await f.login(tester, account: false);
       await tap(tester, 'عمر خالد');
       await snapshot(tester, 'family-$width');
+      if (width == 390) {
+        await tap(tester, 'آخر تسميع');
+        expect(find.text('راجع مطلع السورة'), findsOneWidget);
+        expect(f.requests.last.path, 'guardian/children/s/recitations/r');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tap(tester, 'واجب');
+        expect(find.text('حضّر الصفحتين للتسميع'), findsOneWidget);
+        expect(f.requests.last.path, 'guardian/children/s/homeworks/h');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
       await tap(tester, 'آخر غياب');
       expect(find.text('بعذر'), findsOneWidget);
       expect(find.text('تعديل أو حذف'), findsNothing);
@@ -390,11 +507,11 @@ void learningScenarios() {
       if (role == 'Guardian') {
         expect(find.text('بحاجة لإعادة'), findsOneWidget);
         expect(
-          find.textContaining('الاستحقاق 4 كانون الأول 2026'),
+          find.textContaining('موعد التسليم 4 كانون الأول 2026'),
           findsOneWidget,
         );
         expect(
-          find.textContaining('3 كانون الأول 2026 · بعذر'),
+          find.textContaining('غياب بعذر · 3 كانون الأول 2026'),
           findsOneWidget,
         );
       }

@@ -29,7 +29,7 @@ class FamilyPanel extends StatelessWidget {
               'آخر تسميع',
               last == null
                   ? 'لا يوجد تسميع مسجّل'
-                  : '${last.heading}\n${studyDateLabel(studyDay(last.date))}',
+                  : '${last.pageRangeLabel}\n${studyDateLabel(studyDay(last.date))}',
               last,
               grade: last?.rating,
             ),
@@ -46,9 +46,9 @@ class FamilyPanel extends StatelessWidget {
                 RecordKind.homework,
                 'واجب',
                 [
-                  task.heading,
+                  task.pageRangeLabel,
                   if (task.data['dueDate'] != null)
-                    'الاستحقاق ${readableDay(task.data["dueDate"])}',
+                    'موعد التسليم ${readableDay(task.data["dueDate"])}',
                 ].join('\n'),
                 task,
               ),
@@ -58,7 +58,7 @@ class FamilyPanel extends StatelessWidget {
               'آخر غياب',
               missed == null
                   ? 'لا يوجد غياب مسجّل'
-                  : '${readableDay(missed.date)}${missed.data["status"] == 3 ? " · بعذر" : ""}',
+                  : '${missed.data["status"] == 3 ? "غياب بعذر" : "غياب"} · ${readableDay(missed.date)}',
               missed,
             ),
           ],
@@ -73,62 +73,69 @@ class FamilyPanel extends StatelessWidget {
     String detail,
     StudyRecord? item, {
     String? grade,
-  }) => InkWell(
-    onTap: item == null ? null : () => onOpen(item),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Icon(
-            kind == RecordKind.attendance
-                ? Icons.event_busy_outlined
-                : kind.icon,
-            color: pine,
-            size: 26,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (grade != null)
+  }) => Semantics(
+    button: item != null,
+    child: InkWell(
+      onTap: item == null ? null : () => onOpen(item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              kind == RecordKind.attendance
+                  ? Icons.event_busy_outlined
+                  : kind.icon,
+              color: pine,
+              size: 26,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
                       Text(
-                        grade,
-                        style: TextStyle(
+                        title,
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: item?.data['rating'] == 4
-                              ? const Color(0xff97461d)
-                              : pine,
                         ),
                       ),
-                  ],
-                ),
-                Text(
-                  detail,
-                  style: const TextStyle(
-                    color: muted,
-                    fontSize: 15,
-                    height: 1.5,
+                      if (grade != null)
+                        Text(
+                          grade,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: item?.data['rating'] == 4
+                                ? const Color(0xff97461d)
+                                : pine,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                  Text(
+                    detail,
+                    style: const TextStyle(
+                      color: muted,
+                      fontSize: 15,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (item != null)
-            const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: muted),
-        ],
+            if (item != null)
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 15,
+                color: muted,
+              ),
+          ],
+        ),
       ),
     ),
   );

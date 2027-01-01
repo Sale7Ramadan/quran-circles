@@ -17,16 +17,17 @@ class RecordsRepository {
     return 'حضور ${data["present"]} · غياب ${data["absent"]} · بعذر ${data["excused"]}';
   }
 
-  Future<void> save(StudyRecord? record, Json data) {
+  Future<StudyRecord?> save(StudyRecord? record, Json data) async {
     if (!_api.learner.canCreate ||
         record?.editable == false ||
         _api.kind == RecordKind.attendance) {
       throw StateError('read-only');
     }
-    return _api.save(record?.id, {
+    final response = await _api.save(record?.id, {
       ...data,
       if (record != null) 'version': record.data['version'],
     });
+    return response == null ? null : _parse(response);
   }
 
   Future<void> remove(StudyRecord record) {

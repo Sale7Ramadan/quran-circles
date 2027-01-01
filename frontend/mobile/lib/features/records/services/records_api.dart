@@ -15,8 +15,8 @@ class RecordsApi {
       await api.get('$path/$id', ct);
   Future<Json> attendanceSummary(CancelToken ct) async =>
       await api.get('$path/summary', ct);
-  Future<void> save(String? id, Json data) async {
-    await api.write(
+  Future<Json?> save(String? id, Json data) async {
+    final result = await api.write(
       id == null
           ? 'POST'
           : kind == RecordKind.exam
@@ -25,6 +25,7 @@ class RecordsApi {
       id == null ? path : '$path/$id',
       body: data,
     );
+    return result is Json && result['id'] is String ? result : null;
   }
 
   Future<void> remove(String id, int version) async {

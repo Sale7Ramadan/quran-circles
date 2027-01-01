@@ -40,11 +40,17 @@ class StudyApi {
     CancelToken token, {
     int limit = 1,
     int? status,
+    String? enrollmentId,
   }) async {
     final response = await api.get(
       '${l.path}/$resource',
       token,
-      query: {'page': 1, 'pageSize': limit, 'status': ?status},
+      query: {
+        'page': 1,
+        'pageSize': limit,
+        'status': ?status,
+        'enrollmentId': ?enrollmentId,
+      },
     );
     return (response['items'] as List).cast<Json>();
   }

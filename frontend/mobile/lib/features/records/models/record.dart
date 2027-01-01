@@ -32,6 +32,9 @@ const textFields = {
   'notes': 'ملاحظات',
 };
 
+typedef StudyPageRange = ({int juz, int first, int last});
+typedef ExamScores = ({int maximum, int earned});
+
 class StudyRecord {
   StudyRecord(this.kind, this.data, Learner learner)
     : editable = learner.editable(data);
@@ -46,6 +49,18 @@ class StudyRecord {
     _ =>
       'الجزء ${data["juzNumber"]} · ص ${data["fromPage"]}${data["fromPage"] == data["toPage"] ? "" : " إلى ${data["toPage"]}"}',
   };
+  StudyPageRange get pageRange => (
+    juz: data['juzNumber'] as int,
+    first: data['fromPage'] as int,
+    last: data['toPage'] as int,
+  );
+  String get pageRangeLabel {
+    final range = pageRange;
+    return range.first == range.last
+        ? 'صفحة ${range.first}'
+        : 'من صفحة ${range.first} إلى صفحة ${range.last}';
+  }
+
   String get rating => ratingLabel(data['rating']);
   String get result => data['result'] == 1 ? 'ناجح' : 'راسب';
   List<Json> get questions => (data['questions'] as List? ?? []).cast<Json>();
@@ -65,25 +80,44 @@ class QuestionDraft {
     _ => '',
   };
 
+  int? get _maximum => int.tryParse(max, radix: 10);
+  int? get _earned => int.tryParse(score, radix: 10);
+
+  String? get maximumError {
+    final value = _maximum;
+    if (max.isEmpty) return 'أدخل الدرجة العظمى.';
+    if (value == null || value < 1 || value > 999999) {
+      return 'أدخل عدداً صحيحاً من 1 إلى 999999.';
+    }
+    return null;
+  }
+
+  String? get earnedError {
+    final value = _earned;
+    final maximum = _maximum;
+    if (score.isEmpty) return 'أدخل المحصّلة.';
+    if (value == null || value < 0) return 'أدخل عدداً صحيحاً من صفر أو أكثر.';
+    if (maximum != null && maximum > 0 && value > maximum) {
+      return 'المحصّلة أكبر من الدرجة العظمى.';
+    }
+    return null;
+  }
+
+  ExamScores? get scores => maximumError == null && earnedError == null
+      ? (maximum: _maximum!, earned: _earned!)
+      : null;
+
   Json encode() {
-    final limit = int.tryParse(max);
-    final earned = int.tryParse(score);
-    if (limit == null ||
-        earned == null ||
-        limit < 1 ||
-        limit > 999999 ||
-        earned < 0 ||
-        earned > limit) {
-      throw const FormatException(
-        'أدخل الدرجة العظمى والمحصلة بأعداد صحيحة. العظمى تبدأ من 1 والمحصلة بين صفر والدرجة العظمى.',
-      );
+    final grades = scores;
+    if (grades == null) {
+      throw FormatException('راجع الدرجات عند السؤال $number.');
     }
     return {
       'questionNumber': int.tryParse(number),
       'questionText': text.trim(),
       'notes': note.trim(),
-      'maxScore': limit,
-      'obtainedScore': earned,
+      'maxScore': grades.maximum,
+      'obtainedScore': grades.earned,
     };
   }
 }

@@ -243,6 +243,30 @@ void learningScenarios() {
     );
     final maximum = find.widgetWithText(TextFormField, 'الدرجة العظمى *');
     final earned = find.widgetWithText(TextFormField, 'المحصلة *');
+    final maximumInput = find.descendant(
+      of: maximum,
+      matching: find.byType(EditableText),
+    );
+    final numberController = tester
+        .widget<EditableText>(maximumInput)
+        .controller;
+    await tester.enterText(maximum, '125');
+    await tester.ensureVisible(maximum);
+    await tester.pumpAndSettle();
+    for (final fraction in [0.15, 0.5, 0.85]) {
+      final box = tester.getRect(maximum);
+      await tester.tapAt(
+        Offset(box.left + box.width * fraction, box.center.dy),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        numberController.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 3),
+      );
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(numberController.text, isEmpty);
     await tester.enterText(maximum, '٢٠');
     await tester.enterText(earned, '٢١');
     await tester.pumpAndSettle();

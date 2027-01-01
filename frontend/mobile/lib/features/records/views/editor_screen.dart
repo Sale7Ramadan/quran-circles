@@ -316,7 +316,7 @@ class _Question extends StatelessWidget {
   );
 }
 
-class _Input extends StatelessWidget {
+class _Input extends StatefulWidget {
   const _Input(
     this.label,
     this.value,
@@ -332,23 +332,53 @@ class _Input extends StatelessWidget {
   final bool number, optional;
   final int? max;
   final String? error;
+
+  @override
+  State<_Input> createState() => _InputState();
+}
+
+class _InputState extends State<_Input> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  void _selectNumber() {
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: TextFormField(
-      initialValue: value,
-      onChanged: number ? (value) => changed(normalizeNumber(value)) : changed,
-      textInputAction: number ? TextInputAction.next : null,
-      keyboardType: number ? TextInputType.number : TextInputType.multiline,
-      maxLength: max ?? (number ? 12 : 10000),
-      maxLines: number ? 1 : 4,
+      controller: _controller,
+      onTap: widget.number ? _selectNumber : null,
+      onTapAlwaysCalled: widget.number,
+      selectAllOnFocus: widget.number ? true : null,
+      textDirection: widget.number ? TextDirection.ltr : null,
+      textAlign: widget.number ? TextAlign.right : TextAlign.start,
+      onChanged: widget.number
+          ? (value) => widget.changed(normalizeNumber(value))
+          : widget.changed,
+      textInputAction: widget.number ? TextInputAction.next : null,
+      keyboardType: widget.number
+          ? TextInputType.number
+          : TextInputType.multiline,
+      maxLength: widget.max ?? (widget.number ? 12 : 10000),
+      maxLines: widget.number ? 1 : 4,
       minLines: 1,
       decoration: InputDecoration(
-        labelText: optional ? null : label,
-        label: optional
+        labelText: widget.optional ? null : widget.label,
+        label: widget.optional
             ? Text.rich(
                 TextSpan(
-                  text: label,
+                  text: widget.label,
                   children: const [
                     TextSpan(
                       text: ' (اختياري)',
@@ -358,7 +388,7 @@ class _Input extends StatelessWidget {
                 ),
               )
             : null,
-        errorText: error,
+        errorText: widget.error,
         errorMaxLines: 3,
         counterText: '',
       ),

@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231112600_AddAuditSnapshots";
+    public override string LastMigrationId => "20270101133722_AddRecitationRating";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1595,6 +1595,9 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Notes")
                     .HasColumnType("text");
 
+                b.Property<short?>("Rating")
+                    .HasColumnType("smallint");
+
                 b.Property<DateTime>("RecitationAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -1639,11 +1642,13 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("RecitationRecords", t =>
                     {
-                        t.HasCheckConstraint("CK_RecitationRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\r\n\"RecitationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
+                        t.HasCheckConstraint("CK_RecitationRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\n\"RecitationAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
 
                         t.HasCheckConstraint("CK_RecitationRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
 
-                        t.HasCheckConstraint("CK_RecitationRecords_Text", "(\"MemorizationText\" IS NULL OR length(\"MemorizationText\") <= 10000) AND\r\n(\"RecitationText\" IS NULL OR length(\"RecitationText\") <= 10000) AND\r\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
+                        t.HasCheckConstraint("CK_RecitationRecords_Rating", "\"Rating\" BETWEEN 1 AND 4");
+
+                        t.HasCheckConstraint("CK_RecitationRecords_Text", "(\"MemorizationText\" IS NULL OR length(\"MemorizationText\") <= 10000) AND\n(\"RecitationText\" IS NULL OR length(\"RecitationText\") <= 10000) AND\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
                     });
             });
 

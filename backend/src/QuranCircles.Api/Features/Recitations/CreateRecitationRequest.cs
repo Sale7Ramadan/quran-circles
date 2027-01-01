@@ -12,7 +12,6 @@ public sealed class CreateRecitationRequest
     [Range(1, 604)] public short FromPage { get; init; }
     [Range(1, 604)] public short ToPage { get; init; }
     [JsonConverter(typeof(OffsetInstantConverter))] public DateTimeOffset? RecitationAt { get; init; }
-    [MaxLength(EducationAccess.MaxTextLength)] public string? MemorizationText { get; init; }
-    [MaxLength(EducationAccess.MaxTextLength)] public string? RecitationText { get; init; }
+    [Range(1, 4)] public required short Rating { get; init; }
     [MaxLength(EducationAccess.MaxTextLength)] public string? Notes { get; init; }
 }

@@ -200,7 +200,7 @@ class DateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
     icon: const Icon(Icons.calendar_today_outlined, size: 18),
-    label: Text('$label ${value == null ? "" : day(value!)}'),
+    label: Text('$label ${value == null ? "" : readableDay(day(value!))}'),
     onPressed: () async {
       final date = await showDatePicker(
         context: context,

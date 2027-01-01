@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import '../../../shared/load_model.dart';
 import '../../auth/models/account.dart';
 import '../models/scope.dart';
+import '../models/family_snapshot.dart';
+import '../../records/models/record.dart';
 import '../services/study_api.dart';
 
 class StudyRepository {
@@ -46,6 +48,27 @@ class StudyRepository {
 
   Future<StudySummary> summary(Learner l, CancelToken ct) async =>
       StudySummary.from(await api.summary(l, ct));
+  Future<FamilySnapshot> family(Learner child, CancelToken ct) async {
+    if (child.role != Role.guardian) throw StateError('Guardian only');
+    final (recitations, tasks, absent, excused) = await (
+      api.latest(child, 'recitations', ct),
+      api.latest(child, 'homeworks', ct, limit: 2),
+      api.latest(child, 'attendance', ct, status: 2),
+      api.latest(child, 'attendance', ct, status: 3),
+    ).wait;
+    final absences = [...absent, ...excused]
+      ..sort((a, b) => (b['date'] as String).compareTo(a['date']));
+    return FamilySnapshot(
+      recitations.isEmpty
+          ? null
+          : StudyRecord(RecordKind.recitation, recitations.first, child),
+      [for (final task in tasks) StudyRecord(RecordKind.homework, task, child)],
+      absences.isEmpty
+          ? null
+          : StudyRecord(RecordKind.attendance, absences.first, child),
+    );
+  }
+
   Future<List<Contact>> contacts(Learner l, CancelToken ct) async =>
       (await api.contacts(l, ct)).map((row) => Contact.from(row)).toList();
 }

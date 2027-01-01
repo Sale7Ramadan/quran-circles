@@ -15,10 +15,7 @@ public sealed class PatchRecitationRequest
     [Range(1, 604)] public short? ToPage { get => changes.GetValueOrDefault("toPage") as short?; init => changes["toPage"] = value; }
     [JsonConverter(typeof(OffsetInstantConverter))]
     public DateTimeOffset? RecitationAt { get => changes.GetValueOrDefault("recitationAt") as DateTimeOffset?; init => changes["recitationAt"] = value; }
-    [MaxLength(EducationAccess.MaxTextLength)]
-    public string? MemorizationText { get => changes.GetValueOrDefault("memorizationText") as string; init => changes["memorizationText"] = value; }
-    [MaxLength(EducationAccess.MaxTextLength)]
-    public string? RecitationText { get => changes.GetValueOrDefault("recitationText") as string; init => changes["recitationText"] = value; }
+    [Range(1, 4)] public short? Rating { get => changes.GetValueOrDefault("rating") as short?; init => changes["rating"] = value; }
     [MaxLength(EducationAccess.MaxTextLength)]
     public string? Notes { get => changes.GetValueOrDefault("notes") as string; init => changes["notes"] = value; }
     [JsonIgnore] public IReadOnlyDictionary<string, object?> Changes => changes;

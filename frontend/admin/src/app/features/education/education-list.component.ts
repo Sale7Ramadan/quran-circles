@@ -21,7 +21,12 @@ import { RequestFeedbackComponent } from '../../shared/request-feedback.componen
 import { StudentsApiService } from '../students/students.api';
 import { EnrollmentsApiService } from '../enrollments/enrollments.api';
 import { EducationApiService } from './education.api';
-import { EducationQuery, EducationRecord, educationLabels } from './education.models';
+import {
+  EducationQuery,
+  EducationRecord,
+  educationLabels,
+  recitationRatings,
+} from './education.models';
 import { instant, kindValue } from './education-form';
 
 @Component({
@@ -132,6 +137,9 @@ export class EducationListComponent {
       this.query.update((q) => ({ ...q, ...value }));
       this.read.reload();
     }
+  }
+  rating(row: EducationRecord) {
+    return 'recitationAt' in row ? (recitationRatings[row.rating ?? 0] ?? 'غير مقيّم') : '';
   }
   time(row: EducationRecord) {
     return 'recitationAt' in row

@@ -40,10 +40,27 @@ Check (($historical.metrics.value -join ',') -eq '2,2,1,0' -and $historical.item
 $scoped=Read-Report "overview?circleId=$($circle.id)"
 Check ($scoped.metrics.Count -eq 0) 'filtered overview omits mosque-wide counts'
 Save @(@{studentId=$studentA.id;status=1},@{studentId=$studentB.id;status=2})
+# Keep attempts in the history but count only successfully assessed pages.
+$null=Send $sa POST "$person/recitations" 400 @{juzNumber=1;fromPage=3;toPage=5} $token
+$null=Send $sa POST "$person/recitations" 400 @{juzNumber=1;fromPage=3;toPage=5;rating=5} $token
+$retry=Send $sa POST "$person/recitations" 201 @{juzNumber=1;fromPage=3;toPage=5;rating=4} $token
+$pass=Send $sa POST "$person/recitations" 201 @{juzNumber=1;fromPage=3;toPage=4;rating=3;recitationAt=$retry.recitationAt} $token
+$latest=Send $sa GET "$person/recitations?pageSize=1" 200 $null $token
+Check ($latest.items[0].id -eq $pass.id -and $latest.items[0].rating -eq 3) 'latest entry breaks equal calendar times by creation time'
+$summary=Send $sa GET "$person/summary" 200 $null $token
+Check ($retry.rating -eq 4 -and $summary.recitations.recordCount -eq 2 -and $summary.recitations.uniquePages -eq 2 -and $summary.recitations.totalPages -eq 2) 'partial retry counts only passed pages'
+Check (((Read-Report "recitations?$one").items[0].cells[1..3] -join ',') -eq '2,2,2') 'report keeps attempts but excludes retry pages'
+$null=Send $sa PATCH "$person/recitations/$($pass.id)" 400 @{version=$pass.version;rating=$null} $token
+Sql ('UPDATE "RecitationRecords" SET "Rating"=NULL WHERE "Id"=''{0}''' -f $pass.id)
+$legacy=Send $sa GET "$person/recitations/$($pass.id)" 200 $null $token
+Check ((Send $sa GET "$person/summary" 200 $null $token).recitations.uniquePages -eq 0) 'unrated historical pages are not achievements'
+$graded=Send $sa PATCH "$person/recitations/$($pass.id)" 200 @{version=$legacy.version;rating=1} $token
+Check ($graded.rating -eq 1 -and (Send $sa GET "$person/summary" 200 $null $token).recitations.uniquePages -eq 2) 'assessing a legacy record counts its pages'
+foreach($entry in $retry,$graded){$null=Send $sa DELETE "$person/recitations/$($entry.id)" 204 @{version=$entry.version} $token}
 foreach ($p in @(1,2,1)) {
-  $null=Send $sa POST "$person/recitations" 201 @{juzNumber=1;fromPage=$p;toPage=($p+2)} $token
+  $null=Send $sa POST "$person/recitations" 201 @{rating=2;juzNumber=1;fromPage=$p;toPage=($p+2)} $token
 }
-$deleted=Send $sa POST "$person/recitations" 201 @{juzNumber=1;fromPage=8;toPage=10} $token
+$deleted=Send $sa POST "$person/recitations" 201 @{rating=2;juzNumber=1;fromPage=8;toPage=10} $token
 $null=Send $sa DELETE "$person/recitations/$($deleted.id)" 204 @{version=$deleted.version} $token
 foreach($action in 'revisions','homeworks'){
   $null=Send $sa POST "$person/$action" 201 @{juzNumber=1;fromPage=2;toPage=3} $token

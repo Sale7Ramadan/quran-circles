@@ -302,6 +302,7 @@ const records: Record<EducationKind, EducationRecord> = {
   recitations: {
     ...baseRecord,
     recitationAt: '2026-12-01T10:00:00.123456Z',
+    rating: 2,
     memorizationText: 'حفظ',
     recitationText: 'تسميع',
     notes: 'ملاحظات',
@@ -861,6 +862,11 @@ for (const kind of ['recitations', 'revisions', 'homeworks'] as const) {
   test(`${kind}: new body contains only its allowed fields, without server identities`, async () => {
     const f = fixture(),
       view = await educationEditor(f, kind, null);
+    if (kind === 'recitations') {
+      view.save();
+      f.requests.expectNone((r) => r.method === 'POST');
+      view.form.controls.rating.setValue(3);
+    }
     view.form.controls.contentText.setValue(' نص ');
     view.form.controls.description.setValue(' وصف ');
     view.save();
@@ -878,10 +884,11 @@ for (const kind of ['recitations', 'revisions', 'homeworks'] as const) {
         dueDate: null,
       });
     } else {
-      assert.equal(
-        req.request.body[kind === 'recitations' ? 'recitationText' : 'revisionText'],
-        'نص',
-      );
+      if (kind === 'recitations') {
+        assert.equal(req.request.body.rating, 3);
+        assert.equal('memorizationText' in req.request.body, false);
+        assert.equal('recitationText' in req.request.body, false);
+      } else assert.equal(req.request.body.revisionText, 'نص');
       assert.equal(req.request.body.description, undefined);
     }
     req.flush(records[kind]);
@@ -975,6 +982,7 @@ for (const kind of ['recitations', 'revisions', 'homeworks'] as const) {
   test(`${kind}: unknown creation result cannot be replayed through reload`, async () => {
     const f = fixture(),
       view = await educationEditor(f, kind, null);
+    if (kind === 'recitations') view.form.controls.rating.setValue(2);
     view.save();
     f.requests
       .expectOne(`${path}/${student.id}/${kind}`)

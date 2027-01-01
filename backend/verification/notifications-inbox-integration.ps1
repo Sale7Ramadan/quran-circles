@@ -100,7 +100,7 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   $null=Send $sa POST "$cp/activate" 204 @{version=$circle.version} $token
   $null=Send $sa POST "$path/students/$($student.id)/enrollments" 201 @{circleId=$circle.id} $token
   Sql 'UPDATE "TeacherMosques" SET "JoinedAt"=now()-interval ''5 days''; UPDATE "StudentMosques" SET "JoinedAt"=now()-interval ''5 days''; UPDATE "CircleTeachers" SET "AssignedAt"=now()-interval ''4 days''; UPDATE "StudentEnrollments" SET "EnrolledAt"=now()-interval ''3 days'';'
-  $created=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{juzNumber=1;fromPage=1;toPage=2} $token
+  $created=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{rating=2;juzNumber=1;fromPage=1;toPage=2} $token
   Check ([int](Sql 'SELECT count(*) FROM "Notifications"')-eq 1) 'education write stages one guardian notification'
 
   $guardianClient=NewClient;$gc=(Send $guardianClient GET '/api/v1/auth/csrf-token' 200).token
@@ -116,7 +116,7 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   Check ($null-ne $read.readAt -and (Send $guardianClient GET '/api/v1/notifications/unread-count' 200 $null $gt).count-eq 0) 'explicit read marks one notification'
   $again=Send $guardianClient PATCH "/api/v1/notifications/$($details.id)/read" 200 @{} $gt
   Check ($again.readAt-eq $read.readAt) 'repeat read keeps the original read time'
-  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{juzNumber=1;fromPage=3;toPage=3} $token
+  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{rating=2;juzNumber=1;fromPage=3;toPage=3} $token
   $null=Send $guardianClient PATCH '/api/v1/notifications/read-all' 204 @{} $gt
   Check ((Send $guardianClient GET '/api/v1/notifications/unread-count' 200 $null $gt).count-eq 0 -and (Send $guardianClient GET '/api/v1/notifications?read=false' 200 $null $gt).totalCount-eq 0) 'read-all clears remaining unread eligible notifications'
   $filtered=Send $guardianClient GET "/api/v1/notifications?type=recitation_created&studentId=$($student.id)&read=true" 200 $null $gt

@@ -124,13 +124,13 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   $null=Send $guardianClient PUT '/api/v1/devices/current' 204 @{fid='guardian-fid-a'} $gt
   Check ((Sql 'SELECT count(*) FROM "UserDevices"')-eq 1 -and (Sql 'SELECT "Id" FROM "UserDevices" WHERE "IsActive"')-eq $firstId) 'repeat PUT with the same FID keeps the same registration'
   Check ((Sql 'SELECT "LastSeenAt" FROM "UserDevices" WHERE "IsActive"')-ge $seen) 'repeat PUT refreshes LastSeenAt'
-  $created=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{juzNumber=1;fromPage=1;toPage=2} $token
+  $created=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{rating=2;juzNumber=1;fromPage=1;toPage=2} $token
   Check ((Sql 'SELECT count(*) FROM "NotificationOutbox"')-eq 1) 'education write stages one outbox task for the registered device'
   $null=Send $guardianClient PUT '/api/v1/devices/current' 204 @{fid='guardian-fid-b'} $gt
   Check ((Sql "SELECT count(*) FROM `"UserDevices`" WHERE `"Id`"='$firstId' AND NOT `"IsActive`" AND `"FirebaseInstallationId`" IS NULL")-eq 1) 'FID change disables the previous registration and clears its FID'
   Check ((Sql 'SELECT count(*) FROM "UserDevices" WHERE "IsActive" AND "FirebaseInstallationId"=''guardian-fid-b''')-eq 1) 'FID change creates a new active registration'
   Check ((Sql 'SELECT count(*) FROM "NotificationOutbox" WHERE "Status"=5 AND "LastError"=''DeviceReplaced''')-eq 1) 'FID change cancels incomplete tasks of the previous registration'
-  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{juzNumber=1;fromPage=3;toPage=3} $token
+  $null=Send $sa POST "$path/students/$($student.id)/recitations" 201 @{rating=2;juzNumber=1;fromPage=3;toPage=3} $token
   Check ((Sql 'SELECT count(*) FROM "NotificationOutbox" WHERE "Status"=1')-eq 1) 'later education write stages a task only for the new registration'
 
   $secondClient=NewClient;$s2=(Send $secondClient GET '/api/v1/auth/csrf-token' 200).token

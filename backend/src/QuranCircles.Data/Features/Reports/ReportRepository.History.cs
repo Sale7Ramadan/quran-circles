@@ -18,7 +18,7 @@ internal sealed partial class ReportRepository
                 r.Id, Day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(r.RecitationAt, f.ZoneId)),
                 c.CircleName, c.TeacherName, Kind = 1, Title = (string?)null,
                 First = (int?)r.FromPage, Last = (int?)r.ToPage,
-                Status = (short?)null, Due = (DateOnly?)null
+                Status = r.Rating, Due = (DateOnly?)null
             };
         var revisionRecords = from r in db.RevisionRecords
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }

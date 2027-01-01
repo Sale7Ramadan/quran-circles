@@ -39,8 +39,7 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
                 CircleTeacherId = context.AssignmentId, CircleId = context.CircleId,
                 RecitationAt = input.RecitationAt.HasValue ? EducationTime.Microseconds(input.RecitationAt.Value.UtcDateTime) : now,
                 JuzNumber = input.JuzNumber, FromPage = input.FromPage, ToPage = input.ToPage,
-                MemorizationText = EducationAccess.Text(input.MemorizationText),
-                RecitationText = EducationAccess.Text(input.RecitationText), Notes = EducationAccess.Text(input.Notes),
+                Rating = RequiredRating(input.Rating), Notes = EducationAccess.Text(input.Notes),
                 CreatedAt = now, CreatedByUserId = actor.UserId
             };
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RecitationAt, context, now, "التسميع");
@@ -50,8 +49,7 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
                     AssignmentId: record.CircleTeacherId, CircleId: record.CircleId,
                     RecitationAt: record.RecitationAt, JuzNumber: record.JuzNumber,
                     FromPage: record.FromPage, ToPage: record.ToPage,
-                    MemorizationText: record.MemorizationText,
-                    RecitationText: record.RecitationText, Notes: record.Notes), ip, studentId);
+                    Rating: record.Rating, Notes: record.Notes), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.RecitationCreated)], ct);
             await work.SaveChangesAsync(ct);
             return RecitationMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -84,12 +82,12 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
                     case "recitationAt":
                         if (value is not DateTimeOffset instant) throw new EducationException(EducationError.InvalidInput);
                         Set(key, record.RecitationAt, EducationTime.Microseconds(instant.UtcDateTime), v => record.RecitationAt = v); break;
-                    case "memorizationText": Set(key, record.MemorizationText, Text(value), v => record.MemorizationText = v); break;
-                    case "recitationText": Set(key, record.RecitationText, Text(value), v => record.RecitationText = v); break;
+                    case "rating": Set<short?>(key, record.Rating, RequiredRating(value), v => record.Rating = v); break;
                     case "notes": Set(key, record.Notes, Text(value), v => record.Notes = v); break;
                     default: throw new EducationException(EducationError.InvalidInput);
                 }
             }
+            RequiredRating(record.Rating);
             var now = access.Now;
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RecitationAt, entry.Context, now, "التسميع");
             if (after.Count == 0) return RecitationMapping.Details(entry);
@@ -144,6 +142,9 @@ public sealed class RecitationService(IRecitationRepository records, EducationAc
         if (version == 0) throw new EducationException(EducationError.InvalidInput);
         if (record.Version != version) throw new EducationException(EducationError.Conflict);
     }
+
+    private static short RequiredRating(object? value) => value is short rating and >= 1 and <= 4
+        ? rating : throw new EducationException(EducationError.InvalidInput, "اختر تقييم التسميع.");
 
     private static short RequiredShort(object? value) => value is short number ? number : throw new EducationException(EducationError.InvalidInput);
     private static string? Text(object? value) => value switch

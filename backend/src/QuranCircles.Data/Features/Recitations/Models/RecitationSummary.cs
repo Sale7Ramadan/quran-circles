@@ -15,6 +15,7 @@ public sealed class RecitationSummary
     public DateTime RecitationAt { get; init; }
     public short JuzNumber { get; init; }
     public short FromPage { get; init; }
+    public short? Rating { get; init; }
     public short ToPage { get; init; }
     public DateTime? EnrollmentEndedAt { get; init; }
     public DateTime? AssignmentEndedAt { get; init; }

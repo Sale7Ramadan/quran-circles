@@ -1,3 +1,4 @@
+import { studyDay, validStudyDay } from '../../shared/study-date';
 import { StudentNavigationComponent } from '../../shared/student-navigation.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
@@ -25,13 +26,7 @@ import { CirclesApiService } from '../circles/circles.api';
 import { EnrollmentsApiService } from '../enrollments/enrollments.api';
 import { ExaminationsApiService } from './examinations.api';
 import { examinationResults } from './examinations.models';
-import {
-  emptyQuestion,
-  examinationBody,
-  instant,
-  recordForm,
-  scoresValid,
-} from './examination-form';
+import { emptyQuestion, examinationBody, recordForm, scoresValid } from './examination-form';
 
 function visibleOrNull<T>(request: Observable<T>) {
   return request.pipe(
@@ -61,6 +56,7 @@ function visibleOrNull<T>(request: Observable<T>) {
 })
 export class ExaminationEditorComponent {
   readonly results = examinationResults;
+  readonly today = studyDay;
   readonly context = inject(MosqueContextService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -215,13 +211,8 @@ export class ExaminationEditorComponent {
       );
       return;
     }
-    const time = v.occurredAt ? instant(v.occurredAt) : null;
-    if (
-      (this.id() && !v.occurredAt) ||
-      (v.occurredAt && !time) ||
-      (time && new Date(time).getTime() > Date.now())
-    ) {
-      this.validation.set('وقت الاختبار مطلوب عند التعديل، ويجب ألا يكون مستقبلياً.');
+    if (!validStudyDay(v.occurredAt)) {
+      this.validation.set('اختر تاريخاً صحيحاً لا يتجاوز اليوم.');
       return;
     }
     this.validation.set('');

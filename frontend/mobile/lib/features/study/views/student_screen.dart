@@ -17,8 +17,9 @@ import 'study_tile.dart';
 import '../repositories/study_repository.dart';
 
 class StudentBody extends StatelessWidget {
-  const StudentBody(this.learner, {super.key});
+  const StudentBody(this.learner, {super.key, this.onRoster});
   final Learner learner;
+  final VoidCallback? onRoster;
   @override
   Widget build(BuildContext context) {
     final repo = context.read<StudyRepository>();
@@ -91,7 +92,12 @@ class StudentBody extends StatelessWidget {
                 },
                 tap: () => showScreen(
                   context,
-                  RecordsScreen(learner, kind, onChanged: summary.load),
+                  RecordsScreen(
+                    learner,
+                    kind,
+                    onChanged: summary.load,
+                    onRoster: onRoster,
+                  ),
                 ),
               ),
           if (learner.mosque.isNotEmpty)

@@ -33,6 +33,27 @@ class AttendanceScreen extends StatelessWidget {
           if (await discard() && context.mounted) vm.move(page, selected: date);
         }
 
+        final board = vm.value;
+        final String actionLabel;
+        final VoidCallback? onAction;
+        if (vm.review) {
+          actionLabel = 'إعادة تحميل الحضور';
+          onAction = () => move(vm.page);
+        } else if (vm.saved && !vm.canSave) {
+          final nextPage = board != null && vm.page < board.rows.pages;
+          actionLabel = nextPage
+              ? 'حضور الصفحة التالية'
+              : 'العودة إلى طلاب الحلقة';
+          onAction = nextPage
+              ? () => move(vm.page + 1)
+              : () => Navigator.maybePop(context);
+        } else {
+          actionLabel = board != null && board.rows.pages > 1
+              ? 'حفظ حضور الصفحة'
+              : 'حفظ الحضور';
+          onAction = vm.canSave ? () => vm.submit() : null;
+        }
+
         return PopScope(
           canPop: !vm.saving && !vm.dirty,
           onPopInvokedWithResult: (popped, result) async {
@@ -49,7 +70,7 @@ class AttendanceScreen extends StatelessWidget {
                   children: [
                     Flexible(
                       child: DateButton(
-                        'دمشق',
+                        vm.date == damascusToday() ? 'اليوم' : 'التاريخ',
                         vm.date,
                         (date) => move(1, date),
                       ),
@@ -70,11 +91,13 @@ class AttendanceScreen extends StatelessWidget {
                       itemBuilder: (context, i) {
                         if (i == 0) {
                           return FeedbackText(
-                            !b.writable
-                                ? b.reason ?? 'الجلسة للقراءة فقط'
+                            b.start == null && !b.writable
+                                ? 'ما في موعد للحلقة بهالتاريخ.'
+                                : !b.writable
+                                ? 'الحضور متاح للعرض. تأكد من وقت الموعد وحالة الحلقة للتسجيل.'
                                 : b.rows.items.isEmpty
-                                ? 'لا يوجد طلاب لهذه الجلسة.'
-                                : 'اختر حالة كل طالب. تركها فارغة لا يسجّل غياباً.',
+                                ? 'ما في طلاب لهذا الموعد.'
+                                : 'الطلاب بدون حالة بيبدأوا حاضر. عدّل حالة الغايبين واحفظ الحضور.',
                           );
                         }
                         if (i > b.rows.items.length) {
@@ -91,19 +114,16 @@ class AttendanceScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: FeedbackText(vm.feedback!),
                   ),
-                if (vm.value?.writable == true)
+                if (board != null && board.rows.items.isNotEmpty)
+                  _AttendanceSummary(board),
+                if (board?.writable == true || vm.saved)
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: vm.review
-                        ? PrimaryAction(
-                            'إعادة تحميل الحضور',
-                            onPressed: () => move(vm.page),
-                          )
-                        : PrimaryAction(
-                            'حفظ التغييرات (${vm.value!.changes.length})',
-                            busy: vm.saving,
-                            onPressed: vm.dirty ? () => vm.submit() : null,
-                          ),
+                    child: PrimaryAction(
+                      actionLabel,
+                      busy: vm.saving,
+                      onPressed: onAction,
+                    ),
                   ),
               ],
             ),
@@ -112,6 +132,36 @@ class AttendanceScreen extends StatelessWidget {
       },
     ),
   );
+}
+
+class _AttendanceSummary extends StatelessWidget {
+  const _AttendanceSummary(this.board);
+  final Board board;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = board.counts;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Column(
+        children: [
+          if (board.rows.pages > 1)
+            Text('الصفحة ${board.rows.page} من ${board.rows.pages}'),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text('${counts.present} حاضر'),
+              Text('${counts.absent} غائب'),
+              Text('${counts.excused} بعذر'),
+              if (counts.unmarked > 0) Text('${counts.unmarked} غير مسجّل'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Mark extends StatelessWidget {
@@ -191,11 +241,9 @@ class _Mark extends StatelessWidget {
                   label: Text(attendanceLabels[n]),
                   selected: row.status == n,
                   showCheckmark: true,
-                  onSelected: (yes) => vm.mark(
-                    row,
-                    yes ? n : row.original,
-                    yes || row.original != null ? row.notes : row.originalNotes,
-                  ),
+                  onSelected: (yes) {
+                    if (yes) vm.mark(row, n, row.notes);
+                  },
                 ),
             ],
           )

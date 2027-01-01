@@ -16,8 +16,10 @@ class RecordsScreen extends StatelessWidget {
     this.kind, {
     super.key,
     required this.onChanged,
+    this.onRoster,
   });
   final VoidCallback onChanged;
+  final VoidCallback? onRoster;
   final Learner learner;
   final RecordKind kind;
 
@@ -102,6 +104,14 @@ class RecordsScreen extends StatelessWidget {
                 ],
               )
             : body,
+        actions: [
+          if (onRoster != null)
+            IconButton(
+              tooltip: 'العودة إلى طلاب الحلقة',
+              icon: const Icon(Icons.groups_outlined),
+              onPressed: onRoster,
+            ),
+        ],
       );
     });
   }

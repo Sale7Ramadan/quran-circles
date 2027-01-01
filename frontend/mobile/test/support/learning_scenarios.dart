@@ -246,71 +246,117 @@ void learningScenarios() {
     await f.open(tester, size: const Size(320, 568));
     await f.login(tester, account: false);
     await tap(tester, 'حلقة الفجر');
-    await tap(tester, 'الحضور');
+    await tap(tester, 'حضور اليوم');
     await tester.tap(find.text('بعذر').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tap(tester, 'إلغاء');
-    expect(find.text('حفظ التغييرات (1)'), findsOneWidget);
+    expect(find.text('حفظ الحضور'), findsOneWidget);
+    await snapshot(tester, 'teacher-attendance-320');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tap(tester, 'تأكيد');
-    expect(find.text('الحضور'), findsOneWidget);
+    expect(find.text('حضور اليوم'), findsOneWidget);
     expect(f.requests.any((r) => r.method == 'PATCH'), isFalse);
   });
-  testWidgets('teacher opens roster and saves only the marked student', (
-    tester,
-  ) async {
-    final f = Fixture()..respond = _study;
-    await f.open(tester);
-    await f.login(tester, account: false);
-    await snapshot(tester, 'teacher');
-    expect(f.requests.any((r) => r.path == 'teacher/circles'), isTrue);
-    await tap(tester, 'حلقة الفجر');
-    await snapshot(tester, 'roster');
-    await tap(tester, 'الحضور');
-    await tester.tap(find.text('حاضر').first);
-    await tester.pumpAndSettle();
-    await snapshot(tester, 'attendance');
-    await tap(tester, 'حفظ التغييرات (1)');
-    final patch = f.requests.singleWhere((r) => r.method == 'PATCH');
-    expect(patch.data['students'], [
-      {'studentId': 'عمر خالد', 'status': 1},
-    ]);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tap(tester, 'عمر خالد');
-    await tap(tester, 'التسميع');
-    await tap(tester, 'إضافة');
-    await snapshot(tester, 'editor');
-    expect(find.text('نص الحفظ'), findsNothing);
-    expect(find.text('نص التسميع'), findsNothing);
-    await tester.tap(find.textContaining('اليوم').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
-    final confirmDate = MaterialLocalizations.of(
-      tester.element(find.byType(DatePickerDialog)),
-    ).okButtonLabel;
-    await tap(tester, confirmDate);
-    expect(find.byType(TimePickerDialog), findsNothing);
-    await tap(tester, 'حفظ');
-    expect(find.textContaining('اختر جزءاً'), findsOneWidget);
-    for (final (i, value) in ['١', '۱', '٢'].indexed) {
-      await tester.enterText(find.byType(TextFormField).at(i), value);
-    }
-    await tap(tester, 'حفظ');
-    expect(find.textContaining('اختر تقييم التسميع'), findsOneWidget);
-    await tap(tester, 'بحاجة لإعادة');
-    expect(find.textContaining('تُحسب الصفحات عند إعادة'), findsOneWidget);
-    await tap(tester, 'جيد جداً');
-    await tap(tester, 'حفظ');
-    expect(f.requests.where((r) => r.method == 'POST').last.data['rating'], 2);
-    expect(
-      f.requests.where((r) => r.method == 'POST').last.path,
-      'mosques/m/students/s/recitations',
-    );
-  });
+  testWidgets(
+    'teacher saves default attendance and returns to the same roster',
+    (tester) async {
+      final f = Fixture();
+      final savedStatus = <String, int>{};
+      f.respond = (request) {
+        if (request.path == 'mosques/m/circles/c/attendance') {
+          if (request.method == 'PATCH') {
+            for (final change in request.data['students'] as List) {
+              savedStatus[change['studentId']] = change['status'];
+            }
+          }
+          return {
+            'canWrite': true,
+            'students': _page([
+              for (final name in ['عمر خالد', 'آدم علي'])
+                {
+                  'studentId': name,
+                  'studentName': name,
+                  'canWrite': true,
+                  'status': savedStatus[name],
+                },
+            ]),
+          };
+        }
+        return _study(request);
+      };
+      await f.open(tester);
+      await f.login(tester, account: false);
+      await snapshot(tester, 'teacher');
+      expect(f.requests.any((r) => r.path == 'teacher/circles'), isTrue);
+      await tap(tester, 'حلقة الفجر');
+      await snapshot(tester, 'roster');
+      await tester.enterText(find.byType(TextField), 'عمر');
+      await tester.pumpAndSettle();
+      await tap(tester, 'حضور اليوم');
+      expect(f.requests.last.queryParameters['date'], isNotEmpty);
+      expect(find.text('2 حاضر'), findsOneWidget);
+      expect(f.requests.any((r) => r.method == 'PATCH'), isFalse);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'غائب').first);
+      await tester.pumpAndSettle();
+      expect(find.text('1 غائب'), findsOneWidget);
+      await snapshot(tester, 'teacher-attendance-390');
+      await tap(tester, 'حفظ الحضور');
+      final patch = f.requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.data['students'], [
+        {'studentId': 'عمر خالد', 'status': 2},
+        {'studentId': 'آدم علي', 'status': 1},
+      ]);
+      expect(find.text('تم حفظ الحضور'), findsOneWidget);
+      await tap(tester, 'العودة إلى طلاب الحلقة');
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'عمر',
+      );
+      await tap(tester, 'عمر خالد');
+      await tap(tester, 'التسميع');
+      await tap(tester, 'إضافة');
+      await snapshot(tester, 'editor');
+      expect(find.text('نص الحفظ'), findsNothing);
+      expect(find.text('نص التسميع'), findsNothing);
+      await tester.tap(find.textContaining('اليوم').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      final confirmDate = MaterialLocalizations.of(
+        tester.element(find.byType(DatePickerDialog)),
+      ).okButtonLabel;
+      await tap(tester, confirmDate);
+      expect(find.byType(TimePickerDialog), findsNothing);
+      await tap(tester, 'حفظ');
+      expect(find.textContaining('اختر جزءاً'), findsOneWidget);
+      for (final (i, value) in ['١', '۱', '٢'].indexed) {
+        await tester.enterText(find.byType(TextFormField).at(i), value);
+      }
+      await tap(tester, 'حفظ');
+      expect(find.textContaining('اختر تقييم التسميع'), findsOneWidget);
+      await tap(tester, 'بحاجة لإعادة');
+      expect(find.textContaining('تُحسب الصفحات عند إعادة'), findsOneWidget);
+      await tap(tester, 'جيد جداً');
+      await tap(tester, 'حفظ');
+      expect(
+        f.requests.where((r) => r.method == 'POST').last.data['rating'],
+        2,
+      );
+      expect(
+        f.requests.where((r) => r.method == 'POST').last.path,
+        'mosques/m/students/s/recitations',
+      );
+      await tester.tap(find.byTooltip('العودة إلى طلاب الحلقة'));
+      await tester.pumpAndSettle();
+      expect(find.text('حلقة الفجر'), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'عمر',
+      );
+    },
+  );
   for (final width in [320, 390, 800]) {
     testWidgets('family quick links on $width with accessible text', (
       tester,

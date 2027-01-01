@@ -206,7 +206,7 @@ class _Roster extends StatelessWidget {
                       onPressed: () =>
                           showScreen(context, AttendanceScreen(circle)),
                       icon: const Icon(Icons.fact_check_outlined),
-                      label: const Text('الحضور'),
+                      label: Text(circle.active ? 'حضور اليوم' : 'عرض الحضور'),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => showScreen(
@@ -250,6 +250,33 @@ class _StudentLink extends StatelessWidget {
     learner.name,
     Icons.person_outline,
     note: learner.note,
-    tap: () => showScreen(context, Frame('سجل الطالب', StudentBody(learner))),
+    tap: () {
+      final navigator = Navigator.of(context);
+      final roster = learner.teacher ? ModalRoute.of(context) : null;
+      void returnToRoster() {
+        if (roster?.isActive == true) {
+          navigator.popUntil((route) => route == roster);
+        }
+      }
+
+      showScreen(
+        context,
+        Frame(
+          'سجل الطالب',
+          StudentBody(
+            learner,
+            onRoster: roster == null ? null : returnToRoster,
+          ),
+          actions: [
+            if (roster != null)
+              IconButton(
+                tooltip: 'العودة إلى طلاب الحلقة',
+                icon: const Icon(Icons.groups_outlined),
+                onPressed: returnToRoster,
+              ),
+          ],
+        ),
+      );
+    },
   );
 }

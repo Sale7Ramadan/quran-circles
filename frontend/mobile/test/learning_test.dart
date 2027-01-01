@@ -127,13 +127,13 @@ void main() {
       );
     },
   );
-  test('partial attendance preserves versions, untouched and locked rows', () {
+  test('attendance defaults preserve saved and locked rows', () {
     final board = Board.from({
       'canWrite': true,
       'students': {
         'page': 1,
         'totalPages': 1,
-        'totalCount': 3,
+        'totalCount': 4,
         'items': [
           {
             'studentId': 'a',
@@ -145,6 +145,13 @@ void main() {
           },
           {'studentId': 'b', 'studentName': 'B', 'canWrite': true},
           {
+            'studentId': 'd',
+            'studentName': 'D',
+            'status': 2,
+            'version': 6,
+            'canWrite': true,
+          },
+          {
             'studentId': 'c',
             'studentName': 'C',
             'isClosed': true,
@@ -153,11 +160,34 @@ void main() {
         ],
       },
     });
+    expect(board.counts, (present: 2, absent: 1, excused: 0, unmarked: 1));
+    expect(board.hasEdits, isFalse);
+    expect(board.changes, [
+      {'studentId': 'b', 'status': 1},
+    ]);
+
     board.rows.items.first.notes = '';
-    board.rows.items.last.status = 2;
+    board.rows.items[1].status = 3;
+    expect(board.hasEdits, isTrue);
+    expect(board.counts, (present: 1, absent: 1, excused: 1, unmarked: 1));
     expect(board.changes, [
       {'studentId': 'a', 'version': 5, 'status': 1, 'notes': null},
+      {'studentId': 'b', 'status': 3},
     ]);
+
+    final readOnly = Board.from({
+      'canWrite': false,
+      'students': {
+        'page': 1,
+        'totalPages': 1,
+        'totalCount': 1,
+        'items': [
+          {'studentId': 'b', 'studentName': 'B', 'canWrite': true},
+        ],
+      },
+    });
+    expect(readOnly.counts.unmarked, 1);
+    expect(readOnly.changes, isEmpty);
   });
   test(
     'exam requires whole scores, supports zero and rejects duplicate question numbers',

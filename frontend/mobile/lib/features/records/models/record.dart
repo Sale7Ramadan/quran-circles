@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import '../../../core/network/session_api.dart';
+import '../../study/models/scope.dart';
+
+enum RecordKind {
+  recitation(
+    'recitations',
+    'التسميع',
+    'recitationAt',
+    Icons.menu_book_outlined,
+  ),
+  revision('revisions', 'المراجعة', 'revisionAt', Icons.replay_outlined),
+  homework('homeworks', 'الواجبات', 'createdAt', Icons.assignment_outlined),
+  exam('examinations', 'الاختبارات', 'examinationAt', Icons.quiz_outlined),
+  attendance('attendance', 'الحضور', 'date', Icons.fact_check_outlined);
+
+  const RecordKind(this.path, this.label, this.timeKey, this.icon);
+  final String path, label, timeKey;
+  final IconData icon;
+}
+
+const attendanceLabels = ['غير مسجّل', 'حاضر', 'غائب', 'بعذر'];
+const textFields = {
+  'memorizationText': 'نص الحفظ',
+  'recitationText': 'نص التسميع',
+  'revisionText': 'نص المراجعة',
+  'description': 'وصف الواجب',
+  'notes': 'ملاحظات',
+};
+
+class StudyRecord {
+  StudyRecord(this.kind, this.data, Learner learner)
+    : editable = learner.editable(data);
+  final RecordKind kind;
+  final Json data;
+  final bool editable;
+  String get id => data['id'];
+  String get date => data[kind.timeKey];
+  String get heading => switch (kind) {
+    RecordKind.exam => data['title'],
+    RecordKind.attendance => attendanceLabels[data['status']],
+    _ =>
+      'الجزء ${data["juzNumber"]} · ص ${data["fromPage"]} – ${data["toPage"]}',
+  };
+  String get result => data['result'] == 1 ? 'ناجح' : 'راسب';
+  List<Json> get questions => (data['questions'] as List? ?? []).cast<Json>();
+}
+
+class QuestionDraft {
+  QuestionDraft([Json? q])
+    : number = q?['questionNumber']?.toString() ?? '',
+      text = q?['questionText'] ?? '',
+      max = q?['maxScore']?.toString() ?? '',
+      score = q?['obtainedScore']?.toString() ?? '',
+      note = q?['notes'] ?? '';
+  String number, text, max, score, note;
+  Json encode() {
+    final limit = double.tryParse(max);
+    final earned = double.tryParse(score);
+    final valid = RegExp(r'^\d{1,6}(\.\d{1,2})?$');
+    if ((max.isNotEmpty || score.isNotEmpty) &&
+        (!valid.hasMatch(max) ||
+            !valid.hasMatch(score) ||
+            limit == null ||
+            earned == null ||
+            limit <= 0 ||
+            earned > limit)) {
+      throw const FormatException(
+        'أدخل الدرجتين معاً بدقتين عشريتين كحد أقصى، وتأكد أن المحصلة ضمن الدرجة العظمى.',
+      );
+    }
+    return {
+      'questionNumber': int.tryParse(number),
+      'questionText': text.trim(),
+      'notes': note.trim(),
+      'maxScore': limit,
+      'obtainedScore': earned,
+    };
+  }
+}

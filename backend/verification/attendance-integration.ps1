@@ -120,6 +120,14 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
     return
   }
   if ($MobileOnly) {
+    Sql 'UPDATE "AspNetUsers" SET "PhoneNumber"=''00963000000000'' WHERE "UserName" IN (''attendance.teacher'',''attendance.manager'');'
+    $library='/api/v1/admin/library'
+    $category=Send $sa POST "$library/categories" 201 @{name='التجويد';displayOrder=1} $token
+    $lesson=Send $sa POST "$library/contents" 201 @{title='درس منشور';categoryId=$category.id;displayOrder=1} $token
+    $null=Send $sa POST "$library/contents" 201 @{title='مسودة';categoryId=$category.id;displayOrder=2} $token
+    $null=Send $sa POST "$library/contents/$($lesson.id)/sections" 201 @{title='المقدمة';body='شرح الدرس';contentVersion=$lesson.version;displayOrder=1} $token
+    $lesson=Send $sa GET "$library/contents/$($lesson.id)" 200 $null $token
+    $null=Send $sa POST "$library/contents/$($lesson.id)/publish" 200 @{version=$lesson.version} $token
     $env:F01_TEACHER=$tp
     $env:F01_STUDENT=$sp
     $env:F01_GUARDIAN=$gp

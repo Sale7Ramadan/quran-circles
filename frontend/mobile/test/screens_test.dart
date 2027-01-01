@@ -9,6 +9,8 @@ import 'package:quran_circles/app.dart';
 import 'package:quran_circles/core/network/api_client.dart';
 import 'support/memory_store.dart';
 
+part 'support/learning_scenarios.dart';
+
 const capture = bool.fromEnvironment('CAPTURE');
 final boundary = GlobalKey();
 
@@ -31,6 +33,7 @@ class Fixture {
   final store = MemoryStore();
   final requests = <RequestOptions>[];
   late String role;
+  Object? Function(RequestOptions)? respond;
   bool failLibrary = false;
   bool emptyLibrary = false;
   Future<void> open(
@@ -57,52 +60,61 @@ class Fixture {
             );
             return;
           }
-          final data = switch (options.path) {
-            'auth/login' || 'auth/refresh' => {
-              'accessToken': 'access',
-              'refreshToken': 'refresh',
-            },
-            'auth/me' => {
-              'userId': 'user',
-              'sessionId': 'current',
-              'userName': 'ahmad',
-              'role': role,
-            },
-            'auth/sessions' => [
-              {
-                'id': 'current',
-                'isCurrent': true,
-                'platform': 'Android',
-                'deviceName': 'Android',
-                'lastUsedAt': '2026-12-20T13:00:00Z',
-              },
-              if (!requests.any((r) => r.method == 'DELETE'))
-                {
-                  'id': 'other',
-                  'isCurrent': false,
-                  'platform': 'Web',
-                  'deviceName': 'Chrome',
-                  'lastUsedAt': '2026-12-19T13:00:00Z',
+          final data =
+              respond?.call(options) ??
+              switch (options.path) {
+                'auth/login' || 'auth/refresh' => {
+                  'accessToken': 'access',
+                  'refreshToken': 'refresh',
                 },
-            ],
-            'library/categories' =>
-              emptyLibrary
-                  ? []
-                  : [
-                      {
-                        'id': '1',
-                        'name': 'التجويد',
-                        'description': 'مخارج الحروف وصفاتها',
-                      },
-                      {
-                        'id': '2',
-                        'name': 'التفسير',
-                        'description': 'تفسير سور القرآن الكريم',
-                      },
-                      {'id': '3', 'name': 'آداب التلاوة'},
-                    ],
-            _ => null,
-          };
+                'auth/me' => {
+                  'userId': 'user',
+                  'sessionId': 'current',
+                  'userName': 'ahmad',
+                  'role': role,
+                },
+                'teacher/circles' || 'guardian/children' => {
+                  'items': [],
+                  'page': 1,
+                  'totalPages': 0,
+                  'totalCount': 0,
+                },
+                'notifications/unread-count' => {'count': 0},
+                'auth/sessions' => [
+                  {
+                    'id': 'current',
+                    'isCurrent': true,
+                    'platform': 'Android',
+                    'deviceName': 'Android',
+                    'lastUsedAt': '2026-12-20T13:00:00Z',
+                  },
+                  if (!requests.any((r) => r.method == 'DELETE'))
+                    {
+                      'id': 'other',
+                      'isCurrent': false,
+                      'platform': 'Web',
+                      'deviceName': 'Chrome',
+                      'lastUsedAt': '2026-12-19T13:00:00Z',
+                    },
+                ],
+                'library/categories' =>
+                  emptyLibrary
+                      ? []
+                      : [
+                          {
+                            'id': '1',
+                            'name': 'التجويد',
+                            'description': 'مخارج الحروف وصفاتها',
+                          },
+                          {
+                            'id': '2',
+                            'name': 'التفسير',
+                            'description': 'تفسير سور القرآن الكريم',
+                          },
+                          {'id': '3', 'name': 'آداب التلاوة'},
+                        ],
+                _ => null,
+              };
           handler.resolve(
             Response(
               requestOptions: options,
@@ -122,10 +134,14 @@ class Fixture {
     await tester.pumpAndSettle();
   }
 
-  Future<void> login(WidgetTester tester) async {
+  Future<void> login(WidgetTester tester, {bool account = true}) async {
     await tester.enterText(find.byType(TextFormField).first, 'ahmad');
     await tester.enterText(find.byType(TextFormField).last, 'test');
     await tap(tester, 'تسجيل الدخول');
+    if (!account) return;
+    if (role != 'MosqueAdmin' && role != 'SuperAdmin') {
+      await tap(tester, 'حسابي');
+    }
     expect(find.text('حسابي'), findsOneWidget);
   }
 }
@@ -155,6 +171,7 @@ void main() {
       )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     }
   });
+  learningScenarios();
   for (final size in [
     const Size(320, 568),
     const Size(390, 844),
@@ -196,7 +213,7 @@ void main() {
     await f.login(tester);
     expect(find.text('إشعارات الجهاز'), findsOneWidget);
     await snapshot(tester, 'account');
-    expect(f.requests.map((e) => e.path), ['auth/login', 'auth/me']);
+    expect(f.requests.take(2).map((e) => e.path), ['auth/login', 'auth/me']);
     await tap(tester, 'الجلسات النشطة');
     await snapshot(tester, 'sessions');
     await tap(tester, 'إنهاء');

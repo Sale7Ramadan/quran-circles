@@ -131,6 +131,7 @@
 | DELETE | `/mosques/{mosqueId}/students/{studentId}` | `Students_End` | StudentMembershipRequest | 204 — |
 | GET | `/mosques/{mosqueId}/students/{studentId}` | `Students_Get` | — | 200 StudentDetails |
 | PATCH | `/mosques/{mosqueId}/students/{studentId}` | `Students_Patch` | PatchStudentRequest | 200 StudentDetails |
+| GET | `/mosques/{mosqueId}/students/{studentId}/contacts` | `StudentEducation_Contacts` | — | 200 StudentContact[] |
 | GET | `/mosques/{mosqueId}/students/{studentId}/enrollments` | `StudentEnrollments_History` | — | 200 EnrollmentListResponse |
 | POST | `/mosques/{mosqueId}/students/{studentId}/enrollments` | `StudentEnrollments_Create` | CreateEnrollmentRequest | 201 EnrollmentDetails |
 | DELETE | `/mosques/{mosqueId}/students/{studentId}/enrollments/current` | `StudentEnrollments_End` | EndEnrollmentRequest | 204 — |

@@ -3,6 +3,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'core/network/api_client.dart';
+import 'core/network/session_api.dart';
+import 'features/study/views/study_home.dart';
+import 'features/study/services/study_api.dart';
+import 'features/study/repositories/study_repository.dart';
+import 'features/inbox/services/inbox_api.dart';
+import 'features/inbox/repositories/inbox_repository.dart';
 import 'core/storage/session_store.dart';
 import 'features/auth/repositories/auth_repository.dart';
 import 'features/auth/services/auth_api.dart';
@@ -44,6 +50,8 @@ class _AppState extends State<QuranApp> {
     authRepo,
     DeviceRepository(authRepo, DeviceApi(widget.client), widget.messaging),
   );
+  late final session = SessionApi(widget.client, authRepo);
+  late final library = LibraryRepository(LibraryApi(widget.client));
   late final account = AccountRepository(AccountApi(widget.client), authRepo);
   late final AppLifecycleListener lifecycle;
   @override
@@ -69,7 +77,7 @@ class _AppState extends State<QuranApp> {
           path == '/loading' ||
           path == '/' ||
           (auth.account!.role.isAdmin && path != '/account')) {
-        return '/account';
+        return auth.account!.role.isAdmin ? '/account' : '/home';
       }
       return null;
     },
@@ -85,6 +93,7 @@ class _AppState extends State<QuranApp> {
           ),
         ),
       ),
+      GoRoute(path: '/home', builder: (_, _) => const StudyHome()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       GoRoute(
@@ -104,9 +113,7 @@ class _AppState extends State<QuranApp> {
       GoRoute(
         path: '/library',
         builder: (_, _) => ChangeNotifierProvider(
-          create: (_) =>
-              CategoriesViewModel(LibraryRepository(LibraryApi(widget.client)))
-                ..load(),
+          create: (_) => CategoriesViewModel(library)..load(),
           child: const CategoriesScreen(),
         ),
       ),
@@ -121,8 +128,19 @@ class _AppState extends State<QuranApp> {
   }
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider.value(
-    value: auth,
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: auth),
+      Provider.value(value: session),
+      Provider.value(value: library),
+      Provider<FirebaseDevices?>.value(
+        value: widget.messaging is FirebaseDevices
+            ? widget.messaging as FirebaseDevices
+            : null,
+      ),
+      Provider(create: (_) => StudyRepository(StudyApi(session))),
+      Provider(create: (_) => InboxRepository(InboxApi(session))),
+    ],
     child: MaterialApp.router(
       title: 'حلقات القرآن',
       routerConfig: router,

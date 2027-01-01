@@ -7,6 +7,14 @@ namespace QuranCircles.BS.Features.Education;
 public sealed class StudentEducationService(IStudentEducationRepository records, IGuardianRepository guardians,
     EducationAccess access)
 {
+    public async Task<StudentContact[]> ContactsAsync(Guid mosqueId, Guid studentId, CancellationToken ct)
+    {
+        var reader = access.Reader("Teacher", "Guardian");
+        var contacts = await records.ContactsAsync(reader, mosqueId, studentId, ct);
+        return contacts.Where(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
+            .Select(x => new StudentContact(x.Role, x.PhoneNumber)).Distinct().ToArray();
+    }
+
     public async Task<StudentEducationSummary> GetAsync(Guid mosqueId, Guid studentId, Guid? enrollmentId,
         string? from, string? to, CancellationToken ct)
     {

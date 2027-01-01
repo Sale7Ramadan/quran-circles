@@ -64,11 +64,24 @@ class ApiClient {
     return ApiClient(dio);
   }
 
+  Uri publicAudio(String id) {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) {
+      throw const FormatException();
+    }
+    final uri = Uri.parse(
+      _http.options.baseUrl,
+    ).resolve('library/attachments/$id/file');
+    if (uri.scheme != 'https') throw const FormatException();
+    return uri;
+  }
+
   Future<dynamic> send(
     String method,
     String path, {
     String? token,
     Object? body,
+    Map<String, dynamic>? query,
+    bool bytes = false,
     CancelToken? cancel,
   }) async {
     if (!RegExp(r'^[a-zA-Z0-9/_-]+$').hasMatch(path) || path.startsWith('/')) {
@@ -78,9 +91,11 @@ class ApiClient {
       final response = await _http.request<dynamic>(
         path,
         data: body,
+        queryParameters: query,
         cancelToken: cancel,
         options: Options(
           method: method,
+          responseType: bytes ? ResponseType.bytes : ResponseType.json,
           followRedirects: false,
           headers: {
             'X-Client': 'Android',
@@ -104,6 +119,10 @@ class ApiClient {
           seconds == null
               ? 'محاولات كثيرة. حاول لاحقاً.'
               : 'حاول مجدداً بعد $seconds ثانية.',
+        404 => 'لم نعد نجد هذا المحتوى. ربما تغيّر أو لم يعد متاحاً لك.',
+        400 =>
+          (data['detail'] as String?) ??
+              'راجع البيانات المُدخلة ثم حاول مجدداً.',
         409 => 'تغيّرت البيانات. حدّث الصفحة ثم حاول مجدداً.',
         403 => 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
         null => 'تعذّر الاتصال بالخادم. تحقّق من الشبكة وحاول مجدداً.',

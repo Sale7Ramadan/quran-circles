@@ -16,6 +16,18 @@ class FirebaseDevices implements MessagingService {
   static bool get configured =>
       [_project, _sender, _app, _key].every((s) => s.isNotEmpty);
 
+  Future<void>? _ready;
+  Future<void> get ready => _ready ??= _init().catchError((Object error) {
+    _ready = null;
+    throw error;
+  });
+  Stream<Object?> get foreground => FirebaseMessaging.onMessage;
+  Stream<Object?> get openedIds => FirebaseMessaging.onMessageOpenedApp.map(
+    (event) => event.data['notificationId'],
+  );
+  Future<Object?> initialId() async =>
+      (await FirebaseMessaging.instance.getInitialMessage())
+          ?.data['notificationId'];
   Future<void> _init() async {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
@@ -32,7 +44,7 @@ class FirebaseDevices implements MessagingService {
 
   @override
   Future<bool> allowed({required bool ask}) async {
-    await _init();
+    await ready;
     final messaging = FirebaseMessaging.instance;
     final settings = ask
         ? await messaging.requestPermission()
@@ -46,7 +58,7 @@ class FirebaseDevices implements MessagingService {
   Future<void> register() => FirebaseMessaging.instance.register();
   @override
   Future<void> unregister() async {
-    await _init();
+    await ready;
     await FirebaseMessaging.instance.unregister();
   }
 }

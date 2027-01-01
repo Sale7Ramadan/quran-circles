@@ -1,5 +1,6 @@
 class LibraryCategory {
-  const LibraryCategory(this.id, this.name, this.description);
+  const LibraryCategory(this.id, this.name, this.description, this.hasImage);
+  final bool hasImage;
   final String id;
   final String name;
   final String? description;
@@ -8,5 +9,6 @@ class LibraryCategory {
         data['id'] as String,
         data['name'] as String,
         data['description'] as String?,
+        data['hasImage'] == true,
       );
 }

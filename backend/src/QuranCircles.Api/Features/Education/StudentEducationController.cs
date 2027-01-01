@@ -8,6 +8,11 @@ namespace QuranCircles.Api.Features.Education;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class StudentEducationController(StudentEducationService summaries) : ControllerBase
 {
+    [HttpGet("mosques/{mosqueId:guid}/students/{studentId:guid}/contacts")]
+    [Authorize(Roles = "Teacher,Guardian")]
+    public Task<StudentContact[]> Contacts(Guid mosqueId, Guid studentId, CancellationToken ct) =>
+        summaries.ContactsAsync(mosqueId, studentId, ct);
+
     [HttpGet("mosques/{mosqueId:guid}/students/{studentId:guid}/summary")]
     [Authorize(Roles = "SuperAdmin,MosqueAdmin,Teacher")]
     public Task<StudentEducationSummary> Get(Guid mosqueId, Guid studentId, [FromQuery] EducationSummaryQuery query, CancellationToken ct) =>

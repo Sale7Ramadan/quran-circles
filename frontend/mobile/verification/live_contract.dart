@@ -12,6 +12,7 @@ import 'package:quran_circles/features/library/services/library_api.dart';
 import 'package:quran_circles/features/library/repositories/library_repository.dart';
 import 'package:quran_circles/features/devices/services/device_api.dart';
 import '../test/support/memory_store.dart';
+import 'learning_checks.dart';
 
 void main() {
   test('Android HTTPS against disposable API', () async {
@@ -19,7 +20,11 @@ void main() {
     expect(Uri.parse(origin).host, 'localhost');
     final client = ApiClient.configured();
     final library = LibraryRepository(LibraryApi(client));
-    expect(await library.categories(CancelToken()), isEmpty);
+    final category = (await library.categories(CancelToken())).single;
+    final books = await library.contents(category.id, '', 1, CancelToken());
+    expect(books.items.single.title, 'درس منشور');
+    final lesson = await library.read(books.items.single.id, CancelToken());
+    expect(lesson.sections.single.body, 'شرح الدرس');
     for (final (user, role, key) in [
       ('attendance.teacher', Role.teacher, 'F01_TEACHER'),
       ('attendance.student.a', Role.student, 'F01_STUDENT'),
@@ -33,6 +38,7 @@ void main() {
       final resumed = AuthRepository(api, store);
       final profile = await resumed.restore();
       expect(profile!.sessionId, signed.sessionId);
+      await checkLearning(client, resumed, role);
       final account = AccountRepository(AccountApi(client), resumed);
       final sessions = await account.sessions(CancelToken());
       expect(

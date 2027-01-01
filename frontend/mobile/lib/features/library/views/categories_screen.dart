@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
+import 'lessons_screen.dart';
+import '../../../shared/widgets/screen_scope.dart';
 import '../viewmodels/categories_view_model.dart';
 
 class CategoriesScreen extends StatelessWidget {
@@ -17,6 +19,11 @@ class CategoriesScreen extends StatelessWidget {
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
         actions: [
+          IconButton(
+            tooltip: 'البحث في كل الدروس',
+            onPressed: () => showScreen(context, const LessonsScreen()),
+            icon: const Icon(Icons.search),
+          ),
           IconButton(
             tooltip: 'تحديث التصنيفات',
             icon: const Icon(Icons.refresh),
@@ -47,10 +54,24 @@ class CategoriesScreen extends StatelessWidget {
                         contentPadding: const EdgeInsets.symmetric(
                           vertical: 10,
                         ),
-                        leading: const Icon(
-                          Icons.collections_bookmark_outlined,
-                          color: pine,
+                        onTap: () =>
+                            showScreen(context, LessonsScreen(category: item)),
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
                         ),
+                        leading: item.hasImage
+                            ? SizedBox.square(
+                                dimension: 52,
+                                child: PublicImage(
+                                  'categories/${item.id}/image',
+                                  thumbnail: true,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.collections_bookmark_outlined,
+                                color: pine,
+                              ),
                         title: Text(
                           item.name,
                           style: const TextStyle(fontWeight: FontWeight.w600),

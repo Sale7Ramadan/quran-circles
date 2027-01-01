@@ -17,8 +17,9 @@ import { StudentsApiService } from '../students/students.api';
 import { CirclesApiService } from '../circles/circles.api';
 import { EnrollmentsApiService } from '../enrollments/enrollments.api';
 import { EducationApiService } from './education.api';
-import { EducationRecord, educationLabels } from './education.models';
-import { educationBody, instant, kindValue, recordForm, validRange } from './education-form';
+import { EducationRecord, educationLabels, recitationRatings } from './education.models';
+import { studyDay, validStudyDay } from '../../shared/study-date';
+import { educationBody, kindValue, recordForm, validRange } from './education-form';
 function visibleOrNull<T>(request: Observable<T>) {
   return request.pipe(
     catchError((error: unknown) =>
@@ -42,9 +43,49 @@ function visibleOrNull<T>(request: Observable<T>) {
     RequestFeedbackComponent,
   ],
   templateUrl: './education-editor.component.html',
+  styles: [
+    `
+      .rating-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+        gap: 0.65rem;
+      }
+      .rating-options label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        border: 1px solid #9daea6;
+        border-radius: 0.65rem;
+        min-height: 3rem;
+        padding: 0.45rem;
+        cursor: pointer;
+      }
+      .rating-options label:has(:checked) {
+        background: #124d40;
+        color: white;
+      }
+      .rating-options label:focus-within {
+        outline: 3px solid #b68c43;
+        outline-offset: 2px;
+      }
+      .rating-options input {
+        width: 1.1rem;
+        min-height: 0;
+        height: 1.1rem;
+        accent-color: #124d40;
+      }
+      details p {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    `,
+  ],
   styleUrl: '../../shared/admin-pages.scss',
 })
 export class EducationEditorComponent {
+  readonly ratings = recitationRatings;
+  readonly today = studyDay;
   readonly context = inject(MosqueContextService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -95,10 +136,7 @@ export class EducationEditorComponent {
       ],
     }),
     occurredAt: new FormControl('', { nonNullable: true }),
-    memorizationText: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(10000)],
-    }),
+    rating: new FormControl<number | null>(null),
     contentText: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(10000)],
@@ -185,13 +223,12 @@ export class EducationEditorComponent {
       return;
     }
     if (kind !== 'homeworks') {
-      const time = v.occurredAt ? instant(v.occurredAt) : null;
-      if (
-        (this.id() && !v.occurredAt) ||
-        (v.occurredAt && !time) ||
-        (time && new Date(time).getTime() > Date.now())
-      ) {
-        this.validation.set('وقت السجل مطلوب عند التعديل، ويجب ألا يكون مستقبلياً.');
+      if (kind === 'recitations' && !this.ratings[v.rating ?? 0]) {
+        this.validation.set('اختر تقييم التسميع قبل الحفظ.');
+        return;
+      }
+      if (!validStudyDay(v.occurredAt)) {
+        this.validation.set('اختر تاريخاً صحيحاً لا يتجاوز اليوم.');
         return;
       }
     } else if (
@@ -256,6 +293,9 @@ export class EducationEditorComponent {
         void this.router.navigate(['/students', this.studentId(), 'education', kind]);
       },
     );
+  }
+  legacy(record: EducationRecord | null) {
+    return record && 'recitationAt' in record ? record : null;
   }
   time(record: EducationRecord) {
     return 'recitationAt' in record

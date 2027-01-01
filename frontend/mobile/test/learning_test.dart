@@ -11,6 +11,7 @@ import 'package:quran_circles/features/records/repositories/records_repository.d
 import 'package:quran_circles/features/records/viewmodels/editor_model.dart';
 import 'package:quran_circles/features/study/models/scope.dart';
 import 'package:quran_circles/shared/load_model.dart';
+import 'package:quran_circles/shared/dates.dart';
 
 class _LostReply extends Fake implements RecordsRepository {
   int calls = 0;
@@ -22,6 +23,56 @@ class _LostReply extends Fake implements RecordsRepository {
 }
 
 void main() {
+  test('Arabic and Persian keyboard digits and decimal separator', () {
+    expect(normalizeNumber('٠١٢٣٤٥٦٧٨٩'), '0123456789');
+    expect(normalizeNumber('۱۲٫۵'), '12.5');
+  });
+  test(
+    'rating is required even for ungraded legacy records; old text stays read only',
+    () {
+      final old = StudyRecord(RecordKind.recitation, {
+        'juzNumber': 1,
+        'fromPage': 3,
+        'toPage': 4,
+        'memorizationText': 'قديم',
+        'rating': null,
+        'recitationAt': '2026-03-01T22:00:00.123456Z',
+      }, const Learner(Role.teacher, 's', 'أحمد', 'm'));
+      final vm = EditorModel(_LostReply(), RecordKind.recitation, old);
+      expect(old.rating, 'غير مقيّم');
+      expect(vm.payload, throwsFormatException);
+      vm.selectRating(4);
+      expect(vm.payload()['rating'], 4);
+      expect(vm.payload().containsKey('memorizationText'), false);
+      expect(vm.selectedDate, DateTime(2026, 3, 2));
+      vm.setDate(DateTime(2026, 3, 2));
+      expect(vm.payload()['recitationAt'], old.date);
+      vm.dispose();
+    },
+  );
+  for (final kind in [
+    RecordKind.exam,
+    RecordKind.recitation,
+    RecordKind.revision,
+  ]) {
+    test('calendar day without time picker for ${kind.name}', () {
+      final vm = EditorModel(_LostReply(), kind, null)
+        ..result = 1
+        ..selectRating(1);
+      vm.fields.addAll({
+        'juzNumber': '1',
+        'fromPage': '1',
+        'toPage': '2',
+        'title': 'اختبار',
+      });
+      expect(vm.selectedDate, damascusToday());
+      expect(vm.payload().containsKey(kind.timeKey), false);
+      final past = DateTime(2024, 2, 29);
+      vm.setDate(past);
+      expect(studyDay(vm.payload()[kind.timeKey]), past);
+      vm.dispose();
+    });
+  }
   test('a superseded read never overwrites the newer learner', () async {
     final pending = Completer<int>();
     final model = PageModel<int>(

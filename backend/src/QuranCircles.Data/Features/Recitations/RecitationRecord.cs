@@ -10,6 +10,8 @@ public sealed class RecitationRecord
     public short JuzNumber { get; set; }
     public short FromPage { get; set; }
     public short ToPage { get; set; }
+    // Null is reserved for records created before ratings were introduced.
+    public short? Rating { get; set; }
     public string? MemorizationText { get; set; }
     public string? RecitationText { get; set; }
     public string? Notes { get; set; }

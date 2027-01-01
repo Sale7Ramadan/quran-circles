@@ -1,3 +1,4 @@
+import { recitationRatings } from '../education/education.models';
 import type { AuditDetails } from './audit.models';
 
 export const actions: Partial<Record<number, string>> = {
@@ -123,6 +124,7 @@ const fields: Record<string, string> = {
   previousEnrollmentId: 'التسجيل السابق',
   sourceEndedAt: 'انتهاء التسجيل السابق',
   assignmentId: 'معرّف التعيين',
+  rating: 'تقييم التسميع',
   recitationAt: 'وقت التسميع',
   juzNumber: 'الجزء',
   fromPage: 'من صفحة',
@@ -169,6 +171,7 @@ const status: Record<string, Record<string, string>> = {
 };
 const labels: Record<string, Record<string, string>> = {
   gender: { 1: 'ذكر', 2: 'أنثى' },
+  rating: recitationRatings,
   result: { 1: 'ناجح', 2: 'راسب' },
   fileType: { audio: 'صوت', image: 'صورة' },
   role: { SuperAdmin: 'مدير النظام', MosqueAdmin: 'مدير جامع' },

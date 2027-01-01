@@ -48,12 +48,12 @@ internal sealed partial class ReportRepository
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }
                 equals new { c.EnrollmentId, c.AssignmentId }
             where r.DeletedAt == null && r.RecitationAt >= f.FromUtc && r.RecitationAt < f.UntilUtc
-            select new { c.StudentId, r.FromPage, r.ToPage, Kind = 1 };
+            select new { c.StudentId, r.FromPage, r.ToPage, CountsPages = r.Rating >= 1 && r.Rating <= 3, Kind = 1 };
         var revision = from r in db.RevisionRecords
             join c in contexts on new { EnrollmentId = r.StudentEnrollmentId, AssignmentId = r.CircleTeacherId }
                 equals new { c.EnrollmentId, c.AssignmentId }
             where r.DeletedAt == null && r.RevisionAt >= f.FromUtc && r.RevisionAt < f.UntilUtc
-            select new { c.StudentId, r.FromPage, r.ToPage, Kind = 2 };
+            select new { c.StudentId, r.FromPage, r.ToPage, CountsPages = true, Kind = 2 };
         var ranges = f.Type switch
         {
             "recitations" => recitation,
@@ -63,8 +63,8 @@ internal sealed partial class ReportRepository
         var pages = db.Database.SqlQuery<int>($"SELECT generate_series(1,604) AS \"Value\"");
         data.Pages = await ranges.GroupBy(x => new { x.StudentId, x.Kind })
             .Select(g => new PageTotal(g.Key.StudentId, g.Key.Kind, g.Count(),
-                g.Sum(x => (long)x.ToPage - x.FromPage + 1),
+                g.Sum(x => x.CountsPages ? (long)x.ToPage - x.FromPage + 1 : 0),
                 pages.Count(p => ranges.Any(x => x.StudentId == g.Key.StudentId &&
-                    x.Kind == g.Key.Kind && x.FromPage <= p && x.ToPage >= p)))).ToListAsync(ct);
+                    x.Kind == g.Key.Kind && x.CountsPages && x.FromPage <= p && x.ToPage >= p)))).ToListAsync(ct);
     }
 }

@@ -77,9 +77,33 @@ Object? _study(RequestOptions request) {
     'student/summary' ||
     'guardian/children/s/summary' ||
     'mosques/m/students/s/summary' => summary,
-    'student/recitations' ||
-    'guardian/children/s/recitations' ||
-    'mosques/m/students/s/recitations' => _page([]),
+    'student/recitations' || 'mosques/m/students/s/recitations' => _page([]),
+    'guardian/children/s/recitations' => _page([
+      {
+        'id': 'r',
+        'juzNumber': 1,
+        'fromPage': 3,
+        'toPage': 5,
+        'rating': 4,
+        'recitationAt': '2026-12-01T12:00:00Z',
+      },
+    ]),
+    'guardian/children/s/homeworks' => _page([
+      {
+        'id': 'h',
+        'juzNumber': 1,
+        'fromPage': 6,
+        'toPage': 7,
+        'dueDate': '2026-12-04',
+        'createdAt': '2026-12-01T10:00:00Z',
+      },
+    ]),
+    'guardian/children/s/attendance' => _page([
+      if (request.queryParameters['status'] == 2)
+        {'status': 2, 'date': '2026-12-02'}
+      else
+        {'status': 3, 'date': '2026-12-03'},
+    ]),
     'library/categories/1/contents' => _page([lesson]),
     'library/contents/l' => lesson,
     'library/contents/l/sections' => [
@@ -97,6 +121,83 @@ Object? _study(RequestOptions request) {
 }
 
 void learningScenarios() {
+  testWidgets('teacher sees clear add actions and whole-number exam results', (
+    tester,
+  ) async {
+    const route = 'mosques/m/students/s/examinations';
+    const passed = {
+      'id': 'passed',
+      'title': 'اختبار الحفظ',
+      'examinationAt': '2026-12-01T12:00:00Z',
+      'percentage': 92.5,
+      'result': 1,
+    };
+    final failed = {
+      ...passed,
+      'id': 'failed',
+      'title': 'اختبار التجويد',
+      'percentage': 30.25,
+      'result': 2,
+    };
+    final f = Fixture()
+      ..respond = (request) => switch (request.path) {
+        'mosques/m/students/s/revisions' ||
+        'mosques/m/students/s/homeworks' => _page([]),
+        route => _page([passed, failed]),
+        '$route/passed' => {
+          ...passed,
+          'questions': [
+            {'questionNumber': 1, 'obtainedScore': 9.25, 'maxScore': 10.0},
+            {'questionNumber': 2},
+          ],
+        },
+        _ => _study(request),
+      };
+    await f.open(tester, size: const Size(390, 844));
+    await f.login(tester, account: false);
+    await tap(tester, 'حلقة الفجر');
+    await tap(tester, 'عمر خالد');
+
+    final add = find.widgetWithText(FilledButton, 'إضافة');
+    for (final section in ['التسميع', 'المراجعة', 'الواجبات']) {
+      await tap(tester, section);
+      expect(add, findsOneWidget);
+      expect(tester.getSize(add).width, greaterThan(300));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, 'الاختبارات');
+    expect(add, findsOneWidget);
+    final colors = Theme.of(tester.element(add)).colorScheme;
+    expect(tester.widget<Text>(find.text('ناجح')).style!.color, colors.primary);
+    expect(tester.widget<Text>(find.text('راسب')).style!.color, colors.error);
+    expect(find.textContaining('93%'), findsOneWidget);
+    expect(find.textContaining('30%'), findsOneWidget);
+    await snapshot(tester, 'teacher-exams');
+
+    await tap(tester, 'اختبار الحفظ');
+    expect(find.text('9 من 10'), findsOneWidget);
+    expect(find.text('سؤال 2'), findsOneWidget);
+    final result = find.text('ناجح');
+    expect(
+      tester.getTopLeft(result).dy,
+      greaterThan(tester.getBottomLeft(find.text('سؤال 2')).dy),
+    );
+    expect(find.text('العلامة 93%'), findsOneWidget);
+    await snapshot(tester, 'teacher-exam-details');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'إضافة');
+    expect(find.text('نص السؤال (اختياري)'), findsOneWidget);
+    final resultField = find.byType(DropdownButtonFormField<int>);
+    expect(
+      tester.getTopLeft(resultField).dy,
+      greaterThan(tester.getBottomLeft(find.text('المحصلة')).dy),
+    );
+    await snapshot(tester, 'teacher-exam-editor');
+  });
   testWidgets('circle report opens read-only history on tablet', (
     tester,
   ) async {
@@ -156,17 +257,55 @@ void learningScenarios() {
     await tap(tester, 'التسميع');
     await tap(tester, 'إضافة');
     await snapshot(tester, 'editor');
+    expect(find.text('نص الحفظ'), findsNothing);
+    expect(find.text('نص التسميع'), findsNothing);
+    await tester.tap(find.textContaining('اليوم').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    final confirmDate = MaterialLocalizations.of(
+      tester.element(find.byType(DatePickerDialog)),
+    ).okButtonLabel;
+    await tap(tester, confirmDate);
+    expect(find.byType(TimePickerDialog), findsNothing);
     await tap(tester, 'حفظ');
     expect(find.textContaining('اختر جزءاً'), findsOneWidget);
-    for (final (i, value) in ['1', '1', '2'].indexed) {
+    for (final (i, value) in ['١', '۱', '٢'].indexed) {
       await tester.enterText(find.byType(TextFormField).at(i), value);
     }
     await tap(tester, 'حفظ');
+    expect(find.textContaining('اختر تقييم التسميع'), findsOneWidget);
+    await tap(tester, 'بحاجة لإعادة');
+    expect(find.textContaining('تُحسب الصفحات عند إعادة'), findsOneWidget);
+    await tap(tester, 'جيد جداً');
+    await tap(tester, 'حفظ');
+    expect(f.requests.where((r) => r.method == 'POST').last.data['rating'], 2);
     expect(
       f.requests.where((r) => r.method == 'POST').last.path,
       'mosques/m/students/s/recitations',
     );
   });
+  for (final width in [320, 390, 800]) {
+    testWidgets('family quick links on $width with accessible text', (
+      tester,
+    ) async {
+      if (width == 320) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      final f = Fixture()..respond = _study;
+      await f.open(
+        tester,
+        as: 'Guardian',
+        size: Size(width.toDouble(), width == 800 ? 1024 : 844),
+      );
+      await f.login(tester, account: false);
+      await tap(tester, 'عمر خالد');
+      await snapshot(tester, 'family-$width');
+      await tap(tester, 'آخر غياب');
+      expect(find.text('بعذر'), findsOneWidget);
+      expect(find.text('تعديل أو حذف'), findsNothing);
+    });
+  }
   for (final role in ['Guardian', 'Student']) {
     testWidgets('$role sees an authorized read-only record list', (
       tester,
@@ -175,6 +314,17 @@ void learningScenarios() {
       await f.open(tester, as: role, size: const Size(320, 568));
       await f.login(tester, account: false);
       if (role == 'Guardian') await tap(tester, 'عمر خالد');
+      if (role == 'Guardian') {
+        expect(find.text('بحاجة لإعادة'), findsOneWidget);
+        expect(
+          find.textContaining('الاستحقاق 4 كانون الأول 2026'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('3 كانون الأول 2026 · بعذر'),
+          findsOneWidget,
+        );
+      }
       await snapshot(tester, role);
       await tap(tester, 'التسميع');
       expect(find.text('إضافة'), findsNothing);

@@ -51,6 +51,19 @@
           السجل المغلق يبقى للقراءة.
         </p>
       }
+      @if (legacy(data.record); as old) {
+        @if (old.memorizationText || old.recitationText) {
+          <details>
+            <summary>نصوص السجل السابق</summary>
+            @if (old.memorizationText) {
+              <p>نص الحفظ · {{ old.memorizationText }}</p>
+            }
+            @if (old.recitationText) {
+              <p>نص التسميع · {{ old.recitationText }}</p>
+            }
+          </details>
+        }
+      }
       <form [formGroup]="form" (ngSubmit)="save()">
         <fieldset [disabled]="!canWrite() || write.status().busy || write.status().blocked">
           <div class="form-grid">
@@ -84,32 +97,42 @@
             /></label>
             @if (kind() !== 'homeworks') {
               <label
-                >الوقت المحلي<input
+                >التاريخ<input
                   pInputText
-                  type="datetime-local"
-                  step="0.001"
+                  type="date"
+                  [max]="today()"
                   formControlName="occurredAt"
-                /><small
-                  >فارغ عند الإنشاء يعني الوقت الحالي من الخادم. يمكن تسجيل وقت سابق ضمن الفترة
-                  المفتوحة.</small
-                ></label
-              >
+                  required
+              /></label>
               @if (kind() === 'recitations') {
+                <div class="wide" role="radiogroup" aria-label="تقييم التسميع" aria-required="true">
+                  <p>تقييم التسميع (مطلوب)</p>
+                  <div class="rating-options">
+                    @for (id of [1, 2, 3, 4]; track id) {
+                      <label
+                        ><input type="radio" formControlName="rating" [value]="id" />{{
+                          ratings[id]
+                        }}</label
+                      >
+                    }
+                  </div>
+                  @if (form.controls.rating.value === 4) {
+                    <small>تُحسب الصفحات عند إعادة تسميعها بنجاح.</small>
+                  }
+                  @if (data.record && !form.controls.rating.value) {
+                    <small>غير مقيّم، لا تُحتسب صفحاته بعد.</small>
+                  }
+                </div>
+              } @else {
                 <label class="wide"
-                  >نص الحفظ الاختياري<textarea
-                    formControlName="memorizationText"
+                  >نص المراجعة الاختياري<textarea
+                    formControlName="contentText"
                     maxlength="10000"
-                    rows="3"
+                    rows="4"
                   ></textarea>
                 </label>
               }
               <label class="wide"
-                >{{ kind() === 'recitations' ? 'نص التسميع' : 'نص المراجعة' }} الاختياري<textarea
-                  formControlName="contentText"
-                  maxlength="10000"
-                  rows="4"
-                ></textarea></label
-              ><label class="wide"
                 >ملاحظات اختيارية<textarea
                   formControlName="notes"
                   maxlength="10000"

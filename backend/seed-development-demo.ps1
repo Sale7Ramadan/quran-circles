@@ -220,7 +220,7 @@ try {
     $null=DemoApi $admin PUT "$cp/schedules" 200 @{version=$circle.version;schedules=$week}
     $script:state.sessionDate=$today;$script:state.sessionStartsAt=$start.ToString('HH:mm:ss');SaveDemoState
     $studentPath="$m/students/$($script:state.studentId)"
-    $null=DemoApi $admin POST "$studentPath/recitations" 201 @{juzNumber=1;fromPage=1;toPage=2;memorizationText='حفظ تجريبي';recitationText='تسميع تجريبي';notes='سجل لتجربة العرض والتعديل'}
+    $null=DemoApi $admin POST "$studentPath/recitations" 201 @{juzNumber=1;fromPage=1;toPage=2;rating=2;notes='سجل لتجربة العرض والتعديل'}
     $null=DemoApi $admin POST "$studentPath/revisions" 201 @{juzNumber=1;fromPage=3;toPage=4;revisionText='مراجعة تجريبية';notes='راجع الفروقات بعد التعديل'}
     $null=DemoApi $admin POST "$studentPath/homeworks" 201 @{juzNumber=1;fromPage=5;toPage=6;description='واجب تجريبي';dueDate=$local.AddDays(1).ToString('yyyy-MM-dd')}
     Write-Output "Demo attendance starts at $($start.ToString('HH:mm:ss')) Asia/Damascus; waiting briefly for its actual start."

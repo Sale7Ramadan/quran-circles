@@ -1,3 +1,4 @@
+import { studyDay, studyInstant } from '../../shared/study-date';
 import { EducationKind, EducationRecord, EducationWrite } from './education.models';
 // Same Madinah Hafs page map as Backend MushafReference (Tanzil metadata, CC-BY).
 // https://tanzil.net/docs/Quran_Metadata
@@ -63,7 +64,7 @@ export interface EducationFormValue {
   fromPage: number | null;
   toPage: number | null;
   occurredAt: string;
-  memorizationText: string;
+  rating: number | null;
   contentText: string;
   notes: string;
   description: string;
@@ -74,19 +75,15 @@ export function recordForm(record: EducationRecord | null): EducationFormValue {
     juzNumber: record?.juzNumber ?? 1,
     fromPage: record?.fromPage ?? 1,
     toPage: record?.toPage ?? 1,
-    occurredAt:
+    occurredAt: studyDay(
       record && 'recitationAt' in record
-        ? localInput(record.recitationAt)
+        ? record.recitationAt
         : record && 'revisionAt' in record
-          ? localInput(record.revisionAt)
-          : '',
-    memorizationText: record && 'memorizationText' in record ? (record.memorizationText ?? '') : '',
-    contentText:
-      record && 'recitationText' in record
-        ? (record.recitationText ?? '')
-        : record && 'revisionText' in record
-          ? (record.revisionText ?? '')
-          : '',
+          ? record.revisionAt
+          : undefined,
+    ),
+    rating: record && 'rating' in record ? record.rating : null,
+    contentText: record && 'revisionText' in record ? (record.revisionText ?? '') : '',
     notes: record && 'notes' in record ? (record.notes ?? '') : '',
     description: record && 'description' in record ? (record.description ?? '') : '',
     dueDate: record && 'dueDate' in record ? (record.dueDate ?? '') : '',
@@ -108,17 +105,19 @@ export function educationBody(
     fields.dueDate = value.dueDate || null;
   } else {
     if (kind === 'recitations') {
-      fields.memorizationText = text(value.memorizationText);
-      fields.recitationText = text(value.contentText);
+      fields.rating = value.rating!;
     } else fields.revisionText = text(value.contentText);
     fields.notes = text(value.notes);
-    // Preserve the original sub-millisecond instant when its displayed value was untouched.
-    if (value.occurredAt && (!base || value.occurredAt !== recordForm(base).occurredAt)) {
-      const time = instant(value.occurredAt);
-      if (time) {
-        if (kind === 'recitations') fields.recitationAt = time;
-        else fields.revisionAt = time;
-      }
+    const previous =
+      base && 'recitationAt' in base
+        ? base.recitationAt
+        : base && 'revisionAt' in base
+          ? base.revisionAt
+          : undefined;
+    const time = studyInstant(value.occurredAt, previous);
+    if (time && time !== previous) {
+      if (kind === 'recitations') fields.recitationAt = time;
+      else fields.revisionAt = time;
     }
   }
   if (!base) return fields;

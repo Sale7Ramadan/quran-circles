@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/learning.dart';
 import '../models/record.dart';
+import 'rating_picker.dart';
 import '../repositories/records_repository.dart';
 import '../viewmodels/editor_model.dart';
 
@@ -41,30 +42,6 @@ class _EditorState extends State<EditorScreen> {
     }
   }
 
-  Future<void> _pick() async {
-    final initial =
-        vm.occurred ??
-        (widget.record != null
-            ? DateTime.parse(widget.record!.date).toLocal()
-            : DateTime.now());
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-    if (!mounted || date == null) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (mounted && time != null) {
-      vm.setDate(
-        DateTime(date.year, date.month, date.day, time.hour, time.minute),
-      );
-    }
-  }
-
   Widget field(String key, String label, {bool number = false}) => _Input(
     label,
     vm.fields[key] ?? '',
@@ -84,105 +61,107 @@ class _EditorState extends State<EditorScreen> {
           '${widget.record == null ? "إضافة" : "تعديل"} · ${kind.label}',
           AbsorbPointer(
             absorbing: vm.busy,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (exam) ...[
-                    field('title', 'عنوان الاختبار'),
-                    DropdownButtonFormField<int>(
-                      initialValue: vm.result,
-                      decoration: const InputDecoration(labelText: 'النتيجة'),
-                      items: const [
-                        DropdownMenuItem(value: 1, child: Text('ناجح')),
-                        DropdownMenuItem(value: 2, child: Text('راسب')),
-                      ],
-                      onChanged: (v) => vm.result = v,
-                    ),
-                    for (final q in vm.questions)
-                      _Question(
-                        q,
-                        key: ObjectKey(q),
-                        remove: vm.questions.length > 1
-                            ? () => vm.remove(q)
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (exam) ...[
+                      field('title', 'عنوان الاختبار'),
+                      for (final q in vm.questions)
+                        _Question(
+                          q,
+                          key: ObjectKey(q),
+                          remove: vm.questions.length > 1
+                              ? () => vm.remove(q)
+                              : null,
+                        ),
+                      TextButton.icon(
+                        onPressed: vm.questions.length < 100
+                            ? vm.addQuestion
                             : null,
+                        icon: const Icon(Icons.add),
+                        label: const Text('إضافة سؤال'),
                       ),
-                    TextButton.icon(
-                      onPressed: vm.questions.length < 100
-                          ? vm.addQuestion
-                          : null,
-                      icon: const Icon(Icons.add),
-                      label: const Text('إضافة سؤال'),
-                    ),
-                  ] else ...[
-                    field('juzNumber', 'رقم الجزء', number: true),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: field('fromPage', 'من صفحة', number: true),
+                    ] else ...[
+                      field('juzNumber', 'رقم الجزء', number: true),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: field('fromPage', 'من صفحة', number: true),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: field('toPage', 'إلى صفحة', number: true),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (kind == RecordKind.recitation) ...[
+                      RatingPicker(
+                        value: vm.rating,
+                        onSelected: vm.selectRating,
+                      ),
+                    ],
+                    if (kind == RecordKind.revision)
+                      field('revisionText', 'نص المراجعة'),
+                    if (kind == RecordKind.homework) ...[
+                      field('description', 'وصف الواجب'),
+                      DateButton(
+                        'تاريخ الاستحقاق',
+                        vm.due,
+                        vm.setDate,
+                        future: true,
+                      ),
+                      if (vm.due != null)
+                        TextButton(
+                          onPressed: () => vm.setDate(null),
+                          child: const Text('مسح التاريخ'),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: field('toPage', 'إلى صفحة', number: true),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (kind == RecordKind.recitation) ...[
-                    field('memorizationText', 'نص الحفظ'),
-                    field('recitationText', 'نص التسميع'),
-                  ],
-                  if (kind == RecordKind.revision)
-                    field('revisionText', 'نص المراجعة'),
-                  if (kind == RecordKind.homework) ...[
-                    field('description', 'وصف الواجب'),
-                    DateButton(
-                      'تاريخ الاستحقاق',
-                      vm.due,
-                      vm.setDate,
-                      future: true,
-                    ),
-                    if (vm.due != null)
-                      TextButton(
-                        onPressed: () => vm.setDate(null),
-                        child: const Text('مسح التاريخ'),
+                    ] else ...[
+                      DateButton(
+                        vm.selectedDate == damascusToday()
+                            ? 'اليوم'
+                            : 'التاريخ',
+                        vm.selectedDate,
+                        vm.setDate,
                       ),
-                  ] else ...[
-                    field('notes', 'ملاحظات'),
-                    OutlinedButton.icon(
-                      onPressed: _pick,
-                      icon: const Icon(Icons.event),
-                      label: Text(
-                        vm.occurred == null && widget.record == null
-                            ? 'الوقت الحالي عند الحفظ'
-                            : dateLabel(
-                                vm.occurred?.toIso8601String() ??
-                                    widget.record?.date,
-                              ),
+                      const SizedBox(height: 16),
+                      field('notes', 'ملاحظات (اختياري)'),
+                    ],
+                    if (exam)
+                      DropdownButtonFormField<int>(
+                        initialValue: vm.result,
+                        decoration: const InputDecoration(labelText: 'النتيجة'),
+                        items: const [
+                          DropdownMenuItem(value: 1, child: Text('ناجح')),
+                          DropdownMenuItem(value: 2, child: Text('راسب')),
+                        ],
+                        onChanged: (v) => vm.result = v,
                       ),
-                    ),
+                    if (vm.error != null) FeedbackText(vm.error!),
+                    const SizedBox(height: 16),
+                    if (vm.review)
+                      PrimaryAction(
+                        'العودة وتحديث القائمة',
+                        onPressed: () => Navigator.pop(context, true),
+                      )
+                    else
+                      PrimaryAction(
+                        'حفظ',
+                        busy: vm.busy,
+                        onPressed: () => _submit(),
+                      ),
+                    if (widget.record != null && !vm.review)
+                      TextButton.icon(
+                        onPressed: vm.busy ? null : () => _submit(delete: true),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('حذف السجل'),
+                      ),
                   ],
-                  if (vm.error != null) FeedbackText(vm.error!),
-                  const SizedBox(height: 16),
-                  if (vm.review)
-                    PrimaryAction(
-                      'العودة وتحديث القائمة',
-                      onPressed: () => Navigator.pop(context, true),
-                    )
-                  else
-                    PrimaryAction(
-                      'حفظ',
-                      busy: vm.busy,
-                      onPressed: () => _submit(),
-                    ),
-                  if (widget.record != null && !vm.review)
-                    TextButton.icon(
-                      onPressed: vm.busy ? null : () => _submit(delete: true),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('حذف السجل'),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -218,7 +197,7 @@ class _Question extends StatelessWidget {
             ),
           ],
         ),
-        _Input('نص السؤال', q.text, (v) => q.text = v),
+        _Input('نص السؤال (اختياري)', q.text, (v) => q.text = v),
         Row(
           children: [
             Expanded(
@@ -259,7 +238,8 @@ class _Input extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 16),
     child: TextFormField(
       initialValue: value,
-      onChanged: changed,
+      onChanged: number ? (value) => changed(normalizeNumber(value)) : changed,
+      textInputAction: number ? TextInputAction.next : null,
       keyboardType: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.multiline,

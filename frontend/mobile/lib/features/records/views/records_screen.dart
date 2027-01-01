@@ -21,12 +21,27 @@ class RecordsScreen extends StatelessWidget {
   final Learner learner;
   final RecordKind kind;
 
+  static Future<bool?> showDetails(
+    BuildContext context,
+    Learner learner,
+    StudyRecord item,
+  ) {
+    final repo = RecordsRepository(
+      RecordsApi(context.read<SessionApi>(), learner, item.kind),
+    );
+    return showScreen<bool>(
+      context,
+      _Details(item, repo, teacher: learner.teacher),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = RecordsRepository(
       RecordsApi(context.read<SessionApi>(), learner, kind),
     );
     final attendance = kind == RecordKind.attendance;
+    final teacherExam = learner.teacher && kind == RecordKind.exam;
     return ScreenScope(() => PageModel(repo.list)..load(), (vm) {
       Future<void> open(Widget child) async {
         if (await showScreen<bool>(context, child) == true && !vm.disposed) {
@@ -35,54 +50,89 @@ class RecordsScreen extends StatelessWidget {
         }
       }
 
+      final body = PagedBody(
+        vm,
+        'لا توجد سجلات بعد.',
+        (item) => RowLink(
+          item.heading,
+          kind.icon,
+          note: [
+            if (kind == RecordKind.recitation) item.rating,
+            kind == RecordKind.attendance
+                ? item.date
+                : studyDateLabel(studyDay(item.date)),
+            item.data['circleName'],
+            if (teacherExam) _examGrade(item),
+            if (kind == RecordKind.exam && !teacherExam) item.result,
+            if (item.data['dueDate'] != null)
+              'الاستحقاق ${readableDay(item.data["dueDate"])}',
+            if (item.data['isClosed'] == true) 'مغلق',
+          ].whereType<String>().join(' · '),
+          footer: teacherExam ? _ExamResult(item) : null,
+          tap: () => open(_Details(item, repo, teacher: learner.teacher)),
+        ),
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(learner.name, style: Theme.of(context).textTheme.titleLarge),
+            if (attendance)
+              ScreenScope(
+                () => LoadModel(repo.attendanceSummary)..load(),
+                (m) => LoadBody(m, (text) => Text(text)),
+              ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      );
       return Frame(
         kind.label,
-        PagedBody(
-          vm,
-          'لا توجد سجلات بعد.',
-          (item) => RowLink(
-            item.heading,
-            kind.icon,
-            note: [
-              dateLabel(item.date),
-              item.data['circleName'],
-              if (kind == RecordKind.exam) item.result,
-              if (item.data['dueDate'] != null)
-                'الاستحقاق ${item.data["dueDate"]}',
-              if (item.data['isClosed'] == true) 'مغلق',
-            ].whereType<String>().join(' · '),
-            tap: () => open(_Details(item, repo)),
-          ),
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(learner.name, style: Theme.of(context).textTheme.titleLarge),
-              if (attendance)
-                ScreenScope(
-                  () => LoadModel(repo.attendanceSummary)..load(),
-                  (m) => LoadBody(m, (text) => Text(text)),
-                ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-        actions: [
-          if (learner.canCreate && !attendance)
-            TextButton.icon(
-              onPressed: () => open(EditorScreen(repo, kind)),
-              icon: const Icon(Icons.add),
-              label: const Text('إضافة'),
-            ),
-        ],
+        learner.canCreate && !attendance
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                    child: FilledButton.icon(
+                      onPressed: () => open(EditorScreen(repo, kind)),
+                      icon: const Icon(Icons.add),
+                      label: const Text('إضافة'),
+                    ),
+                  ),
+                  Expanded(child: body),
+                ],
+              )
+            : body,
       );
     });
   }
 }
 
+String? _examGrade(StudyRecord record) {
+  final percentage = record.data['percentage'] as num?;
+  return percentage == null ? null : 'العلامة ${percentage.round()}%';
+}
+
+class _ExamResult extends StatelessWidget {
+  const _ExamResult(this.record);
+  final StudyRecord record;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Text(
+      record.result,
+      style: TextStyle(
+        color: record.data['result'] == 1 ? colors.primary : colors.error,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
 class _Details extends StatelessWidget {
-  const _Details(this.item, this.repo);
+  const _Details(this.item, this.repo, {required this.teacher});
   final StudyRecord item;
   final RecordsRepository repo;
+  final bool teacher;
   @override
   Widget build(BuildContext context) => Frame(
     item.kind.label,
@@ -97,7 +147,28 @@ class _Details extends StatelessWidget {
         (r) => ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Intro(r.heading, dateLabel(r.date), icon: r.kind.icon),
+            Intro(
+              r.heading,
+              r.kind == RecordKind.attendance
+                  ? r.date
+                  : studyDateLabel(studyDay(r.date)),
+              icon: r.kind.icon,
+            ),
+            if (r.kind == RecordKind.recitation)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  r.data['rating'] == 4
+                      ? Icons.replay
+                      : r.data['rating'] == null
+                      ? Icons.pending_outlined
+                      : Icons.check_circle_outline,
+                ),
+                title: Text('التقييم · ${r.rating}'),
+                subtitle: r.data['rating'] == null || r.data['rating'] == 4
+                    ? const Text('لا تدخل هذه الصفحات في الإنجاز حالياً.')
+                    : null,
+              ),
             Text(
               [
                 r.data['circleName'],
@@ -105,8 +176,8 @@ class _Details extends StatelessWidget {
               ].whereType<String>().join(' · '),
             ),
             if (r.data['dueDate'] != null)
-              Text('الاستحقاق ${r.data["dueDate"]}'),
-            if (r.kind == RecordKind.exam)
+              Text('الاستحقاق ${readableDay(r.data["dueDate"])}'),
+            if (r.kind == RecordKind.exam && !teacher)
               Text(
                 [
                   r.result,
@@ -124,16 +195,38 @@ class _Details extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'سؤال ${q["questionNumber"]} · ${q["questionText"] ?? ""}',
+                  [
+                    'سؤال ${q["questionNumber"]}',
+                    if (q['questionText'] is String &&
+                        (q['questionText'] as String).trim().isNotEmpty)
+                      q['questionText'],
+                  ].join(' · '),
                 ),
                 subtitle: Text(
                   [
-                    if (q['maxScore'] != null)
-                      '${q["obtainedScore"]} من ${q["maxScore"]}',
+                    if (q['maxScore'] case final num maxScore)
+                      if (q['obtainedScore'] case final num obtainedScore)
+                        teacher
+                            ? '${obtainedScore.round()} من ${maxScore.round()}'
+                            : '$obtainedScore من $maxScore',
                     q['notes'],
                   ].whereType<String>().join('\n'),
                 ),
               ),
+            if (teacher && r.kind == RecordKind.exam) ...[
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('نتيجة الاختبار'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_examGrade(r) case final String grade) Text(grade),
+                    _ExamResult(r),
+                  ],
+                ),
+              ),
+            ],
             if (r.editable)
               FilledButton(
                 onPressed: () async {

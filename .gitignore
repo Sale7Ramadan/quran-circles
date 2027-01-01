@@ -24,3 +24,7 @@ secrets.json
 
 # Runtime logs
 *.log
+
+# Android build output and local phone package
+/frontend/mobile/android/build/
+/QuranCircles.apk

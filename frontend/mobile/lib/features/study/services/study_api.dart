@@ -31,6 +31,21 @@ class StudyApi {
       await api.get('student/circle', token);
   Future<Json> summary(Learner l, CancelToken token) async =>
       await api.get('${l.path}/summary', token);
+  Future<List<Json>> latest(
+    Learner l,
+    String resource,
+    CancelToken token, {
+    int limit = 1,
+    int? status,
+  }) async {
+    final response = await api.get(
+      '${l.path}/$resource',
+      token,
+      query: {'page': 1, 'pageSize': limit, 'status': ?status},
+    );
+    return (response['items'] as List).cast<Json>();
+  }
+
   Future<List> contacts(Learner l, CancelToken token) async =>
       await api.get('${l.scope}/contacts', token);
 }

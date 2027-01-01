@@ -68,6 +68,10 @@ Future<void> checkLearning(
       (await study.contacts(learner, t)).map((e) => e.role),
       containsAll(['Teacher', 'MosqueAdmin']),
     );
+    final preview = await study.family(learner, t);
+    expect(preview.recitation?.rating, 'جيد جداً');
+    expect(preview.homework.single.heading, contains('الجزء 1'));
+    expect(preview.absence, isNull);
     final wrongMosque = Learner(
       Role.guardian,
       learner.id,
@@ -102,6 +106,7 @@ Future<void> checkLearning(
         'fromPage': '1',
         'toPage': '2',
       });
+      if (kind == RecordKind.recitation) editor.selectRating(2);
       if (exam) {
         editor.result = 1;
         editor.questions.single

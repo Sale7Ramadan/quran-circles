@@ -39,6 +39,7 @@ export interface Recitation extends EducationBase {
 }
 export interface Revision extends EducationBase {
   revisionAt: string;
+  rating: number | null;
   revisionText: string | null;
   notes: string | null;
 }
@@ -60,7 +61,7 @@ export interface EducationWrite {
   toPage?: number;
   recitationAt?: string;
   revisionAt?: string;
-  rating?: number;
+  rating?: number | null;
   revisionText?: string | null;
   notes?: string | null;
   description?: string | null;

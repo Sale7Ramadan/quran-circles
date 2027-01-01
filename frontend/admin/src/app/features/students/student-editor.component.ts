@@ -16,6 +16,8 @@ import { FormFeedbackDirective } from '../../shared/form-feedback.directive';
 import { FieldIssueComponent } from '../../shared/field-issue.component';
 import { EducationLevelsApiService } from '../education-levels/education-levels.api';
 import { EducationLevel } from '../education-levels/education-levels.models';
+import { CirclesApiService } from '../circles/circles.api';
+import { Circle } from '../circles/circles.models';
 import { StudentsApiService } from './students.api';
 import { PatchStudent, Student, StudentFields } from './students.models';
 
@@ -64,6 +66,7 @@ export class StudentEditorComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(StudentsApiService);
+  private readonly circles = inject(CirclesApiService);
   private readonly educationApi = inject(EducationLevelsApiService);
   private readonly auth = inject(AuthService);
   private readonly context = inject(MosqueContextService);
@@ -72,16 +75,26 @@ export class StudentEditorComponent {
   readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))), {
     initialValue: this.route.snapshot.paramMap.get('id'),
   });
+  readonly circleId = toSignal(
+    this.route.queryParamMap?.pipe(map((p) => p.get('circleId'))) ?? of(null),
+    {
+      initialValue: this.route.snapshot.queryParamMap?.get('circleId') ?? null,
+    },
+  );
   readonly scope = computed(() => {
     const account = this.context.accountKey(),
       mosque = this.mosque();
     return account && mosque
-      ? `${account}:${this.auth.user()?.role}:${mosque.id}:${this.id() ?? 'new'}`
+      ? `${account}:${this.auth.user()?.role}:${mosque.id}:${this.id() ?? this.circleId() ?? 'new'}`
       : null;
   });
   readonly record = linkedSignal(() => {
     this.scope();
     return null as Student | null;
+  });
+  readonly targetCircle = linkedSignal(() => {
+    this.scope();
+    return null as Circle | null;
   });
   readonly ready = linkedSignal(() => {
     this.scope();
@@ -104,7 +117,8 @@ export class StudentEditorComponent {
     () =>
       !!this.scope() &&
       this.ready() &&
-      (!this.id() || this.auth.user()?.role === 'SuperAdmin' || this.record()?.status === 1),
+      (!this.id() || this.auth.user()?.role === 'SuperAdmin' || this.record()?.status === 1) &&
+      (!!this.id() || !this.circleId() || this.targetCircle()?.isActive === true),
   );
   readonly action = linkedSignal(() => {
     this.scope();
@@ -180,6 +194,7 @@ export class StudentEditorComponent {
           this.form.reset();
           this.password.reset();
           this.record.set(null);
+          this.targetCircle.set(null);
           this.action.set(null);
           this.write.reset();
           this.form.controls.password.setValidators(this.id() ? [] : newPasswordValidators);
@@ -194,18 +209,22 @@ export class StudentEditorComponent {
             switchMap(() => {
               this.ready.set(false);
               this.record.set(null);
+              this.targetCircle.set(null);
               this.educationLevels.set([]);
               this.action.set(null);
               this.password.reset();
               this.loading.set(true);
               const id = this.id();
+              const circleId = !id ? this.circleId() : null;
               return forkJoin({
                 student: id ? this.api.get(mosqueId, id) : of(null),
                 levels: this.educationApi.list(null),
+                circle: circleId ? this.circles.get(mosqueId, circleId) : of(null),
               }).pipe(
-                tap(({ student, levels }) => {
+                tap(({ student, levels, circle }) => {
                   if (owner !== this.scope()) return;
                   this.educationLevels.set(levels);
+                  this.targetCircle.set(circle);
                   this.accept(student);
                   this.write.reset(true);
                 }),
@@ -264,7 +283,8 @@ export class StudentEditorComponent {
           this.form.controls.password.reset();
           return this.api.create(mosqueId, {
             ...fields,
-            gender: value.gender!,
+            gender: this.targetCircle()?.gender ?? value.gender!,
+            ...(this.targetCircle() ? { circleId: this.targetCircle()!.id } : {}),
             password: value.password,
           });
         },
@@ -272,7 +292,10 @@ export class StudentEditorComponent {
           if (created.country && isSyria(created.country))
             this.rememberGovernorate(created.governorate);
           this.ready.set(false);
-          void this.router.navigate(['/students', created.id]);
+          const circle = this.targetCircle();
+          void this.router.navigate(
+            circle ? ['/circles', circle.id, 'students'] : ['/students', created.id],
+          );
         },
       );
       return;
@@ -374,7 +397,7 @@ export class StudentEditorComponent {
       governorate: value ? (value.governorate ?? '') : this.defaultGovernorate(),
       birthYear: value?.birthYear ?? null,
       educationLevelId: value?.educationLevelId ?? null,
-      gender: value?.gender ?? null,
+      gender: value?.gender ?? this.targetCircle()?.gender ?? null,
       password: '',
     });
     this.password.reset();

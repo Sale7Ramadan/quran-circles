@@ -248,9 +248,9 @@ export class EducationEditorComponent {
     if (!d.record) {
       this.write.run(
         () => this.api.create(m, s, kind, body),
-        (created) => {
+        () => {
           this.read.value.set(null);
-          void this.router.navigate(['/students', s, 'education', kind, created.id]);
+          void this.router.navigate(['/students', s, 'education', kind]);
         },
       );
     } else {

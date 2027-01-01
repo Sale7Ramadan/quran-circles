@@ -26,7 +26,7 @@ function Get-Export($suffix,$format,$bearer=$mt){
         $reader=[IO.StreamReader]::new($zip.GetEntry('xl/sharedStrings.xml').Open())
         try{$labels=$reader.ReadToEnd()}finally{$reader.Dispose()}
         if($labels.Contains('%')){throw 'Unexpected percentage label in XLSX'}
-        if($suffix.StartsWith('overview/') -and (!$labels.Contains('طلاب بلا حلقة') -or !$labels.Contains('المواعيد المسجّلة'))){throw 'Missing overview counts in XLSX'}
+        if($suffix.StartsWith('overview/') -and (!$labels.Contains('طلاب بلا حلقة') -or !$labels.Contains('المواعيد المسجّلة') -or !$labels.Contains('طلاب الحلقة الآن'))){throw 'Missing overview counts in XLSX'}
       }finally{$zip.Dispose()}
     }
   }finally{$res.Dispose();$req.Dispose()}
@@ -36,7 +36,7 @@ $empty=Read-Report overview
 Check ($empty.totalCount -eq 1 -and ($empty.items[0].cells[4..6] -join ',') -eq '0,0,0') 'no exams display zero counts'
 Check (($empty.metrics.value -join ',') -eq '2,2,1,0') 'two students, two current teachers including one without an assignment, one active circle and no unassigned students'
 $historical=Read-Report 'overview?from=2020-01-01&to=2020-01-01'
-Check (($historical.metrics.value -join ',') -eq '2,2,1,0' -and $historical.items[0].cells[2] -eq 0) 'past dates affect period counts only'
+Check (($historical.metrics.value -join ',') -eq '2,2,1,0' -and $historical.items[0].cells[2] -eq 2 -and $historical.columns[2] -eq 'طلاب الحلقة الآن') 'past dates never change current roster counts'
 $scoped=Read-Report "overview?circleId=$($circle.id)"
 Check ($scoped.metrics.Count -eq 0) 'filtered overview omits mosque-wide counts'
 Save @(@{studentId=$studentA.id;status=1},@{studentId=$studentB.id;status=2})
@@ -62,11 +62,15 @@ foreach ($p in @(1,2,1)) {
 }
 $deleted=Send $sa POST "$person/recitations" 201 @{rating=2;juzNumber=1;fromPage=8;toPage=10} $token
 $null=Send $sa DELETE "$person/recitations/$($deleted.id)" 204 @{version=$deleted.version} $token
-foreach($action in 'revisions','homeworks'){
-  $null=Send $sa POST "$person/$action" 201 @{juzNumber=1;fromPage=2;toPage=3} $token
-}
+$null=Send $sa POST "$person/revisions" 400 @{juzNumber=1;fromPage=2;toPage=3;rating=5} $token
+$revision=Send $sa POST "$person/revisions" 201 @{juzNumber=1;fromPage=2;toPage=3;rating=2} $token
+$revisionList=Send $sa GET "$person/revisions" 200 $null $token
+Check ($revision.rating -eq 2 -and $revisionList.items[0].rating -eq 2) 'revision rating is persisted and returned in the list'
+$revision=Send $sa PATCH "$person/revisions/$($revision.id)" 200 @{version=$revision.version;rating=$null} $token
+Check ($null -eq $revision.rating) 'revision rating can be cleared'
+$null=Send $sa POST "$person/homeworks" 201 @{juzNumber=1;fromPage=2;toPage=3} $token
 foreach($n in 1,2){
-  $null=Send $sa POST "$person/examinations" 201 @{title="=1+$n";result=$n;questions=@(@{questionNumber=1})} $token
+  $null=Send $sa POST "$person/examinations" 201 @{title="=1+$n";result=$n;questions=@(@{questionNumber=1;maxScore=10;obtainedScore=8})} $token
 }
 foreach($t in 'overview','circles','teachers','students','attendance','recitations','revisions','examinations'){
   $page=Read-Report $t
@@ -132,13 +136,15 @@ foreach($t in 'overview','circles','teachers','students','attendance','recitatio
   foreach($format in 'pdf','xlsx'){ Get-Export "$t/export?format=$format" $format }
   Check ($true) "PDF and XLSX $t"
 }
+$foundGuardian=Send $managerClient GET "$path/guardians?search=attendance.guard" 200 $null $mt
+Check ($foundGuardian.totalCount -eq 1 -and $foundGuardian.items[0].userName -eq 'attendance.guardian') 'guardian picker finds existing scoped username'
 Get-Export "students/export?format=xlsx&history=true&$one" xlsx $tt
 Get-Export "students/export?format=pdf&circleId=$($circle.id)&teacherId=$($teacher.id)&$one" pdf
 Check ($true) 'filtered student PDF and teacher export of history with formula-like title'
 $null=Send $sa DELETE "$person/guardian" 204 @{linkId=$link.id} $token
 $null=Read-Report "students?$one" 404 $gt
 Check ($true) 'guardian access revoked immediately'
-$null=Send $sa POST "$path/students/$($studentB.id)/examinations" 201 @{title='اختبار إضافي';result=1;questions=@(@{questionNumber=1})} $token
+$null=Send $sa POST "$path/students/$($studentB.id)/examinations" 201 @{title='اختبار إضافي';result=1;questions=@(@{questionNumber=1;maxScore=10;obtainedScore=8})} $token
 $results=Read-Report 'examinations'
 $examsA=$results.items | Where-Object id -eq $studentA.id
 $examsB=$results.items | Where-Object id -eq $studentB.id
@@ -163,4 +169,22 @@ $paused=Read-Report overview
 Check (($paused.metrics.value -join ',') -eq '2,2,0,0') 'paused circle retains both student enrollments'
 $null=Send $sa DELETE "$path/students/$($studentA.id)/enrollments/current" 204 @{enrollmentId=$ea.id} $token
 $ended=Read-Report overview
-Check (($ended.metrics.value -join ',') -eq '2,2,0,1' -and $ended.items[0].cells[2] -eq 2) 'ended enrollment changes current unassigned count but retains students in period'
+Check (($ended.metrics.value -join ',') -eq '2,2,0,1' -and $ended.items[0].cells[2] -eq 1) 'ended enrollment updates the current totals'
+$eligible=Send $managerClient GET "$path/students?status=1&isActive=true&gender=1&unenrolledOnly=true" 200 $null $mt
+Check ($eligible.totalCount -eq 1 -and $eligible.items[0].id -eq $studentA.id) 'circle picker only returns matching unassigned students'
+$hiddenGuardian=Send $managerClient GET "$path/guardians?search=attendance.guard" 200 $null $mt
+Check ($hiddenGuardian.totalCount -eq 0) 'guardian picker keeps the link-based scope after unlinking'
+$circle=Send $managerClient GET $cp 200 $null $mt
+$null=Send $managerClient POST "$cp/activate" 204 @{version=$circle.version} $mt
+$createdStudent=Send $managerClient POST "$path/students" 201 @{
+  userName='attendance.student.c';password=(PrivateValue);fullName='طالب جديد';fatherName='أب'
+  motherName='أم';gender=1;birthYear=2011;educationLevelId=$education.id;circleId=$circle.id
+} $mt
+$savedEnrollment=Send $managerClient GET "$path/students/$($createdStudent.id)/enrollments/current" 200 $null $mt
+Check ($savedEnrollment.enrollment.circleId -eq $circle.id) 'creating from the circle enrolls the new student in the same operation'
+$createdGuardian=Send $managerClient POST "$path/guardians" 201 @{
+  userName='attendance.guardian.c';password=(PrivateValue);fullName='ولي جديد';phoneNumber='001'
+  studentId=$createdStudent.id;relationshipConfirmed=$true
+} $mt
+$currentGuardian=Send $managerClient GET "$path/students/$($createdStudent.id)/guardian" 200 $null $mt
+Check ($createdGuardian.id -eq $currentGuardian.id) 'creation from a student links their guardian in the same operation'

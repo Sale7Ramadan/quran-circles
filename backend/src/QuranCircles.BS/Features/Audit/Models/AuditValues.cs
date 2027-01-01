@@ -64,7 +64,7 @@ internal sealed record RecitationAudit(Guid? StudentId = null, Guid? EnrollmentI
 
 internal sealed record RevisionAudit(Guid? StudentId = null, Guid? EnrollmentId = null, Guid? AssignmentId = null,
     Guid? CircleId = null, DateTime? RevisionAt = null, int? JuzNumber = null, int? FromPage = null,
-    int? ToPage = null, string? RevisionText = null, string? Notes = null) : AuditValues;
+    int? ToPage = null, string? RevisionText = null, string? Notes = null, int? Rating = null) : AuditValues;
 
 internal sealed record HomeworkAudit(Guid? StudentId = null, Guid? EnrollmentId = null, Guid? AssignmentId = null,
     Guid? CircleId = null, DateTime? CreatedAt = null, int? JuzNumber = null, int? FromPage = null,

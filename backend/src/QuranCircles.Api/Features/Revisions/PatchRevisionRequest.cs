@@ -15,6 +15,8 @@ public sealed class PatchRevisionRequest
     [Range(1, 604)] public short? ToPage { get => changes.GetValueOrDefault("toPage") as short?; init => changes["toPage"] = value; }
     [JsonConverter(typeof(OffsetInstantConverter))]
     public DateTimeOffset? RevisionAt { get => changes.GetValueOrDefault("revisionAt") as DateTimeOffset?; init => changes["revisionAt"] = value; }
+    [Range(1, 4)]
+    public short? Rating { get => changes.GetValueOrDefault("rating") as short?; init => changes["rating"] = value; }
     [MaxLength(EducationAccess.MaxTextLength)]
     public string? RevisionText { get => changes.GetValueOrDefault("revisionText") as string; init => changes["revisionText"] = value; }
     [MaxLength(EducationAccess.MaxTextLength)]

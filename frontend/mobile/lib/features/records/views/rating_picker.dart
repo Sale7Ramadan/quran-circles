@@ -8,23 +8,30 @@ class RatingPicker extends StatelessWidget {
     super.key,
     required this.value,
     required this.onSelected,
+    this.revision = false,
   });
   final int? value;
-  final ValueChanged<int> onSelected;
+  final ValueChanged<int?> onSelected;
+  final bool revision;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        'تقييم التسميع (مطلوب)',
-        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+      Text(
+        revision ? 'تقييم المراجعة (اختياري)' : 'تقييم التسميع (مطلوب)',
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
       ),
       const SizedBox(height: 10),
       TileGrid([
         for (final entry in ratings.entries) _choice(entry.key, entry.value),
       ]),
-      if (value == 4)
+      if (revision && value != null)
+        TextButton(
+          onPressed: () => onSelected(null),
+          child: const Text('مسح التقييم'),
+        ),
+      if (!revision && value == 4)
         const Padding(
           padding: EdgeInsets.only(bottom: 12),
           child: Text(

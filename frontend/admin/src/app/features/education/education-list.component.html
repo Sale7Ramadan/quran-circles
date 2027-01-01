@@ -98,7 +98,7 @@
                 <td>
                   جزء {{ row.juzNumber }}: {{ row.fromPage }}–{{ row.toPage }} ({{ row.pageCount }}
                   صفحة)
-                  @if (kind() === 'recitations') {
+                  @if (kind() !== 'homeworks') {
                     <strong> · {{ rating(row) }}</strong>
                   }
                 </td>

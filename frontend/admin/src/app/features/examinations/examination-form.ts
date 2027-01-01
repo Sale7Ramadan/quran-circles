@@ -29,7 +29,7 @@ export function emptyQuestion(number: number): QuestionFormValue {
   return {
     questionNumber: number,
     questionText: '',
-    maxScore: null,
+    maxScore: 1,
     obtainedScore: null,
     notes: '',
   };
@@ -54,13 +54,13 @@ export function recordForm(record: Examination | null): ExaminationFormValue {
 export function scoresValid(question: QuestionFormValue) {
   const max = question.maxScore,
     obtained = question.obtainedScore;
-  if (max === null && obtained === null) return true;
   return (
     max !== null &&
     obtained !== null &&
-    Number.isFinite(max) &&
-    Number.isFinite(obtained) &&
-    max > 0 &&
+    Number.isInteger(max) &&
+    Number.isInteger(obtained) &&
+    max >= 1 &&
+    max <= 999999 &&
     obtained >= 0 &&
     obtained <= max
   );

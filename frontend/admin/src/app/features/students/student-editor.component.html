@@ -6,7 +6,11 @@
       <p>{{ mosque.name }}</p>
     }
   </div>
-  <a routerLink="/students" data-back>العودة للطلاب</a>
+  @if (!id() && circleId(); as circle) {
+    <a [routerLink]="['/circles', circle, 'students']" data-back>العودة لطلاب الحلقة</a>
+  } @else {
+    <a routerLink="/students" data-back>العودة للطلاب</a>
+  }
 </div>
 @if (id() && mosque()) {
   <app-student-navigation [studentId]="id()" />
@@ -56,6 +60,13 @@
         العضوية منتهية. تعديل الملف وإدارة الحساب لمدير النظام؛ يمكنك طلب العودة بعضوية جديدة إذا
         كان الحساب فعالاً.
       </p>
+    }
+    @if (targetCircle(); as circle) {
+      @if (circle.isActive) {
+        <p>يُسجّل الطالب في «{{ circle.name }}» عند حفظ الحساب.</p>
+      } @else {
+        <p class="error" role="alert">الحلقة موقوفة. فعّلها قبل تسجيل طالب جديد.</p>
+      }
     }
     <section class="panel">
       <h2>الملف والحساب</h2>
@@ -252,7 +263,7 @@
               />
             </div>
             @if (!id()) {
-              <fieldset class="radio-field">
+              <fieldset class="radio-field" [disabled]="!!targetCircle()">
                 <legend>الجنس *</legend>
                 <div class="radio-options">
                   <label
@@ -314,7 +325,13 @@
             <div class="form-footer">
               <p-button
                 type="submit"
-                [label]="id() ? 'حفظ بيانات الطالب' : 'إنشاء الحساب والعضوية'"
+                [label]="
+                  id()
+                    ? 'حفظ بيانات الطالب'
+                    : targetCircle()
+                      ? 'إنشاء الطالب وتسجيله'
+                      : 'إنشاء الحساب والعضوية'
+                "
                 [loading]="write.status().busy"
                 [disabled]="write.status().busy || write.status().blocked"
               />

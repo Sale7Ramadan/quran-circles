@@ -1064,6 +1064,11 @@
           "rule": "required"
         },
         {
+          "name": "Rating",
+          "type": "smallint",
+          "rule": "?; 1=excellent, 2=very good, 3=good, 4=retry"
+        },
+        {
           "name": "RevisionAt",
           "type": "timestamptz",
           "rule": "required"

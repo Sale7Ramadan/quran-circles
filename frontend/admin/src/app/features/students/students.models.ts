@@ -40,6 +40,7 @@ export interface StudentQuery {
   status: 1 | 2 | null;
   gender: 1 | 2 | null;
   educationLevelId: number | null;
+  unenrolledOnly?: boolean;
   country: string;
   sortBy: 'fullName' | 'createdAt';
   sortDirection: 'asc' | 'desc';
@@ -56,6 +57,7 @@ export interface StudentFields {
   phoneNumber: string | null;
 }
 export interface CreateStudent extends StudentFields {
+  circleId?: string;
   gender: 1 | 2;
   password: string;
 }

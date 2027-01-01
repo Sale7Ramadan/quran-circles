@@ -102,9 +102,24 @@ internal sealed partial class ReportRepository
         var ids = result.Rows.Select(r => r.Id).ToArray();
         if (f.Group == Breakdown.Circle)
         {
-            result.StudentCounts = await enrolled.Where(e => ids.Contains(e.CircleId)).GroupBy(e => e.CircleId)
-                .Select(g => new { g.Key, Count = g.Select(e => e.StudentId).Distinct().Count() })
-                .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+            // The date filter applies to activity, not to the current rosters.
+            var currentCircles = circles.Where(c => ids.Contains(c.Id));
+            if (mine)
+                currentCircles = currentCircles.Where(c => db.CircleTeachers.Any(a =>
+                    a.CircleId == c.Id && a.EndedAt == null && db.TeacherMosques.Any(m =>
+                        m.Id == a.TeacherMosqueId && m.EndedAt == null &&
+                        db.Teachers.Any(t => t.Id == m.TeacherId && t.UserId == f.Reader.UserId))));
+            var currentStudents = from e in db.StudentEnrollments
+                                  join m in db.StudentMosques on e.StudentMosqueId equals m.Id
+                                  where e.MosqueId == f.MosqueId && e.EndedAt == null &&
+                                      m.Status == StudentMembershipStatus.Active && m.EndedAt == null
+                                  select new { e.CircleId, m.StudentId };
+            result.CurrentStudentCounts = await currentCircles.Select(c => new
+                {
+                    c.Id,
+                    Count = currentStudents.Where(e => e.CircleId == c.Id).Select(e => e.StudentId).Distinct().Count()
+                })
+                .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
             if (staff && f.TeacherId == null && f.StudentId == null)
             {
                 result.CurrentTeachers = await (from a in db.CircleTeachers

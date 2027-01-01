@@ -22,7 +22,7 @@ public sealed class RevisionsController(RevisionService records, RevisionReadSer
     public async Task<ActionResult<RevisionDetails>> Create(Guid mosqueId, Guid studentId, CreateRevisionRequest request, CancellationToken ct)
     {
         var created = await records.CreateAsync(mosqueId, studentId, new(request.JuzNumber, request.FromPage, request.ToPage,
-            request.RevisionAt, request.RevisionText, request.Notes), HttpContext.Connection.RemoteIpAddress, ct);
+            request.RevisionAt, request.RevisionText, request.Notes, request.Rating), HttpContext.Connection.RemoteIpAddress, ct);
         return CreatedAtAction(nameof(Get), new { mosqueId, studentId, id = created.Id }, created);
     }
 

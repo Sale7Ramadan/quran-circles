@@ -42,7 +42,7 @@ class EditorModel extends ChangeNotifier {
   DateTime get selectedDate =>
       occurred ?? (record == null ? damascusToday() : studyDay(record!.date));
 
-  void selectRating(int value) {
+  void selectRating(int? value) {
     rating = value;
     error = null;
     notifyListeners();
@@ -121,6 +121,7 @@ class EditorModel extends ChangeNotifier {
       }
       if (kind == RecordKind.revision) {
         data['revisionText'] = field('revisionText');
+        data['rating'] = rating;
       }
       if (kind == RecordKind.recitation) {
         if (!ratings.containsKey(rating)) {

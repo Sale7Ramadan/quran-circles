@@ -16,6 +16,7 @@ public sealed class StudentListQuery
     [Range(1, int.MaxValue)]
     public int? EducationLevelId { get; init; }
     public Guid? CircleId { get; init; }
+    public bool UnenrolledOnly { get; init; }
     public Guid? LevelId { get; init; }
     [Range(1, 2)]
     public short? Status { get; init; }

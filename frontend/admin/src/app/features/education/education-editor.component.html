@@ -104,26 +104,43 @@
                   formControlName="occurredAt"
                   required
               /></label>
-              @if (kind() === 'recitations') {
-                <div class="wide" role="radiogroup" aria-label="تقييم التسميع" aria-required="true">
+              <div
+                class="wide"
+                role="radiogroup"
+                [attr.aria-label]="kind() === 'recitations' ? 'تقييم التسميع' : 'تقييم المراجعة'"
+                [attr.aria-required]="kind() === 'recitations'"
+              >
+                @if (kind() === 'recitations') {
                   <p>تقييم التسميع (مطلوب)</p>
-                  <div class="rating-options">
-                    @for (id of [1, 2, 3, 4]; track id) {
-                      <label
-                        ><input type="radio" formControlName="rating" [value]="id" />{{
-                          ratings[id]
-                        }}</label
-                      >
-                    }
-                  </div>
-                  @if (form.controls.rating.value === 4) {
-                    <small>تُحسب الصفحات عند إعادة تسميعها بنجاح.</small>
-                  }
-                  @if (data.record && !form.controls.rating.value) {
-                    <small>غير مقيّم، لا تُحتسب صفحاته بعد.</small>
+                } @else {
+                  <p>تقييم المراجعة <span class="optional-label">(اختياري)</span></p>
+                }
+                <div class="rating-options">
+                  @for (id of [1, 2, 3, 4]; track id) {
+                    <label
+                      ><input type="radio" formControlName="rating" [value]="id" />{{
+                        ratings[id]
+                      }}</label
+                    >
                   }
                 </div>
-              } @else {
+                @if (kind() === 'revisions' && form.controls.rating.value !== null) {
+                  <button
+                    type="button"
+                    class="link-button"
+                    (click)="form.controls.rating.setValue(null)"
+                  >
+                    مسح التقييم
+                  </button>
+                }
+                @if (kind() === 'recitations' && form.controls.rating.value === 4) {
+                  <small>تُحسب الصفحات عند إعادة تسميعها بنجاح.</small>
+                }
+                @if (kind() === 'recitations' && data.record && !form.controls.rating.value) {
+                  <small>غير مقيّم، لا تُحتسب صفحاته بعد.</small>
+                }
+              </div>
+              @if (kind() === 'revisions') {
                 <label class="wide"
                   >نص المراجعة <span class="optional-label">(اختياري)</span
                   ><textarea formControlName="contentText" maxlength="10000" rows="4"></textarea>
@@ -147,7 +164,7 @@
           </div>
           <p class="hint">
             مصحف المدينة برواية حفص،604 صفحات. يجب أن يقع النطاق كاملاً ضمن الجزء؛ الصفحات المشتركة
-            تقبل مع كلا جزأيها. كل نص حتى10,000 محرف.
+            تُقبل ضمن كلا الجزأين.
           </p>
           @if (form.touched && form.invalid) {
             <p class="error" role="alert">تحقق من الصفحات وحدود النصوص.</p>

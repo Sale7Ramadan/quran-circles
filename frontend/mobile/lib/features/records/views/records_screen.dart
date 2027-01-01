@@ -57,7 +57,7 @@ class RecordsScreen extends StatelessWidget {
           item.heading,
           kind.icon,
           note: [
-            if (kind == RecordKind.recitation) item.rating,
+            if (kind.hasRating) item.rating,
             kind == RecordKind.attendance
                 ? item.date
                 : studyDateLabel(studyDay(item.date)),
@@ -154,7 +154,7 @@ class _Details extends StatelessWidget {
                   : studyDateLabel(studyDay(r.date)),
               icon: r.kind.icon,
             ),
-            if (r.kind == RecordKind.recitation)
+            if (r.kind.hasRating)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(
@@ -165,7 +165,9 @@ class _Details extends StatelessWidget {
                       : Icons.check_circle_outline,
                 ),
                 title: Text('التقييم · ${r.rating}'),
-                subtitle: r.data['rating'] == null || r.data['rating'] == 4
+                subtitle:
+                    r.kind == RecordKind.recitation &&
+                        (r.data['rating'] == null || r.data['rating'] == 4)
                     ? const Text('لا تدخل هذه الصفحات في الإنجاز حالياً.')
                     : null,
               ),

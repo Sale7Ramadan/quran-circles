@@ -12,6 +12,13 @@ import { ScopedRead, mosqueScope } from '../../shared/scoped-read';
 import { WriteOperation } from '../../shared/write-operation';
 import { ConfirmActionComponent } from '../../shared/confirm-action.component';
 import { RequestFeedbackComponent } from '../../shared/request-feedback.component';
+import {
+  PagedPickerComponent,
+  PickerLoader,
+  PickerOption,
+  PickerSelection,
+  currentPick,
+} from '../../shared/paged-picker.component';
 import { StudentsApiService } from '../students/students.api';
 import { GuardiansApiService } from './guardians.api';
 
@@ -23,6 +30,7 @@ import { GuardiansApiService } from './guardians.api';
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
+    PagedPickerComponent,
     ConfirmActionComponent,
     RequestFeedbackComponent,
   ],
@@ -46,6 +54,8 @@ import { GuardiansApiService } from './guardians.api';
       />
       <p-button
         label="إعادة تحميل الربط"
+        severity="secondary"
+        [outlined]="true"
         [disabled]="
           read.loading() ||
           read.blocked() ||
@@ -70,31 +80,50 @@ import { GuardiansApiService } from './guardians.api';
               (onClick)="ask()"
             />
           } @else {
-            <p>لا يوجد ربط حالي ضمن النطاق.</p>
+            <p>ما في ولي أمر مربوط بهالطالب حالياً.</p>
             @if (data.student.status === 1) {
               <form [formGroup]="form" (ngSubmit)="link()">
                 <fieldset [disabled]="write.status().busy || write.status().blocked">
-                  <label
-                    >اسم المستخدم الدقيق للولي<input
-                      pInputText
-                      formControlName="userName"
-                      maxlength="50"
-                      dir="ltr" /></label
-                  ><label class="confirm"
+                  <div class="actions">
+                    <app-paged-picker
+                      label="ولي الأمر"
+                      triggerLabel="ابحث عن ولي أمر"
+                      searchLabel="الاسم أو اسم المستخدم"
+                      [primary]="true"
+                      [scope]="owner()"
+                      [load]="guardianSource"
+                      [value]="guardian()"
+                      (selected)="selectGuardian($event)"
+                    />
+                    <a
+                      class="workflow-action"
+                      [routerLink]="['/guardians', 'new']"
+                      [queryParams]="{ studentId: id() }"
+                    >
+                      إنشاء حساب ولي أمر وربطه
+                    </a>
+                  </div>
+                  <details>
+                    <summary>الربط باسم المستخدم</summary>
+                    <label
+                      >اسم المستخدم لولي الأمر
+                      <input pInputText formControlName="userName" maxlength="50" dir="ltr" />
+                    </label>
+                  </details>
+                  <label class="confirm"
                     ><input type="checkbox" formControlName="relationshipConfirmed" />تأكدت من هوية
                     الولي وعلاقته بالطالب.</label
                   >
                   @if (form.touched && form.invalid) {
-                    <p class="error">تحقق من اسم المستخدم وأكد العلاقة.</p>
+                    <p class="error">اختر ولي الأمر وأكّد علاقته بالطالب.</p>
                   }
                   <p-button
                     type="submit"
                     label="ربط حساب ولي موجود"
-                    [disabled]="write.status().busy || write.status().blocked"
+                    [disabled]="form.invalid || write.status().busy || write.status().blocked"
                   />
                 </fieldset>
               </form>
-              <a routerLink="/guardians/new">إنشاء حساب ولي وربطه بأول طالب</a>
             } @else {
               <p>تستلزم إضافة ربط جديد عضوية طالب فعالة.</p>
             }
@@ -125,6 +154,34 @@ export class StudentGuardianComponent {
     this.owner();
     return false;
   });
+  readonly guardian = linkedSignal(() => {
+    this.owner();
+    return null as PickerOption | null;
+  });
+  readonly guardianSource: PickerLoader = (search, page, pageSize) =>
+    this.api
+      .list(this.context.selected()!.id, {
+        search,
+        page,
+        pageSize,
+        isActive: true,
+        sortBy: 'fullName',
+        sortDirection: 'asc',
+      })
+      .pipe(
+        map((result) => ({
+          ...result,
+          items: result.items.map((guardian) => ({
+            id: guardian.userName,
+            label: guardian.fullName + ' · ' + guardian.userName,
+          })),
+        })),
+      );
+  selectGuardian(selection: PickerSelection) {
+    if (!currentPick(selection, this.owner())) return;
+    this.guardian.set(selection);
+    this.form.controls.userName.setValue(selection.id);
+  }
   readonly form = new FormGroup({
     userName: new FormControl('', {
       nonNullable: true,
@@ -151,11 +208,13 @@ export class StudentGuardianComponent {
           ),
       }),
     () => {
+      this.guardian.set(null);
       this.form.reset();
       this.confirming.set(false);
       this.write.reset(true);
     },
     () => {
+      this.guardian.set(null);
       this.form.reset();
       this.confirming.set(false);
       this.write.reset();
@@ -167,6 +226,7 @@ export class StudentGuardianComponent {
     () => !!this.read.value() && !this.read.loading(),
     () => {
       this.read.value.set(null);
+      this.guardian.set(null);
       this.form.reset();
     },
   );

@@ -10,6 +10,7 @@ public sealed class RevisionRecord
     public short JuzNumber { get; set; }
     public short FromPage { get; set; }
     public short ToPage { get; set; }
+    public short? Rating { get; set; }
     public string? RevisionText { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }

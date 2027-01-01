@@ -105,12 +105,12 @@ class _EditorState extends State<EditorScreen> {
                         ],
                       ),
                     ],
-                    if (kind == RecordKind.recitation) ...[
+                    if (kind.hasRating)
                       RatingPicker(
                         value: vm.rating,
                         onSelected: vm.selectRating,
+                        revision: kind == RecordKind.revision,
                       ),
-                    ],
                     if (kind == RecordKind.revision)
                       field('revisionText', 'نص المراجعة'),
                     if (kind == RecordKind.homework) ...[
@@ -207,12 +207,17 @@ class _Question extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _Input('العظمى', q.max, (v) => q.max = v, number: true),
+              child: _Input(
+                'الدرجة العظمى *',
+                q.max,
+                (v) => q.max = v,
+                number: true,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _Input(
-                'المحصلة',
+                'المحصلة *',
                 q.score,
                 (v) => q.score = v,
                 number: true,
@@ -247,9 +252,7 @@ class _Input extends StatelessWidget {
       initialValue: value,
       onChanged: number ? (value) => changed(normalizeNumber(value)) : changed,
       textInputAction: number ? TextInputAction.next : null,
-      keyboardType: number
-          ? const TextInputType.numberWithOptions(decimal: true)
-          : TextInputType.multiline,
+      keyboardType: number ? TextInputType.number : TextInputType.multiline,
       maxLength: max ?? (number ? 12 : 10000),
       maxLines: number ? 1 : 4,
       minLines: 1,

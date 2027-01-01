@@ -311,6 +311,7 @@ const records: Record<EducationKind, EducationRecord> = {
   revisions: {
     ...baseRecord,
     revisionAt: '2026-12-01T10:00:00.123456Z',
+    rating: null,
     revisionText: 'مراجعة',
     notes: 'ملاحظات',
   },
@@ -887,6 +888,7 @@ for (const kind of ['recitations', 'revisions', 'homeworks'] as const) {
       f.requests.expectNone((r) => r.method === 'POST');
       view.form.controls.rating.setValue(3);
     }
+    if (kind === 'revisions') view.form.controls.rating.setValue(2);
     view.form.controls.contentText.setValue(' نص ');
     view.form.controls.description.setValue(' وصف ');
     view.save();
@@ -908,11 +910,14 @@ for (const kind of ['recitations', 'revisions', 'homeworks'] as const) {
         assert.equal(req.request.body.rating, 3);
         assert.equal('memorizationText' in req.request.body, false);
         assert.equal('recitationText' in req.request.body, false);
-      } else assert.equal(req.request.body.revisionText, 'نص');
+      } else {
+        assert.equal(req.request.body.revisionText, 'نص');
+        assert.equal(req.request.body.rating, 2);
+      }
       assert.equal(req.request.body.description, undefined);
     }
     req.flush(records[kind]);
-    assert.deepEqual(f.navigations, [['/students', student.id, 'education', kind, 'record-a']]);
+    assert.deepEqual(f.navigations, [['/students', student.id, 'education', kind]]);
   });
   test(`${kind}: partial PATCH preserves numeric record version and clears optional text`, async () => {
     const f = fixture(),

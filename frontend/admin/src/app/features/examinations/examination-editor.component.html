@@ -98,23 +98,36 @@
                       required
                   /></label>
                   <label
-                    >العظمى <span class="optional-label">(اختياري)</span
-                    ><input
+                    >الدرجة العظمى *<input
                       pInputText
                       type="number"
-                      min="0.01"
-                      step="0.01"
+                      min="1"
+                      max="999999"
+                      step="1"
                       formControlName="maxScore"
-                  /></label>
+                      required
+                    />
+                    @if (question.controls.maxScore.touched && question.controls.maxScore.invalid) {
+                      <small class="field-error">أدخل عدداً صحيحاً يبدأ من 1.</small>
+                    }
+                  </label>
                   <label
-                    >المحصلة <span class="optional-label">(اختياري)</span
-                    ><input
+                    >المحصلة *<input
                       pInputText
                       type="number"
                       min="0"
-                      step="0.01"
+                      [attr.max]="question.controls.maxScore.value"
+                      step="1"
                       formControlName="obtainedScore"
-                  /></label>
+                      required
+                    />
+                    @if (
+                      question.controls.obtainedScore.touched &&
+                      question.controls.obtainedScore.invalid
+                    ) {
+                      <small class="field-error">أدخل المحصلة، حتى لو كانت صفراً.</small>
+                    }
+                  </label>
                   <label class="wide"
                     >نص السؤال <span class="optional-label">(اختياري)</span
                     ><textarea formControlName="questionText" maxlength="10000" rows="3"></textarea>
@@ -144,10 +157,7 @@
               (onClick)="addQuestion()"
             />
           }
-          <p class="hint">
-            النتيجة يحددها المعلم يدوياً دون حد نجاح آلي. النسبة من الأسئلة ذات العلامات فقط. كل نص
-            حتى 10,000 محرف.
-          </p>
+          <p class="hint">النسبة تُحسب من مجموع المحصّلات والدرجات العظمى. النتيجة يحددها المعلم.</p>
           @if (form.touched && form.invalid) {
             <p class="error" role="alert">تحقق من العنوان والأسئلة والعلامات.</p>
           }

@@ -15,6 +15,7 @@ enum RecordKind {
   attendance('attendance', 'الحضور', 'date', Icons.fact_check_outlined);
 
   const RecordKind(this.path, this.label, this.timeKey, this.icon);
+  bool get hasRating => this == recitation || this == revision;
   final String path, label, timeKey;
   final IconData icon;
 }
@@ -54,23 +55,27 @@ class QuestionDraft {
   QuestionDraft([Json? q])
     : number = q?['questionNumber']?.toString() ?? '',
       text = q?['questionText'] ?? '',
-      max = q?['maxScore']?.toString() ?? '',
-      score = q?['obtainedScore']?.toString() ?? '',
+      max = q == null ? '1' : _scoreText(q['maxScore']),
+      score = _scoreText(q?['obtainedScore']),
       note = q?['notes'] ?? '';
   String number, text, max, score, note;
+  static String _scoreText(Object? value) => switch (value) {
+    num score when score == score.truncate() => score.toInt().toString(),
+    num score => score.toString(),
+    _ => '',
+  };
+
   Json encode() {
-    final limit = double.tryParse(max);
-    final earned = double.tryParse(score);
-    final valid = RegExp(r'^\d{1,6}(\.\d{1,2})?$');
-    if ((max.isNotEmpty || score.isNotEmpty) &&
-        (!valid.hasMatch(max) ||
-            !valid.hasMatch(score) ||
-            limit == null ||
-            earned == null ||
-            limit <= 0 ||
-            earned > limit)) {
+    final limit = int.tryParse(max);
+    final earned = int.tryParse(score);
+    if (limit == null ||
+        earned == null ||
+        limit < 1 ||
+        limit > 999999 ||
+        earned < 0 ||
+        earned > limit) {
       throw const FormatException(
-        'أدخل الدرجتين معاً بدقتين عشريتين كحد أقصى، وتأكد أن المحصلة ضمن الدرجة العظمى.',
+        'أدخل الدرجة العظمى والمحصلة بأعداد صحيحة. العظمى تبدأ من 1 والمحصلة بين صفر والدرجة العظمى.',
       );
     }
     return {

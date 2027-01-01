@@ -14,7 +14,7 @@ public sealed class StudentsController(StudentService students, StudentMembershi
     public Task<StudentListResponse> List(Guid mosqueId, [FromQuery] StudentListQuery query, CancellationToken ct) =>
         students.ListAsync(mosqueId, query.Page, query.PageSize, query.Search, query.IsActive, query.Gender,
             query.EducationLevelId, query.CircleId, query.LevelId, query.Status, query.Country,
-            query.SortBy, query.SortDirection == "desc", ct);
+            query.UnenrolledOnly, query.SortBy, query.SortDirection == "desc", ct);
 
     [HttpGet("{studentId:guid}")]
     public Task<StudentDetails> Get(Guid mosqueId, Guid studentId, CancellationToken ct) =>

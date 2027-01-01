@@ -21,6 +21,7 @@ export class StudentsApiService {
     if (query.educationLevelId !== null)
       params = params.set('educationLevelId', query.educationLevelId);
     if (query.country.trim()) params = params.set('country', query.country.trim());
+    if (query.unenrolledOnly) params = params.set('unenrolledOnly', true);
     return this.http.get<StudentPage>(this.path(mosqueId), { params, timeout: 15_000 });
   }
   get(mosqueId: string, studentId: string) {

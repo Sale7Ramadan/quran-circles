@@ -16,6 +16,7 @@ internal sealed class RevisionRecordConfiguration : IEntityTypeConfiguration<Rev
             table.HasCheckConstraint("CK_RevisionRecords_Range", """
                 "JuzNumber" BETWEEN 1 AND 30 AND "FromPage" >= 1 AND "ToPage" >= "FromPage" AND "ToPage" <= 604
                 """);
+            table.HasCheckConstraint("CK_RevisionRecords_Rating", "\"Rating\" BETWEEN 1 AND 4");
             table.HasCheckConstraint("CK_RevisionRecords_Text", """
                 ("RevisionText" IS NULL OR length("RevisionText") <= 10000) AND
                 ("Notes" IS NULL OR length("Notes") <= 10000)

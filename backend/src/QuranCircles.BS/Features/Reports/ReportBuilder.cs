@@ -37,8 +37,8 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
             object?[] values = type switch
             {
                 "overview" or "circles" when data.Timetable != null => [name, data.CurrentTeachers.GetValueOrDefault(id),
-                    data.StudentCounts.GetValueOrDefault(id), coverage[id], e.Count, e.Passed, failed],
-                "overview" or "circles" => [name, data.StudentCounts.GetValueOrDefault(id), e.Count, e.Passed, failed],
+                    CurrentStudentCount(id, data), coverage[id], e.Count, e.Passed, failed],
+                "overview" or "circles" => [name, CurrentStudentCount(id, data), e.Count, e.Passed, failed],
                 "teachers" => [name, a.Present, a.Absent, a.Excused, e.Count, e.Passed, failed],
                 "students" => [name, a.Present, a.Absent, a.Excused, rec?.DistinctPages ?? 0,
                     rev?.DistinctPages ?? 0, e.Passed, failed],
@@ -63,11 +63,14 @@ internal sealed class ReportBuilder(AttendanceTime time, DateTime now)
             metrics, note, q.Offset / q.Limit + 1, q.Limit, data.Total);
     }
 
+    private static int? CurrentStudentCount(Guid circleId, ReportData data) =>
+        data.CurrentStudentCounts.TryGetValue(circleId, out var count) ? count : null;
+
     private static (string Title, string[] Columns) Heading(string type, bool coverage) => type switch
     {
         "overview" or "circles" => (type == "overview" ? "نظرة عامة" : "الحلقات",
-            coverage ? ["الحلقة", "المعلم الحالي", "طلاب الفترة", "المواعيد المسجّلة", "الاختبارات", "ناجح", "راسب"]
-                : ["الحلقة", "طلاب الفترة", "الاختبارات", "ناجح", "راسب"]),
+            coverage ? ["الحلقة", "المعلم الحالي", "طلاب الحلقة الآن", "المواعيد المسجّلة", "الاختبارات", "ناجح", "راسب"]
+                : ["الحلقة", "طلاب الحلقة الآن", "الاختبارات", "ناجح", "راسب"]),
         "teachers" => ("المعلمون", ["المعلم", "حضور", "غياب", "بعذر", "الاختبارات", "ناجح", "راسب"]),
         "students" => ("الطلاب", ["الطالب", "حضور", "غياب", "بعذر", "صفحات منجزة مختلفة", "صفحات مراجعة مختلفة", "ناجح", "راسب"]),
         "attendance" => ("الحضور", ["الطالب", "حضور", "غياب", "بعذر", "المسجّل"]),

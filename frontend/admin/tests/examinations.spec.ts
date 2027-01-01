@@ -233,7 +233,7 @@ async function editor(record: Examination | null = exam) {
   return { f, view };
 }
 
-test('score pairing and percentage inputs stay optional together', () => {
+test('both scores must be whole numbers and a zero earned score is valid', () => {
   assert.equal(
     scoresValid({
       questionNumber: 1,
@@ -242,7 +242,7 @@ test('score pairing and percentage inputs stay optional together', () => {
       obtainedScore: null,
       notes: '',
     }),
-    true,
+    false,
   );
   assert.equal(
     scoresValid({
@@ -264,6 +264,10 @@ test('score pairing and percentage inputs stay optional together', () => {
     }),
     false,
   );
+  const question = recordForm(exam).questions[0];
+  assert.equal(scoresValid({ ...question, maxScore: 1, obtainedScore: 0 }), true);
+  assert.equal(scoresValid({ ...question, maxScore: 0.5, obtainedScore: 0 }), false);
+  assert.equal(scoresValid({ ...question, maxScore: 1, obtainedScore: 0.5 }), false);
   const body = examinationBody(recordForm(exam), exam);
   assert.equal(body.questions.length, 2);
   assert.equal(body.result, 1);
@@ -299,9 +303,13 @@ test('examination list loads summaries and applies result filter', async () => {
     hasPreviousPage: false,
   });
 });
-test('create posts questions and optional scores without trusting client source ids', async () => {
+test('create demands scores and never trusts client source ids', async () => {
   const { f, view } = await editor(null);
   view.form.controls.title.setValue('اختبار جديد');
+  assert.equal(view.questions.at(0).controls.maxScore.value, 1);
+  view.save();
+  f.requests.expectNone((r) => r.method === 'POST');
+  view.questions.at(0).controls.obtainedScore.setValue(0);
   view.save();
   const req = f.requests.expectOne(`${path}/${student.id}/examinations`);
   assert.equal(req.request.method, 'POST');

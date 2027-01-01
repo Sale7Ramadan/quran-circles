@@ -207,7 +207,7 @@ export class ExaminationEditorComponent {
       v.questions.some((q) => !scoresValid(q))
     ) {
       this.validation.set(
-        'رقم السؤال فريد وأكبر من أو يساوي 1، والعلامتان معاً أو كلتاهما فارغتان.',
+        'رقم السؤال فريد. أدخل الدرجة العظمى والمحصلة بأعداد صحيحة، والمحصلة بين صفر والعظمى.',
       );
       return;
     }

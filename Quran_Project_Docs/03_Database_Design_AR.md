@@ -490,6 +490,7 @@ LevelId اختياري؛ تغيير المستوى مسموح، لا snapshot.
 | `FromPage` | `smallint` | required |
 | `ToPage` | `smallint` | required |
 | `RevisionText` | `text` | اختياري |
+| `Rating` | `smallint` | اختياري، 1 ممتاز، 2 جيد جداً، 3 جيد، 4 بحاجة لإعادة |
 | `Notes` | `text` | اختياري |
 | `CreatedAt` | `timestamptz` | required |
 | `CreatedByUserId` | `uuid` | required |

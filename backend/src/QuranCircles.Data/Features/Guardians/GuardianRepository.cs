@@ -64,7 +64,8 @@ internal sealed class GuardianRepository(QuranCirclesDbContext db) : IGuardianRe
         if (!string.IsNullOrWhiteSpace(search))
         {
             var value = search.Trim();
-            query = query.Where(g => g.FullName.Contains(value));
+            var userName = value.ToLowerInvariant();
+            query = query.Where(g => g.FullName.Contains(value) || g.UserName.ToLower().Contains(userName));
         }
         if (isActive.HasValue) query = query.Where(g => g.IsActive == isActive.Value);
         int total = await query.CountAsync(ct);

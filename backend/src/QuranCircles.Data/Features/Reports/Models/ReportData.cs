@@ -23,7 +23,7 @@ public sealed class ReportData
     public string? LevelName { get; set; }
     public string? StudentName { get; set; }
     public MosqueCounts? Current { get; set; }
-    public Dictionary<Guid, int> StudentCounts { get; set; } = [];
+    public Dictionary<Guid, int> CurrentStudentCounts { get; set; } = [];
     public Dictionary<Guid, string> CurrentTeachers { get; set; } = [];
     public AttendanceTotal[] Attendance { get; set; } = [];
     public ExamTotal[] Exams { get; set; } = [];

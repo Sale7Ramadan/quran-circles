@@ -221,7 +221,7 @@ void learningScenarios() {
     final resultField = find.byType(DropdownButtonFormField<int>);
     expect(
       tester.getTopLeft(resultField).dy,
-      greaterThan(tester.getBottomLeft(find.text('المحصلة')).dy),
+      greaterThan(tester.getBottomLeft(find.text('المحصلة *')).dy),
     );
     await snapshot(tester, 'teacher-exam-editor');
   });

@@ -20,6 +20,7 @@ import {
 import { ConfirmActionComponent } from '../../shared/confirm-action.component';
 import { PageControlsComponent } from '../../shared/page-controls.component';
 import { RequestFeedbackComponent } from '../../shared/request-feedback.component';
+import { Student } from '../students/students.models';
 import { StudentsApiService } from '../students/students.api';
 import { GuardiansApiService } from './guardians.api';
 import { Guardian, GuardianFields, GuardianChild } from './guardians.models';
@@ -52,7 +53,13 @@ export class GuardianEditorComponent {
   readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))), {
     initialValue: this.route.snapshot.paramMap.get('id'),
   });
-  readonly owner = mosqueScope(() => this.id() ?? 'new');
+  readonly firstStudentId = toSignal(
+    this.route.queryParamMap?.pipe(map((p) => p.get('studentId'))) ?? of(null),
+    {
+      initialValue: this.route.snapshot.queryParamMap?.get('studentId') ?? null,
+    },
+  );
+  readonly owner = mosqueScope(() => this.id() ?? this.firstStudentId() ?? 'new');
   readonly student = linkedSignal(() => {
     this.owner();
     return null as PickerOption | null;
@@ -85,15 +92,26 @@ export class GuardianEditorComponent {
     nonNullable: true,
     validators: newPasswordValidators,
   });
-  readonly read = new ScopedRead<{ guardian: Guardian | null }>(
+  readonly read = new ScopedRead<{ guardian: Guardian | null; firstStudent: Student | null }>(
     this.owner,
     () =>
       this.id()
         ? this.api
             .get(this.context.selected()!.id, this.id()!)
-            .pipe(map((guardian) => ({ guardian })))
-        : of({ guardian: null }),
+            .pipe(map((guardian) => ({ guardian, firstStudent: null })))
+        : this.firstStudentId()
+          ? this.students
+              .get(this.context.selected()!.id, this.firstStudentId()!)
+              .pipe(map((firstStudent) => ({ guardian: null, firstStudent })))
+          : of({ guardian: null, firstStudent: null }),
     (value) => {
+      if (value.firstStudent) {
+        this.student.set(
+          value.firstStudent.status === 1
+            ? { id: value.firstStudent.id, label: value.firstStudent.fullName }
+            : null,
+        );
+      }
       this.form.reset({
         fullName: value.guardian?.fullName ?? '',
         userName: value.guardian?.userName ?? '',
@@ -187,7 +205,10 @@ export class GuardianEditorComponent {
         },
         (created) => {
           this.read.value.set(null);
-          void this.router.navigate(['/guardians', created.guardian.id]);
+          const studentId = this.firstStudentId();
+          void this.router.navigate(
+            studentId ? ['/students', studentId, 'guardian'] : ['/guardians', created.guardian.id],
+          );
         },
       );
       return;

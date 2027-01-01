@@ -16,6 +16,7 @@ public sealed class RevisionSummary
     public short JuzNumber { get; init; }
     public short FromPage { get; init; }
     public short ToPage { get; init; }
+    public short? Rating { get; init; }
     public DateTime? EnrollmentEndedAt { get; init; }
     public DateTime? AssignmentEndedAt { get; init; }
     public DateTime? MembershipEndedAt { get; init; }

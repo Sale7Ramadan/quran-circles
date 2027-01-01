@@ -31,7 +31,7 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
 
     public async Task<StudentListResponse> ListAsync(Guid mosqueId, int page, int pageSize, string? search,
         bool? isActive, short? gender, int? educationLevelId, Guid? circleId, Guid? levelId, short? status, string? country,
-        string sortBy, bool descending, CancellationToken ct)
+        bool unenrolledOnly, string sortBy, bool descending, CancellationToken ct)
     {
         var scope = Scope(current.Session.UserId, current.Session.Role);
         if (page < 1 || pageSize is < 1 or > 100 || (long)(page - 1) * pageSize > int.MaxValue ||
@@ -42,7 +42,7 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
         if (await mosques.GetAsync(scope, mosqueId, ct) is null) throw new StudentException(StudentError.Missing);
         var result = await students.ListAsync(scope, mosqueId, page, pageSize, search, isActive,
             gender.HasValue ? (StudentGender)gender.Value : null, educationLevelId, circleId, levelId,
-            status.HasValue ? (StudentMembershipStatus)status.Value : null, country, sortBy, descending, ct);
+            status.HasValue ? (StudentMembershipStatus)status.Value : null, country, unenrolledOnly, sortBy, descending, ct);
         int pages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
         return new StudentListResponse(result.Items.Select(StudentMapping.Details).ToArray(),
             page, pageSize, result.TotalCount, pages, page < pages, page > 1);

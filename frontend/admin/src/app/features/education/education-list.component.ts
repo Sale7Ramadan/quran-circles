@@ -139,7 +139,7 @@ export class EducationListComponent {
     }
   }
   rating(row: EducationRecord) {
-    return 'recitationAt' in row ? (recitationRatings[row.rating ?? 0] ?? 'غير مقيّم') : '';
+    return 'rating' in row ? (recitationRatings[row.rating ?? 0] ?? 'غير مقيّم') : '';
   }
   time(row: EducationRecord) {
     return 'recitationAt' in row

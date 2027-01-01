@@ -32,12 +32,14 @@ export type PickerLoader = (
     PageControlsComponent,
     RequestFeedbackComponent,
   ],
-  template: ` <div class="picker-field">
-      <span>{{ label() }}: {{ value()?.label || 'لم يتم الاختيار' }}</span
-      ><p-button
-        [label]="'اختيار ' + label()"
-        severity="secondary"
-        [outlined]="true"
+  template: ` <div class="picker-field" [class.picker-trigger-only]="triggerLabel() && !value()">
+      @if (!triggerLabel() || value()) {
+        <span>{{ label() }}: {{ value()?.label || 'لم يتم الاختيار' }}</span>
+      }
+      <p-button
+        [label]="triggerLabel() || 'اختيار ' + label()"
+        [severity]="primary() ? 'primary' : 'secondary'"
+        [outlined]="!primary()"
         [disabled]="disabled() || !scope()"
         (onClick)="open.set(true)"
       />
@@ -55,10 +57,10 @@ export type PickerLoader = (
       >
         @if (searchable()) {
           <label
-            >البحث بالاسم
+            >{{ searchLabel() }}
             <input
               pInputText
-              aria-label="البحث بالاسم"
+              [attr.aria-label]="searchLabel()"
               [formControl]="search"
               maxlength="150"
               [readOnly]="read.blocked() || disabled()"
@@ -104,11 +106,14 @@ export type PickerLoader = (
 export class PagedPickerComponent {
   readonly scope = input<string | null>(null);
   readonly label = input('السجل');
+  readonly primary = input(false);
+  readonly triggerLabel = input('');
   readonly value = input<PickerOption | null>(null);
   readonly disabled = input(false);
   readonly load = input.required<PickerLoader>();
   readonly selected = output<PickerSelection>();
   readonly searchable = input(true);
+  readonly searchLabel = input('البحث بالاسم');
   readonly open = linkedSignal(() => {
     this.scope();
     return false;

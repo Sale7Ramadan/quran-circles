@@ -115,13 +115,13 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   function ExamBody($title='اختبار الجزء الثاني',$result=1){
     @{title=$title;result=$result;notes='جيد';questions=@(
       @{questionNumber=1;questionText=$null;maxScore=30;obtainedScore=25;notes=$null},
-      @{questionNumber=2;questionText='سؤال بلا علامة';maxScore=$null;obtainedScore=$null;notes=$null}
+      @{questionNumber=2;questionText='سؤال ثانٍ';maxScore=20;obtainedScore=0;notes=$null}
     )}
   }
   function Events {[int](Sql 'SELECT count(*) FROM "Notifications"')}
   function Audits {[int](Sql 'SELECT count(*) FROM "AuditLogs" WHERE "Action" BETWEEN 61 AND 63')}
   $created=Send $managerClient POST $examPath 201 (ExamBody) $mt
-  Check ($created.title-eq 'اختبار الجزء الثاني' -and $created.result-eq 1 -and $created.percentage-eq 83.33 -and $created.questions.Count-eq 2 -and $created.version-gt 0) 'create stores scored and unscored questions with percentage from scored only'
+  Check ($created.title-eq 'اختبار الجزء الثاني' -and $created.result-eq 1 -and $created.percentage-eq 50 -and $created.questions.Count-eq 2 -and $created.version-gt 0) 'create requires grades and calculates percentage across both questions, including a zero score'
   Check ((Events)-eq 1 -and (Audits)-eq 1) 'create stages audit and eligible guardian notification'
   Check ([int](Sql 'SELECT count(*) FROM "NotificationOutbox" WHERE "Status"=1')-eq 1) 'create stages one pending job for the eligible synthetic device'
   $list=Send $managerClient GET $examPath 200 $null $mt
@@ -134,16 +134,17 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   $null=Send $managerClient POST $examPath 400 @{title='نتيجة';result=3;questions=@(@{questionNumber=1})} $mt
   $null=Send $managerClient POST $examPath 400 @{title='حقل زائد';result=1;questions=@(@{questionNumber=1});studentId=$studentA.id} $mt
   $null=Send $managerClient POST $examPath 400 @{title='وقت';examinationAt='2026-12-13T14:00:00';result=1;questions=@(@{questionNumber=1})} $mt
-  Check ($true) 'empty questions invalid scores unknown fields and offset-less time rejected'
+  $null=Send $managerClient POST $examPath 400 @{title='درجة عشرية';result=1;questions=@(@{questionNumber=1;maxScore=1.5;obtainedScore=1})} $mt
+  Check ($true) 'missing and fractional grades, invalid scores, unknown fields and offset-less time rejected'
   $future=[DateTimeOffset]::UtcNow.AddDays(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
-  $null=Send $managerClient POST $examPath 400 @{title='مستقبل';examinationAt=$future;result=1;questions=@(@{questionNumber=1})} $mt
+  $null=Send $managerClient POST $examPath 400 @{title='مستقبل';examinationAt=$future;result=1;questions=@(@{questionNumber=1;maxScore=1;obtainedScore=1})} $mt
   Check ($true) 'future examination time rejected'
   $old=$created.version
-  $replaced=Send $managerClient PUT "$examPath/$($created.id)" 200 @{version=$old;title='اختبار معدل';examinationAt=$created.examinationAt;result=2;notes=$null;questions=@(@{questionNumber=1;questionText='جديد';maxScore=$null;obtainedScore=$null;notes=$null})} $mt
-  Check ($replaced.result-eq 2 -and $null-eq $replaced.percentage -and $replaced.version-ne $old -and $replaced.questions.Count-eq 1) 'put replaces questions bumps xmin and clears percentage when unscored'
-  $null=Send $managerClient PUT "$examPath/$($created.id)" 409 @{version=$old;title='قديم';examinationAt=$created.examinationAt;result=1;notes=$null;questions=@(@{questionNumber=1})} $mt
+  $replaced=Send $managerClient PUT "$examPath/$($created.id)" 200 @{version=$old;title='اختبار معدل';examinationAt=$created.examinationAt;result=2;notes=$null;questions=@(@{questionNumber=1;questionText='جديد';maxScore=10;obtainedScore=3;notes=$null})} $mt
+  Check ($replaced.result-eq 2 -and $replaced.percentage-eq 30 -and $replaced.version-ne $old -and $replaced.questions.Count-eq 1) 'put replaces questions, bumps xmin and recalculates percentage'
+  $null=Send $managerClient PUT "$examPath/$($created.id)" 409 @{version=$old;title='قديم';examinationAt=$created.examinationAt;result=1;notes=$null;questions=@(@{questionNumber=1;maxScore=10;obtainedScore=5})} $mt
   Check ((Send $managerClient GET "$examPath/$($created.id)" 200 $null $mt).title-eq 'اختبار معدل') 'stale version cannot overwrite'
-  $same=Send $managerClient PUT "$examPath/$($created.id)" 200 @{version=$replaced.version;title='اختبار معدل';examinationAt=$replaced.examinationAt;result=2;notes=$null;questions=@(@{questionNumber=1;questionText='جديد';maxScore=$null;obtainedScore=$null;notes=$null})} $mt
+  $same=Send $managerClient PUT "$examPath/$($created.id)" 200 @{version=$replaced.version;title='اختبار معدل';examinationAt=$replaced.examinationAt;result=2;notes=$null;questions=@(@{questionNumber=1;questionText='جديد';maxScore=10;obtainedScore=3;notes=$null})} $mt
   Check ($same.version-eq $replaced.version -and (Audits)-eq 2) 'identical put is a no-op without extra audit'
   $filtered=Send $managerClient GET "$examPath`?result=2" 200 $null $mt
   Check ($filtered.totalCount-eq 1) 'result filter returns matching exams'

@@ -65,6 +65,7 @@ void main() {
         'toPage': '2',
         'title': 'اختبار',
       });
+      if (kind == RecordKind.exam) vm.questions.single.score = '0';
       expect(vm.selectedDate, damascusToday());
       expect(vm.payload().containsKey(kind.timeKey), false);
       final past = DateTime(2024, 2, 29);
@@ -158,20 +159,36 @@ void main() {
       {'studentId': 'a', 'version': 5, 'status': 1, 'notes': null},
     ]);
   });
-  test('exam requires unique positive numbers and paired scores', () {
-    final vm = EditorModel(_LostReply(), RecordKind.exam, null)..result = 1;
-    vm.fields['title'] = 'اختبار';
-    final q = vm.questions.first;
-    q.max = '10';
-    expect(vm.payload, throwsFormatException);
-    q.score = '11';
-    expect(vm.payload, throwsFormatException);
-    q.score = '9.25';
-    vm.addQuestion();
-    vm.questions.last.number = '1';
-    expect(vm.payload, throwsFormatException);
-    vm.questions.last.number = '2';
-    expect(vm.payload()['questions'][0]['obtainedScore'], 9.25);
+  test(
+    'exam requires whole scores, supports zero and rejects duplicate question numbers',
+    () {
+      final vm = EditorModel(_LostReply(), RecordKind.exam, null)..result = 1;
+      vm.fields['title'] = 'اختبار';
+      final q = vm.questions.first;
+      q.max = '10';
+      expect(vm.payload, throwsFormatException);
+      q.score = '11';
+      expect(vm.payload, throwsFormatException);
+      q.score = '9.25';
+      expect(vm.payload, throwsFormatException);
+      q.score = '9';
+      vm.addQuestion();
+      expect(vm.questions.last.max, '1');
+      vm.questions.last.score = '0';
+      vm.questions.last.number = '1';
+      expect(vm.payload, throwsFormatException);
+      vm.questions.last.number = '2';
+      expect(vm.payload()['questions'][0]['obtainedScore'], 9);
+      expect(vm.payload()['questions'][1]['obtainedScore'], 0);
+    },
+  );
+  test('revision sends a selected evaluation and can clear it', () {
+    final vm = EditorModel(_LostReply(), RecordKind.revision, null);
+    vm.fields.addAll({'juzNumber': '1', 'fromPage': '2', 'toPage': '4'});
+    vm.selectRating(2);
+    expect(vm.payload()['rating'], 2);
+    vm.selectRating(null);
+    expect(vm.payload()['rating'], isNull);
   });
   test('date-only homework and ambiguous outcome block replay', () async {
     final repo = _LostReply();

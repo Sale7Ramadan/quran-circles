@@ -49,7 +49,7 @@ internal sealed class StudentRepository(QuranCirclesDbContext db) : IStudentRepo
 
     public async Task<StudentPage> ListAsync(MosqueScope scope, Guid mosqueId, int page, int pageSize,
         string? search, bool? isActive, StudentGender? gender, int? educationLevelId, Guid? circleId, Guid? levelId,
-        StudentMembershipStatus? status, string? country, string sortBy, bool descending, CancellationToken ct)
+        StudentMembershipStatus? status, string? country, bool unenrolledOnly, string sortBy, bool descending, CancellationToken ct)
     {
         var query = Visible(scope, mosqueId);
         if (!string.IsNullOrWhiteSpace(search))
@@ -62,6 +62,9 @@ internal sealed class StudentRepository(QuranCirclesDbContext db) : IStudentRepo
         if (educationLevelId.HasValue) query = query.Where(s => s.Account.EducationLevelId == educationLevelId.Value);
         if (status.HasValue) query = query.Where(s => s.Status == status.Value);
         if (!string.IsNullOrWhiteSpace(country)) query = query.Where(s => s.Account.Country == country.Trim());
+        if (unenrolledOnly)
+            query = query.Where(s => !db.StudentEnrollments.Any(e =>
+                e.StudentMosqueId == s.MembershipId && e.EndedAt == null));
         if (circleId.HasValue || levelId.HasValue)
             query = query.Where(s => db.StudentEnrollments.Any(e =>
                 e.StudentMosqueId == s.MembershipId && e.EndedAt == null &&

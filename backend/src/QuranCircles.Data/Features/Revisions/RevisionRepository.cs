@@ -45,7 +45,7 @@ internal sealed class RevisionRepository(QuranCirclesDbContext db, EducationQuer
                 MosqueId = e.Context.MosqueId, CircleId = e.Context.CircleId, CircleName = e.Context.CircleName,
                 EnrollmentId = e.Record.StudentEnrollmentId, AssignmentId = e.Record.CircleTeacherId,
                 TeacherId = e.Context.TeacherId, TeacherName = e.Context.TeacherName,
-                RevisionAt = e.Record.RevisionAt, JuzNumber = e.Record.JuzNumber,
+                RevisionAt = e.Record.RevisionAt, JuzNumber = e.Record.JuzNumber, Rating = e.Record.Rating,
                 FromPage = e.Record.FromPage, ToPage = e.Record.ToPage, Version = e.Record.Version,
                 EnrollmentEndedAt = e.Context.EnrollmentEndedAt, AssignmentEndedAt = e.Context.AssignmentEndedAt,
                 MembershipEndedAt = e.Context.MembershipEndedAt, TeacherMembershipEndedAt = e.Context.TeacherMembershipEndedAt

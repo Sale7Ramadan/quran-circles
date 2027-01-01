@@ -17,7 +17,7 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101184350_AddStudentGovernorate";
+    public override string LastMigrationId => "20270101192002_AddRevisionRating";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1685,6 +1685,9 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Notes")
                     .HasColumnType("text");
 
+                b.Property<short?>("Rating")
+                    .HasColumnType("smallint");
+
                 b.Property<DateTime>("RevisionAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -1732,6 +1735,8 @@ partial class QuranCirclesDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_RevisionRecords_Metadata", "((\"UpdatedAt\" IS NULL AND \"UpdatedByUserId\" IS NULL) OR\r\n (\"UpdatedAt\" IS NOT NULL AND \"UpdatedByUserId\" IS NOT NULL AND \"UpdatedAt\" >= \"CreatedAt\")) AND\r\n((\"DeletedAt\" IS NULL AND \"DeletedByUserId\" IS NULL) OR\r\n (\"DeletedAt\" IS NOT NULL AND \"DeletedByUserId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\")) AND\r\n\"RevisionAt\" <= COALESCE(\"UpdatedAt\", \"CreatedAt\")");
 
                         t.HasCheckConstraint("CK_RevisionRecords_Range", "\"JuzNumber\" BETWEEN 1 AND 30 AND \"FromPage\" >= 1 AND \"ToPage\" >= \"FromPage\" AND \"ToPage\" <= 604");
+
+                        t.HasCheckConstraint("CK_RevisionRecords_Rating", "\"Rating\" BETWEEN 1 AND 4");
 
                         t.HasCheckConstraint("CK_RevisionRecords_Text", "(\"RevisionText\" IS NULL OR length(\"RevisionText\") <= 10000) AND\r\n(\"Notes\" IS NULL OR length(\"Notes\") <= 10000)");
                     });

@@ -159,22 +159,19 @@ public sealed class ExaminationService(IExaminationRepository records, Education
             var question = questions[i] ?? throw new EducationException(EducationError.InvalidInput);
             if (question.QuestionNumber < 1 || !numbers.Add(question.QuestionNumber))
                 throw new EducationException(EducationError.InvalidInput, "رقم السؤال يجب أن يكون فريداً وأكبر من أو يساوي 1.");
-            var max = Score(question.MaxScore); var obtained = Score(question.ObtainedScore);
-            if (max.HasValue != obtained.HasValue || (max.HasValue && (max <= 0 || obtained < 0 || obtained > max)))
-                throw new EducationException(EducationError.InvalidInput, "العلامتان معاً أو كلتاهما فارغتان، والعظمى أكبر من صفر والمحصلة ضمنها.");
+            var max = question.MaxScore;
+            var obtained = question.ObtainedScore;
+            if (!WholeScore(max) || max < 1 || !WholeScore(obtained) || obtained > max)
+                throw new EducationException(EducationError.InvalidInput,
+                    "أدخل الدرجة العظمى والمحصلة بأعداد صحيحة. العظمى تبدأ من 1 والمحصلة بين صفر والدرجة العظمى.");
             normalized[i] = new(question.QuestionNumber, EducationAccess.Text(question.QuestionText), max, obtained,
                 EducationAccess.Text(question.Notes));
         }
         return [.. normalized.OrderBy(q => q.QuestionNumber)];
     }
 
-    private static decimal? Score(decimal? value)
-    {
-        if (!value.HasValue) return null;
-        if (decimal.Round(value.Value, 2) != value.Value || value.Value is < 0 or > 999999.99m)
-            throw new EducationException(EducationError.InvalidInput);
-        return value;
-    }
+    private static bool WholeScore(decimal? value) =>
+        value is decimal score and >= 0 and <= 999999 && score == decimal.Truncate(score);
 
     private static ExaminationQuestion Question(Guid examinationId, ExaminationQuestionInput input) => new()
     {

@@ -16,6 +16,8 @@
     [notice]="write.status().notice"
   /><p-button
     label="إعادة تحميل التسجيل والنموذج"
+    severity="secondary"
+    [outlined]="true"
     [disabled]="
       read.loading() ||
       read.blocked() ||
@@ -45,6 +47,7 @@
       @if (canEnroll()) {
         <app-paged-picker
           label="الحلقة المستهدفة"
+          [primary]="true"
           [scope]="owner()"
           [load]="circleSource"
           [value]="target()"
@@ -82,9 +85,11 @@
     </section>
   }
   <section class="panel">
-    <h2>أرشيف التسجيلات</h2>
+    <h2>تاريخ التسجيل والنقل</h2>
     <app-request-feedback [failure]="history.failure()" /><p-button
-      label="تحديث الأرشيف"
+      label="تحديث التاريخ"
+      severity="secondary"
+      [outlined]="true"
       [disabled]="history.loading() || history.blocked()"
       (onClick)="history.reload()"
     />

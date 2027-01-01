@@ -75,6 +75,19 @@
   font-size: 0.8rem;
   text-decoration: none;
 }
+.actions > a.workflow-action {
+  min-block-size: 2.75rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.4rem;
+  background: var(--app-surface);
+  color: var(--app-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.actions > a.workflow-action:hover {
+  border-color: var(--app-primary);
+}
 nav.actions,
 .record-navigation {
   display: flex;
@@ -521,6 +534,11 @@ app-field-issue .field-error {
   border-radius: 0.4rem;
   margin-block: 0.8rem;
   background: var(--app-surface-subtle);
+}
+.picker-field.picker-trigger-only {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .picker-field span {
   font-size: 0.8rem;

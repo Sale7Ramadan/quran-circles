@@ -104,9 +104,8 @@ export function educationBody(
     fields.description = text(value.description);
     fields.dueDate = value.dueDate || null;
   } else {
-    if (kind === 'recitations') {
-      fields.rating = value.rating!;
-    } else fields.revisionText = text(value.contentText);
+    fields.rating = value.rating;
+    if (kind === 'revisions') fields.revisionText = text(value.contentText);
     fields.notes = text(value.notes);
     const previous =
       base && 'recitationAt' in base

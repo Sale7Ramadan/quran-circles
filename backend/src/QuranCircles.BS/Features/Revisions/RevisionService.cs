@@ -39,7 +39,7 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
                 CircleTeacherId = context.AssignmentId, CircleId = context.CircleId,
                 RevisionAt = input.RevisionAt.HasValue ? EducationTime.Microseconds(input.RevisionAt.Value.UtcDateTime) : now,
                 JuzNumber = input.JuzNumber, FromPage = input.FromPage, ToPage = input.ToPage,
-                RevisionText = EducationAccess.Text(input.RevisionText), Notes = EducationAccess.Text(input.Notes),
+                Rating = Rating(input.Rating), RevisionText = EducationAccess.Text(input.RevisionText), Notes = EducationAccess.Text(input.Notes),
                 CreatedAt = now, CreatedByUserId = actor.UserId
             };
             access.Validate(record.JuzNumber, record.FromPage, record.ToPage, record.RevisionAt, context, now, "المراجعة");
@@ -49,7 +49,7 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
                     AssignmentId: record.CircleTeacherId, CircleId: record.CircleId,
                     RevisionAt: record.RevisionAt, JuzNumber: record.JuzNumber,
                     FromPage: record.FromPage, ToPage: record.ToPage,
-                    RevisionText: record.RevisionText, Notes: record.Notes), ip, studentId);
+                    RevisionText: record.RevisionText, Notes: record.Notes, Rating: record.Rating), ip, studentId);
             await notifications.StageAsync(mosqueId, [new(studentId, record.Id, NotificationType.RevisionCreated)], ct);
             await work.SaveChangesAsync(ct);
             return RevisionMapping.Details(await records.GetAsync(actor, mosqueId, studentId, record.Id, false, ct)
@@ -82,6 +82,7 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
                     case "revisionAt":
                         if (value is not DateTimeOffset instant) throw new EducationException(EducationError.InvalidInput);
                         Set(key, record.RevisionAt, EducationTime.Microseconds(instant.UtcDateTime), v => record.RevisionAt = v); break;
+                    case "rating": Set(key, record.Rating, Rating(value), v => record.Rating = v); break;
                     case "revisionText": Set(key, record.RevisionText, Text(value), v => record.RevisionText = v); break;
                     case "notes": Set(key, record.Notes, Text(value), v => record.Notes = v); break;
                     default: throw new EducationException(EducationError.InvalidInput);
@@ -143,6 +144,12 @@ public sealed class RevisionService(IRevisionRepository records, EducationAccess
     }
 
     private static short RequiredShort(object? value) => value is short number ? number : throw new EducationException(EducationError.InvalidInput);
+    private static short? Rating(object? value) => value switch
+    {
+        null => null, short rating and >= 1 and <= 4 => rating,
+        _ => throw new EducationException(EducationError.InvalidInput, "اختر تقييماً صالحاً للمراجعة.")
+    };
+
     private static string? Text(object? value) => value switch
     {
         null => null, string text => EducationAccess.Text(text),

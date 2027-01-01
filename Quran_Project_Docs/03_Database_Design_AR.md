@@ -243,6 +243,7 @@ PK مركب؛ UNIQUE(UserId) لدور واحد كحد أقصى، الخدمة ت
 | `Gender` | `smallint` | required |
 | `BirthYear` | `smallint` | required |
 | `Country` | `varchar(100)` | اختياري؛ Trim والفراغ يصبح NULL |
+| `Governorate` | `varchar(50)` | اختياري؛ يقبل إحدى المحافظات السورية عند اختيار سوريا. تبدأ البيانات القديمة بلا محافظة. |
 | `EducationLevelId` | `integer` | required |
 | `CreatedAt` | `timestamptz` | required |
 | `UpdatedAt` | `timestamptz` | اختياري |

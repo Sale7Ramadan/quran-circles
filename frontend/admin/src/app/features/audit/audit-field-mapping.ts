@@ -86,6 +86,7 @@ export const actions: Partial<Record<number, string>> = {
 const fields: Record<string, string> = {
   name: 'الاسم',
   fullName: 'الاسم الكامل',
+  governorate: 'المحافظة',
   userName: 'اسم المستخدم',
   role: 'الدور',
   isActive: 'حالة التفعيل',

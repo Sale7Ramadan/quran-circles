@@ -549,6 +549,11 @@
           "rule": "?; Trim"
         },
         {
+          "name": "Governorate",
+          "type": "varchar(50)",
+          "rule": "?; Syrian governorate; validated with Country"
+        },
+        {
           "name": "EducationLevelId",
           "type": "integer",
           "rule": "required"

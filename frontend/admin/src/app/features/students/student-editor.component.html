@@ -186,7 +186,10 @@
                 name="educationLevelId"
                 [control]="form.controls.educationLevelId"
                 hint="اختر تحصيلاً دراسياً متاحاً."
-              /><small class="hint">يمكن إبقاء التحصيل الحالي الموقوف عند تعديل بيانات أخرى.</small>
+              />
+              @if (record()?.isEducationLevelActive === false) {
+                <small class="hint">يمكن إبقاء التحصيل الحالي الموقوف عند تعديل بيانات أخرى.</small>
+              }
             </div>
             <div>
               <label for="student-country"
@@ -206,6 +209,29 @@
                 hint="أدخل اسم بلد لا يتجاوز 100 محرف."
               />
             </div>
+            @if (showGovernorate()) {
+              <div>
+                <label for="student-governorate">
+                  المحافظة <span class="optional-label">(اختياري)</span>
+                </label>
+                <select
+                  id="student-governorate"
+                  formControlName="governorate"
+                  aria-describedby="student-governorate-error"
+                >
+                  <option value="">بدون محافظة</option>
+                  @for (governorate of governorates; track governorate) {
+                    <option [value]="governorate">{{ governorate }}</option>
+                  }
+                </select>
+                <app-field-issue
+                  target="student-governorate"
+                  name="governorate"
+                  [control]="form.controls.governorate"
+                  hint="اختر محافظة من القائمة أو اتركها فارغة."
+                />
+              </div>
+            }
             <div>
               <label for="student-phone">الهاتف <span class="optional-label">(اختياري)</span></label
               ><input

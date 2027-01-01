@@ -21,6 +21,27 @@ import { PatchStudent, Student, StudentFields } from './students.models';
 
 type StudentAction = 'toggle' | 'reset-password' | 'end' | 'reactivate';
 
+const syrianGovernorates = [
+  'الرقة',
+  'الحسكة',
+  'دير الزور',
+  'حلب',
+  'إدلب',
+  'حماة',
+  'حمص',
+  'اللاذقية',
+  'طرطوس',
+  'دمشق',
+  'ريف دمشق',
+  'درعا',
+  'السويداء',
+  'القنيطرة',
+];
+
+function isSyria(country: string): boolean {
+  return ['سوريا', 'سورية', 'syria'].includes(country.trim().toLowerCase());
+}
+
 @Component({
   selector: 'app-student-editor',
   imports: [
@@ -120,6 +141,7 @@ export class StudentEditorComponent {
     }),
     phoneNumber: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(20)] }),
     country: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
+    governorate: new FormControl('', { nonNullable: true }),
     birthYear: new FormControl<number | null>(null, {
       validators: [
         Validators.required,
@@ -133,6 +155,18 @@ export class StudentEditorComponent {
     }),
     gender: new FormControl<1 | 2 | null>(null),
     password: new FormControl('', { nonNullable: true }),
+  });
+  readonly governorates = syrianGovernorates;
+  private readonly country = toSignal(this.form.controls.country.valueChanges, {
+    initialValue: '',
+  });
+  readonly showGovernorate = computed(() => isSyria(this.country()));
+  private readonly governoratePreferenceKey = computed(() => {
+    const user = this.auth.user();
+    const mosque = this.mosque();
+    return user && mosque
+      ? 'quran-circles:student-governorate:' + user.userId + ':' + mosque.id
+      : null;
   });
   readonly password = new FormControl('', {
     nonNullable: true,
@@ -220,6 +254,7 @@ export class StudentEditorComponent {
       userName: value.userName,
       phoneNumber: value.phoneNumber.trim() || null,
       country: value.country.trim() || null,
+      governorate: isSyria(value.country) ? value.governorate || null : null,
       birthYear: value.birthYear!,
       educationLevelId: levelId,
     };
@@ -234,6 +269,8 @@ export class StudentEditorComponent {
           });
         },
         (created) => {
+          if (created.country && isSyria(created.country))
+            this.rememberGovernorate(created.governorate);
           this.ready.set(false);
           void this.router.navigate(['/students', created.id]);
         },
@@ -247,6 +284,7 @@ export class StudentEditorComponent {
     if (fields.motherName !== base.motherName) patch.motherName = fields.motherName;
     if (fields.birthYear !== base.birthYear) patch.birthYear = fields.birthYear;
     if (fields.country !== base.country) patch.country = fields.country;
+    if (fields.governorate !== base.governorate) patch.governorate = fields.governorate;
     if (fields.educationLevelId !== base.educationLevelId)
       patch.educationLevelId = fields.educationLevelId;
     if (fields.userName !== base.userName) patch.userName = fields.userName;
@@ -303,6 +341,27 @@ export class StudentEditorComponent {
     if (action === 'reactivate') return base.status === 2 && base.isActive;
     return this.canManage();
   }
+  private defaultGovernorate(): string {
+    const key = this.governoratePreferenceKey();
+    try {
+      const saved = key ? globalThis.localStorage?.getItem(key) : null;
+      if (saved === '' || (saved && syrianGovernorates.includes(saved))) return saved;
+    } catch {
+      // The form also works with browser storage disabled.
+    }
+    return 'الرقة';
+  }
+
+  private rememberGovernorate(governorate: string | null): void {
+    const key = this.governoratePreferenceKey();
+    if (!key) return;
+    try {
+      globalThis.localStorage?.setItem(key, governorate ?? '');
+    } catch {
+      // Saving the student does not depend on browser storage.
+    }
+  }
+
   private accept(value: Student | null) {
     this.record.set(value);
     this.form.reset({
@@ -311,7 +370,8 @@ export class StudentEditorComponent {
       motherName: value?.motherName ?? '',
       userName: value?.userName ?? '',
       phoneNumber: value?.phoneNumber ?? '',
-      country: value?.country ?? '',
+      country: value ? (value.country ?? '') : 'سوريا',
+      governorate: value ? (value.governorate ?? '') : this.defaultGovernorate(),
       birthYear: value?.birthYear ?? null,
       educationLevelId: value?.educationLevelId ?? null,
       gender: value?.gender ?? null,

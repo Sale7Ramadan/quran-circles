@@ -33,6 +33,7 @@ const student: Student = {
   gender: 1,
   birthYear: 2010,
   country: 'سوريا',
+  governorate: null,
   educationLevelId: 7,
   educationLevelName: 'ابتدائي',
   isEducationLevelActive: true,
@@ -189,6 +190,7 @@ function fillNew(view: StudentEditorComponent) {
     motherName: ' أم ',
     birthYear: 2010,
     country: '',
+    governorate: '',
     educationLevelId: 7,
     phoneNumber: '',
     gender: 2,
@@ -362,6 +364,7 @@ test('student creation sends required profile fields with null optionals and cle
     userName: 'new.student',
     birthYear: 2010,
     country: null,
+    governorate: null,
     phoneNumber: null,
     educationLevelId: 7,
     gender: 2,
@@ -719,4 +722,58 @@ test('new student accepts a plain username and an eight-character password with 
     'اسم المستخدم مستخدم. اختر اسماً آخر.',
   );
   assert.equal(view.write.status().blocked, false);
+});
+
+test('a new student defaults to Syria and Raqqa and reuses the last saved Syrian governorate', async () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const preferences = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => preferences.get(key) ?? null,
+      setItem: (key: string, value: string) => preferences.set(key, value),
+    },
+  });
+
+  try {
+    const first = fixture('MosqueAdmin', null);
+    const form = await freshEditor(first);
+    assert.equal(form.form.controls.country.value, 'سوريا');
+    assert.equal(form.form.controls.governorate.value, 'الرقة');
+    assert.equal(form.showGovernorate(), true);
+    fillNew(form);
+    form.form.patchValue({ country: 'سوريا', governorate: 'حلب', password: 'password123' });
+    form.save();
+    const request = first.requests.expectOne(path);
+    assert.equal(request.request.body.governorate, 'حلب');
+    assert.equal(preferences.size, 0);
+    request.flush({ ...student, governorate: 'حلب' }, { status: 201, statusText: 'Created' });
+
+    const second = fixture('MosqueAdmin', null);
+    const next = await freshEditor(second);
+    assert.equal(next.form.controls.governorate.value, 'حلب');
+    second.switchMosque();
+    await tick();
+    second.requests.expectOne(educationPath).flush(levels);
+    assert.equal(next.form.controls.governorate.value, 'الرقة');
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+});
+
+test('changing an existing student to another country clears the Syrian governorate', async () => {
+  const f = fixture();
+  const view = await editor(f, { ...student, governorate: 'الرقة' });
+  view.form.controls.country.setValue('لبنان');
+  assert.equal(view.showGovernorate(), false);
+  view.save();
+  const request = f.requests.expectOne(path + '/' + student.id);
+  assert.deepEqual(request.request.body, {
+    version: 'stamp-a',
+    country: 'لبنان',
+    governorate: null,
+  });
+  request.flush({ ...student, country: 'لبنان', governorate: null });
+  assert.equal(view.form.controls.governorate.value, '');
 });

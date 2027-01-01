@@ -8,6 +8,7 @@ export interface Student {
   gender: 1 | 2;
   birthYear: number;
   country: string | null;
+  governorate: string | null;
   educationLevelId: number;
   educationLevelName: string;
   isEducationLevelActive: boolean;
@@ -50,6 +51,7 @@ export interface StudentFields {
   motherName: string;
   birthYear: number;
   country: string | null;
+  governorate: string | null;
   educationLevelId: number;
   phoneNumber: string | null;
 }

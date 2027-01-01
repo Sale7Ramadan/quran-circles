@@ -10,6 +10,7 @@ public sealed class Student
     public StudentGender Gender { get; set; }
     public short BirthYear { get; set; }
     public string? Country { get; set; }
+    public string? Governorate { get; set; }
     public int EducationLevelId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

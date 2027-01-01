@@ -18,7 +18,8 @@ internal sealed class StudentRepository(QuranCirclesDbContext db) : IStudentRepo
         {
             Id = student.Id, UserId = user.Id, UserName = user.UserName!, FullName = student.FullName,
             FatherName = student.FatherName, MotherName = student.MotherName, Gender = student.Gender,
-            BirthYear = student.BirthYear, Country = student.Country, EducationLevelId = level.Id,
+            BirthYear = student.BirthYear, Country = student.Country, Governorate = student.Governorate,
+            EducationLevelId = level.Id,
             EducationLevelName = level.Name, IsEducationLevelActive = level.IsActive,
             PhoneNumber = user.PhoneNumber, IsActive = user.IsActive, CreatedAt = student.CreatedAt,
             UpdatedAt = user.UpdatedAt ?? student.UpdatedAt, Version = user.ConcurrencyStamp

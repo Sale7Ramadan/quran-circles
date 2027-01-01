@@ -22,6 +22,7 @@ internal sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.Property(s => s.FatherName).HasMaxLength(100).IsRequired();
         builder.Property(s => s.MotherName).HasMaxLength(100).IsRequired();
         builder.Property(s => s.Country).HasMaxLength(100);
+        builder.Property(s => s.Governorate).HasMaxLength(50);
         builder.Property(s => s.Gender).HasConversion<short>();
         builder.Property(s => s.Version).IsRowVersion();
         builder.HasIndex(s => s.UserId).IsUnique();

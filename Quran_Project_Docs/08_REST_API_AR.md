@@ -205,7 +205,7 @@ EducationLevels مركزي؛ API-14: GET/POST `/education-levels`، PATCH/DELETE
 
 تحتوي التفاصيل على `id,userId,userName,fullName,fatherName,motherName,gender,birthYear,country,educationLevelId,educationLevelName,isEducationLevelActive,phoneNumber,isActive,createdAt,updatedAt,version,membershipId,mosqueId,status,joinedAt,endedAt`. لا تعرض أسرار الحساب أو entities مباشرة. ينجز StudentMapping التحويل إلى DTO. لا تختار ترويسة أو query معرّف صاحب الملف الذاتي.
 
-الاسم حتى 200 محرف، واسما الأب والأم حتى 100، وكلها مطلوبة وتنظف أطرافها. سنة الميلاد من 1900 حتى السنة الحالية في UTC دون حد عمر أدنى. Country نص اختياري حتى 100 محرف، والهاتف اختياري حتى 20؛ الفراغ أو null يمسح الحقل الاختياري. Gender قيمته 1 ذكر أو 2 أنثى عند الإنشاء والفلترة، ولا يغيره PATCH الحالي.
+الاسم حتى 200 محرف، واسما الأب والأم حتى 100، وكلها مطلوبة وتنظف أطرافها. سنة الميلاد من 1900 حتى السنة الحالية في UTC دون حد عمر أدنى. Country نص اختياري حتى 100 محرف، وGovernorate اختياري حتى 50 محرفاً ويقبل إحدى محافظات سوريا إذا كان البلد سوريا. تغيير البلد إلى بلد آخر يمسح المحافظة. في الموقع يبدأ نموذج الطالب الجديد بسوريا والمحافظة الرقة أو آخر محافظة سورية حفظها المدير لهالجامع في نفس المتصفح. الهاتف اختياري حتى 20؛ الفراغ أو null يمسح الحقل الاختياري. Gender قيمته 1 ذكر أو 2 أنثى عند الإنشاء والفلترة، ولا يغيره PATCH الحالي.
 
 يسمح PATCH بتغيير `fullName,fatherName,motherName,birthYear,country,educationLevelId,userName,phoneNumber`. المفتاح Version مطلوب، نص ConcurrencyStamp من الحساب كما قُرئ، ويقبل null للحساب القديم ذي الختم الفارغ. يتجدد الختم عند أي تعديل فعلي للملف أو الحساب، ويرفض التعديل القديم 409. يحتفظ الحقل الغائب بقيمته، ولا يُمسح الحقل المطلوب بـ null. لا يسمح بتعيين الدور أو الحالة أو الجامع أو المعرفات أو كلمة المرور عبر PATCH.
 

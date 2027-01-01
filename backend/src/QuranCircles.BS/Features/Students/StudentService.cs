@@ -21,6 +21,12 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
     IMosqueRepository mosques, IEducationLevelRepository levels, ISessionRepository sessions,
     AuditService audit, IUnitOfWork work, ICurrentUser current, TimeProvider clock, EnrollmentService enrollments)
 {
+    private static readonly HashSet<string> SyrianGovernorates = new(StringComparer.Ordinal)
+    {
+        "دمشق", "ريف دمشق", "حلب", "إدلب", "حمص", "حماة", "اللاذقية", "طرطوس",
+        "درعا", "السويداء", "القنيطرة", "دير الزور", "الحسكة", "الرقة"
+    };
+
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     public async Task<StudentListResponse> ListAsync(Guid mosqueId, int page, int pageSize, string? search,
@@ -60,12 +66,14 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
             if (await mosques.LockAsync(scope, mosqueId, ct) is null) throw new StudentException(StudentError.Missing);
             if (input.Gender is not (1 or 2) || input.CircleId == Guid.Empty)
                 throw new StudentException(StudentError.InvalidInput);
+            var country = Country(input.Country);
             var student = new Student
             {
                 Id = Guid.NewGuid(), FullName = Name(input.FullName, 200),
                 FatherName = Name(input.FatherName, 100), MotherName = Name(input.MotherName, 100),
                 Gender = (StudentGender)input.Gender, BirthYear = BirthYear(input.BirthYear),
-                Country = Country(input.Country), EducationLevelId = input.EducationLevelId, CreatedAt = Now
+                Country = country, Governorate = Governorate(country, input.Governorate),
+                EducationLevelId = input.EducationLevelId, CreatedAt = Now
             };
             await CheckLevelAsync(student.EducationLevelId, ct);
             var user = new ApplicationUser
@@ -89,7 +97,8 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
                     ["userId"] = user.Id, ["userName"] = user.UserName, ["fullName"] = student.FullName,
                     ["fatherName"] = student.FatherName, ["motherName"] = student.MotherName,
                     ["gender"] = input.Gender, ["birthYear"] = student.BirthYear, ["country"] = student.Country,
-                    ["educationLevelId"] = student.EducationLevelId, ["phoneNumber"] = user.PhoneNumber,
+                    ["governorate"] = student.Governorate, ["educationLevelId"] = student.EducationLevelId,
+                    ["phoneNumber"] = user.PhoneNumber,
                     ["membershipId"] = membership.Id, ["joinedAt"] = membership.JoinedAt, ["status"] = 1
                 });
             await work.SaveChangesAsync(ct);
@@ -123,6 +132,8 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
             var after = new Dictionary<string, object?>();
             foreach (var (field, value) in changes)
             {
+                // Resolve the governorate after applying any country change.
+                if (field == "governorate") continue;
                 object? oldValue = field switch
                 {
                     "fullName" => student.FullName,
@@ -160,6 +171,15 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
                     case "userName": user.UserName = (string?)newValue; break;
                     case "phoneNumber": user.PhoneNumber = (string?)newValue; break;
                 }
+            }
+            var governorate = changes.TryGetValue("governorate", out var requestedGovernorate)
+                ? Governorate(student.Country, requestedGovernorate as string)
+                : IsSyria(student.Country) ? student.Governorate : null;
+            if (governorate != student.Governorate)
+            {
+                before["governorate"] = student.Governorate;
+                after["governorate"] = governorate;
+                student.Governorate = governorate;
             }
             if (after.Count > 0)
             {
@@ -212,6 +232,18 @@ public sealed class StudentService(IStudentRepository students, IAccountReposito
         var country = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         if (country?.Length > 100) throw new StudentException(StudentError.InvalidInput);
         return country;
+    }
+
+    private static bool IsSyria(string? country) =>
+        country is "سوريا" or "سورية" || string.Equals(country, "Syria", StringComparison.OrdinalIgnoreCase);
+
+    private static string? Governorate(string? country, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var governorate = value.Trim();
+        if (!IsSyria(country) || !SyrianGovernorates.Contains(governorate))
+            throw new StudentException(StudentError.InvalidInput, "اختر محافظة من القائمة أو اتركها فارغة.", "governorate");
+        return governorate;
     }
 
     private async Task<T> InTransactionAsync<T>(Func<Task<T>> operation, CancellationToken ct)

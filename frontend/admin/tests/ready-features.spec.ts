@@ -64,6 +64,7 @@ const student: Student = {
   gender: 1,
   birthYear: 2010,
   country: 'سوريا',
+  governorate: null,
   educationLevelId: 7,
   educationLevelName: 'ابتدائي',
   isEducationLevelActive: true,

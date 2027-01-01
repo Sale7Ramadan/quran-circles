@@ -33,7 +33,8 @@ internal sealed record TeacherMembershipAudit(Guid? TeacherId = null, DateTime? 
     DateTime? EndedAt = null, Guid? EndedByUserId = null) : AuditValues;
 
 internal sealed record StudentAudit(Guid? UserId = null, string? UserName = null, string? FullName = null,
-    int? Gender = null, int? BirthYear = null, string? Country = null, int? EducationLevelId = null,
+    int? Gender = null, int? BirthYear = null, string? Country = null,
+    string? Governorate = null, int? EducationLevelId = null,
     Guid? MembershipId = null, DateTime? JoinedAt = null, int? Status = null) : AuditValues;
 
 internal sealed record StudentMembershipAudit(int? Status = null, DateTime? EndedAt = null,

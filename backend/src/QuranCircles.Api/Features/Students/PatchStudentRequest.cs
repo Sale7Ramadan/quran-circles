@@ -39,6 +39,12 @@ public sealed class PatchStudentRequest
         get => changes.GetValueOrDefault("country") as string;
         init => changes["country"] = value;
     }
+    [MaxLength(50)]
+    public string? Governorate
+    {
+        get => changes.GetValueOrDefault("governorate") as string;
+        init => changes["governorate"] = value;
+    }
     [Range(1, int.MaxValue)]
     public int? EducationLevelId
     {

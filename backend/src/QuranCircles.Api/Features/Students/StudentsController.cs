@@ -26,7 +26,8 @@ public sealed class StudentsController(StudentService students, StudentMembershi
     {
         var created = await students.CreateAsync(mosqueId, new CreateStudent(request.UserName,
             request.Password, request.FullName, request.FatherName, request.MotherName, request.Gender,
-            request.BirthYear, request.Country, request.EducationLevelId, request.PhoneNumber, request.CircleId),
+            request.BirthYear, request.Country, request.Governorate, request.EducationLevelId,
+            request.PhoneNumber, request.CircleId),
             HttpContext.Connection.RemoteIpAddress, ct);
         return CreatedAtAction(nameof(Get), new { mosqueId, studentId = created.Id }, created);
     }

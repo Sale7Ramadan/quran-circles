@@ -11,6 +11,7 @@ public sealed record StudentAccount
     public StudentGender Gender { get; init; }
     public short BirthYear { get; init; }
     public string? Country { get; init; }
+    public string? Governorate { get; init; }
     public int EducationLevelId { get; init; }
     public string EducationLevelName { get; init; } = "";
     public bool IsEducationLevelActive { get; init; }

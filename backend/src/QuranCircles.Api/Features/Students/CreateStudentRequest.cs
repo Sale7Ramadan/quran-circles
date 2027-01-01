@@ -22,6 +22,8 @@ public sealed class CreateStudentRequest
     public short BirthYear { get; init; }
     [MaxLength(100)]
     public string? Country { get; init; }
+    [MaxLength(50)]
+    public string? Governorate { get; init; }
     [Range(1, int.MaxValue)]
     public int EducationLevelId { get; init; }
     [MaxLength(20)]

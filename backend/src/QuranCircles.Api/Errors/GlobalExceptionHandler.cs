@@ -134,7 +134,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 StudentError.Conflict => 409,
                 _ => 400
             };
-            await ApiProblemDetails.WriteAsync(httpContext, studentFailure.SafeTitle);
+            await ApiProblemDetails.WriteAsync(httpContext, studentFailure.SafeTitle, studentFailure.Field);
             return true;
         }
 
@@ -184,7 +184,6 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 AccountError.Conflict => 409,
                 AccountError.PasswordRejected => 400,
                 AccountError.InvalidInput => 400,
-                AccountError.PasswordCheckUnavailable => 503,
                 _ => 500
             };
             if (failure.Error == AccountError.Unauthorized)

@@ -77,7 +77,6 @@ public static class DependencyInjection
             .AddPasswordValidator<PasswordValidator>()
             .AddUserValidator<UserNameValidator>();
 
-        services.AddSingleton<IPwnedPasswordChecker, PwnedPasswordChecker>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAccountRepository, IdentityAccountRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();

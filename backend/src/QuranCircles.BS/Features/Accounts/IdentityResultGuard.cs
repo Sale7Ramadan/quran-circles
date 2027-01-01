@@ -9,10 +9,6 @@ internal static class IdentityResultGuard
         if (result.Succeeded) return;
         throw result.Errors.First().Code switch
         {
-            "PasswordCheckUnavailable" => new AccountException(AccountError.PasswordCheckUnavailable,
-                "تعذّر فحص كلمة المرور حالياً. أعد المحاولة لاحقاً."),
-            "CompromisedPassword" => new AccountException(AccountError.PasswordRejected,
-                "كلمة المرور شائعة أو ظهرت في تسريب سابق. اختر كلمة أخرى.", passwordField),
             "PasswordMismatch" => new AccountException(AccountError.PasswordRejected,
                 "كلمة المرور الحالية غير صحيحة.", "currentPassword"),
             "PasswordTooShort" or "PasswordLength" => new AccountException(AccountError.PasswordRejected,

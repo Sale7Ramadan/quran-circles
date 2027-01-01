@@ -1,0 +1,23 @@
+// Opt-in via --init-script. Only redirect the Google Maven repository for this invocation.
+def useMirror = { repos ->
+    repos.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).all { repo ->
+        if (repo.url?.host in ['dl.google.com', 'maven.google.com']) {
+            repo.url = uri('https://maven.aliyun.com/repository/google')
+            repo.content {
+                includeGroupByRegex('androidx(\\..*)?')
+                includeGroupByRegex('com\\.android(\\..*)?')
+                includeGroupByRegex('com\\.google\\.(android|firebase|testing|mlkit|gms|ar|play|prefab)(\\..*)?')
+                includeGroupByRegex('android\\..*')
+                includeGroup('org.chromium.net')
+            }
+        }
+    }
+}
+beforeSettings { s ->
+    useMirror(s.pluginManagement.repositories)
+    useMirror(s.dependencyResolutionManagement.repositories)
+}
+beforeProject { p ->
+    useMirror(p.repositories)
+    useMirror(p.buildscript.repositories)
+}

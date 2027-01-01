@@ -24,6 +24,15 @@ android {
         versionName = flutter.versionName
     }
 
+    // Only the opt-in phone build needs the public development certificate for native audio.
+    if (providers.gradleProperty("localPhone").orNull == "true") {
+        sourceSets.getByName("debug") {
+            manifest.srcFile("src/localPhone/AndroidManifest.xml")
+            res.srcDir("src/localPhone/res")
+            res.srcDir(rootProject.layout.buildDirectory.dir("phone-res").get().asFile)
+        }
+    }
+
     // Production signing is configured at deployment.
 }
 

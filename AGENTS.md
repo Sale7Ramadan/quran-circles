@@ -17,7 +17,7 @@
 - معاملات واتساق، قيود DB والتزامن حيث تقرر؛ لا N+1 أو loading غير لازم. لا Commit مستقل في Notification Service. المعاملة التعليمية تشمل Audit وNotification وOutbox، وFCM خارج الطلب والمعاملة. إشعار للولي المؤهل فقط؛ لا بيانات طالب في push. Polling 10s، بقية القواعد في 10.
 - Local Storage وفق 11؛ لا عرض مباشر للمجلد، احترم صلاحية المورد والنشر.
 - نطاق التشغيل جامع واحد لكل VPS مستقلة، Backend واحدة وPostgreSQL واحدة وتخزين محلي، مع الإبقاء على تصميم عزل الجوامع. KISS/YAGNI وSOLID دون إفراط. لا Redis أو broker أو Kubernetes أو microservices أو طبقات إضافية أو worker مستقل للملفات إلا قرار صريح لاحق.
-- Angular للإدارة (12) وFlutter Android لبقية الأدوار والزائر (13)، عربي RTL. لا مكتبة إضافية دون حاجة فعلية؛ PrimeNG + Bootstrap + Tailwind + CSS/SCSS، Flutter MVVM مبسطة.
+- Angular للإدارة (12) وFlutter Android لبقية الأدوار والزائر (13)، عربي RTL. لا مكتبة إضافية دون حاجة فعلية؛ PrimeNG + Bootstrap + Tailwind + CSS/SCSS، Flutter بنمط Feature-First + MVVM + Repository وفق الوثيقة 13. افصل العرض وWidgets عن ViewModel وRepository وAPI Service وModels. راجع shared/widgets وshared/theme قبل إنشاء عنصر جديد. حمّل البيانات عند الحاجة وقلّل إعادة البناء وألغِ القراءات القديمة. لا تضف طبقة UseCase تلقائياً.
 - DEP-01..02 و14 مرجع النشر والنسخ الاحتياطي. لا أسرار في Git أو logs؛ لا تعرض بيانات الأطفال خارج الصلاحيات.
 
 ## طريقة العمل مع عبدالله

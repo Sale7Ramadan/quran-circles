@@ -1,5 +1,6 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory,ParameterSetName='Attendance')][string]$RollbackSql,
+  [Parameter(Mandatory,ParameterSetName='Mobile')][switch]$MobileOnly,
   [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly,
   [Parameter(Mandatory,ParameterSetName='Contract')][switch]$ApiContract,
   [Parameter(Mandatory,ParameterSetName='Audit')][string]$AuditRollbackSql)
@@ -15,6 +16,7 @@ function PrivateValue {[Convert]::ToBase64String([Security.Cryptography.RandomNu
 function LocalPort {$listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0);$listener.Start();$port=$listener.LocalEndpoint.Port;$listener.Stop();$port}
 function Sql([string]$query){$query | & "$pg/psql.exe" -X -qAt -v ON_ERROR_STOP=1}
 $environmentNames=@('PGUSER','PGHOST','PGPORT','PGDATABASE','PGCLIENTENCODING','PGPASSWORD','PROBE_LOGIN','DOTNET_ENVIRONMENT','ASPNETCORE_ENVIRONMENT','DOTNET_CLI_HOME','DOTNET_CLI_TELEMETRY_OPTOUT','ConnectionStrings__QuranCircles','Auth__SigningKey','Auth__PreviousSigningKey','DevelopmentAdmin__Password','ASPNETCORE_URLS','Auth__WebOrigin')
+if ($MobileOnly) { $environmentNames += @('F01_TEACHER','F01_STUDENT','F01_GUARDIAN') }
 $previousEnvironment=@{}
 foreach($name in $environmentNames){$previousEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
 $env:PGUSER='postgres';$env:PGHOST='127.0.0.1';$env:PGPORT=LocalPort;$env:PGDATABASE='postgres';$env:PGCLIENTENCODING='UTF8'
@@ -115,6 +117,23 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   if ($ApiContract) {
     . "$PSScriptRoot/api-contract-checks.ps1"
     Write-Output "PASS: $checks assertions in API contract workflow"
+    return
+  }
+  if ($MobileOnly) {
+    $env:F01_TEACHER=$tp
+    $env:F01_STUDENT=$sp
+    $env:F01_GUARDIAN=$gp
+    $cert=Get-ChildItem Cert:\CurrentUser\My | Where-Object {
+      $_.Subject -eq 'CN=localhost' -and $_.NotAfter -gt (Get-Date) -and
+      $_.Extensions.Oid.Value -contains '1.3.6.1.4.1.311.84.1.1'
+    } | Sort-Object NotAfter -Descending | Select-Object -First 1
+    if (!$cert) { throw 'Missing localhost ASP.NET Core development certificate.' }
+    $der=[Convert]::ToBase64String($cert.RawData)
+    Push-Location (Join-Path $base 'frontend/mobile')
+    try {
+      flutter.bat --no-version-check test --no-pub --reporter expanded "--dart-define=API_ORIGIN=$origin" "--dart-define=LOCAL_CERT_DER=$der" verification/live_contract.dart
+      if ($LASTEXITCODE -ne 0) { throw 'Flutter contract failed' }
+    } finally { Pop-Location }
     return
   }
   if ($AuditRollbackSql) {

@@ -24,8 +24,16 @@ class Section {
   final List<LessonFile> files;
 }
 
+enum LessonFileType { image, audio, unsupported }
+
 class LessonFile {
-  LessonFile.from(Json row) : id = row['id'], type = row['fileType'];
+  LessonFile.from(Json row)
+    : id = row['id'],
+      type = switch (row['fileType']) {
+        'image' || 1 => LessonFileType.image,
+        'audio' || 2 => LessonFileType.audio,
+        _ => LessonFileType.unsupported,
+      };
   final String id;
-  final int type;
+  final LessonFileType type;
 }

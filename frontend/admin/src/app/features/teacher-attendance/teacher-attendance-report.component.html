@@ -1,0 +1,132 @@
+<div class="heading">
+  <div>
+    <h1>حضور المعلّمين</h1>
+    <p>{{ context.selected()?.name }}</p>
+  </div>
+  <a class="teacher-report-link" routerLink="/reports">التقارير</a>
+</div>
+
+@if (!owner()) {
+  <section class="panel">
+    <h2>اختر جامعاً لعرض حضور المعلّمين</h2>
+    <a class="teacher-report-link" routerLink="/mosques">اختيار الجامع</a>
+  </section>
+} @else {
+  <nav class="periods" aria-label="فترة التقرير">
+    @for (option of periods; track option.id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="state().period === option.id"
+        (click)="period(option.id)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </nav>
+
+  <app-request-feedback [failure]="options.failure()" />
+  @if (options.failure()) {
+    <button type="button" class="teacher-report-link" (click)="options.reload()">
+      إعادة تحميل قائمة المعلّمين
+    </button>
+  }
+  <form class="filters" (ngSubmit)="applyDate()">
+    <label>
+      تاريخ التقرير
+      <input
+        name="date"
+        type="date"
+        min="1900-01-01"
+        [max]="today()"
+        required
+        [ngModel]="dateInput()"
+        (ngModelChange)="dateInput.set($event)"
+      />
+    </label>
+    <button type="submit" class="primary">عرض التاريخ</button>
+    <label>
+      المعلّم
+      <select name="teacher" [ngModel]="state().teacherId" (ngModelChange)="teacher($event)">
+        <option value="">كل المعلّمين</option>
+        @for (teacher of options.value()?.teachers ?? []; track teacher.id) {
+          <option [value]="teacher.id">{{ teacher.name }}</option>
+        }
+      </select>
+    </label>
+  </form>
+
+  @if (read.loading()) {
+    <p role="status">عم نحمّل التقرير…</p>
+  }
+  <app-request-feedback [failure]="read.failure()" />
+  @if (read.failure()) {
+    <button type="button" class="teacher-report-link" (click)="read.reload()">
+      إعادة المحاولة
+    </button>
+  }
+
+  @if (read.value(); as report) {
+    <section class="panel">
+      <h2>
+        <bdi>{{ report.from }}</bdi>
+        @if (report.from !== report.to) {
+          <span> إلى </span><bdi>{{ report.to }}</bdi>
+        }
+      </h2>
+      <dl class="totals">
+        <div>
+          <dt>تسجيلات الحضور</dt>
+          <dd>{{ report.recorded }}</dd>
+        </div>
+        <div>
+          <dt>مواعيد بلا تسجيل</dt>
+          <dd>{{ report.unrecorded }}</dd>
+        </div>
+      </dl>
+      @if (report.items.length === 0) {
+        <p>ما في مواعيد أو تسجيلات حضور ضمن هالفترة.</p>
+      } @else {
+        <div class="scroll-table" tabindex="0" role="region" aria-label="جدول حضور المعلّمين">
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">التاريخ</th>
+                <th role="columnheader" scope="col">المعلّم</th>
+                <th role="columnheader" scope="col">الحلقة</th>
+                <th role="columnheader" scope="col">الحضور</th>
+                <th role="columnheader" scope="col">موضوع الدرس</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (row of report.items; track $index) {
+                <tr role="row">
+                  <td role="cell">
+                    <span class="compact-label" aria-hidden="true">التاريخ</span
+                    ><bdi>{{ row.date }}</bdi>
+                  </td>
+                  <td role="cell">
+                    <span class="compact-label" aria-hidden="true">المعلّم</span
+                    ><span>{{ row.teacherName }}</span>
+                  </td>
+                  <td role="cell">
+                    <span class="compact-label" aria-hidden="true">الحلقة</span
+                    ><span>{{ row.circleName }}</span>
+                  </td>
+                  <td role="cell">
+                    <span class="compact-label" aria-hidden="true">الحضور</span
+                    ><span>{{ row.submittedAt ? 'حاضر' : 'لم يسجّل' }}</span>
+                  </td>
+                  <td role="cell">
+                    <span class="compact-label" aria-hidden="true">موضوع الدرس</span
+                    ><span>{{ row.lessonTopic ?? '—' }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-page-controls [page]="page()" [disabled]="read.loading()" (changed)="turn($event)" />
+      }
+    </section>
+  }
+}

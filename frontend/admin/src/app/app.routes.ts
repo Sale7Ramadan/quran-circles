@@ -28,6 +28,14 @@ export const routes: Routes = [
           import('./features/audit/audit.component').then((m) => m.AuditComponent),
       },
       {
+        path: 'reports/teacher-attendance',
+        title: 'حضور المعلّمين | حلقات القرآن',
+        loadComponent: () =>
+          import('./features/teacher-attendance/teacher-attendance-report.component').then(
+            (m) => m.TeacherAttendanceReportComponent,
+          ),
+      },
+      {
         path: 'reports',
         title: 'التقارير | حلقات القرآن',
         loadComponent: () =>

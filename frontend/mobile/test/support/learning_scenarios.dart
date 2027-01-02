@@ -124,13 +124,17 @@ Object? _study(RequestOptions request) {
     ]),
     'library/categories/1/contents' => _page([lesson]),
     'library/contents/l' => lesson,
+    'library/attachments/image/file' => base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=',
+    ),
     'library/contents/l/sections' => [
       {
         'title': 'الإظهار الحلقي',
         'body':
             'تُظهر النون الساكنة والتنوين إذا جاء بعدهما حرف من حروف الحلق.',
         'attachments': [
-          {'id': 'audio', 'fileType': 2},
+          {'id': 'image', 'fileType': 'image'},
+          {'id': 'audio', 'fileType': 'audio'},
         ],
       },
     ],
@@ -569,6 +573,49 @@ void learningScenarios() {
     );
     expect(paths.last, 'notifications');
   });
+  testWidgets('teacher submits today and returns to a saved receipt', (
+    tester,
+  ) async {
+    const path = 'mosques/m/circles/c/teacher-attendance/today';
+    String? sent;
+    final fixture = Fixture()
+      ..respond = (request) {
+        if (request.path != path) return _study(request);
+        if (request.method == 'POST') {
+          final data = request.data as Map;
+          expect(data['date'], '2027-01-02');
+          sent = data['lessonTopic'] as String;
+        }
+        return {
+          'date': '2027-01-02',
+          'canSubmit': sent == null,
+          'lessonTopic': sent,
+          'submittedAt': sent == null ? null : '2027-01-02T09:00:00Z',
+        };
+      };
+
+    await fixture.open(tester, size: const Size(320, 660));
+    await fixture.login(tester, account: false);
+    await tap(tester, 'حلقة الفجر');
+    await tap(tester, 'سجّل حضوري');
+    await tester.enterText(find.byType(TextField), '  مخارج الحروف  ');
+    await tap(tester, 'إرسال الحضور');
+    expect(sent, 'مخارج الحروف');
+    expect(
+      find.text('تم تسجيل حضورك وإرسال موضوع الدرس للإدارة.'),
+      findsOneWidget,
+    );
+    await snapshot(tester, 'teacher-check-in');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tap(tester, 'سجّل حضوري');
+    expect(find.text('إرسال الحضور'), findsNothing);
+    expect(
+      fixture.requests.where((r) => r.path == path && r.method == 'POST'),
+      hasLength(1),
+    );
+  });
+
   testWidgets('guest reads a published lesson without a session or autoplay', (
     tester,
   ) async {
@@ -588,5 +635,14 @@ void learningScenarios() {
       isTrue,
     );
     await snapshot(tester, 'lesson');
+    final enlarge = find.descendant(
+      of: find.byTooltip('تكبير الصورة'),
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(enlarge);
+    await tester.tap(enlarge);
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(find.text('صورة الدرس'), findsOneWidget);
   });
 }

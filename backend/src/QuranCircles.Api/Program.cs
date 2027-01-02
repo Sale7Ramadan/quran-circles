@@ -6,6 +6,7 @@ using QuranCircles.Api.Authentication;
 using QuranCircles.Api.Bootstrap;
 using QuranCircles.Api.Errors;
 using QuranCircles.Api.Features.Notifications;
+using QuranCircles.Api.Features.PrayerTimes;
 using QuranCircles.BS;
 using QuranCircles.BS.Features.Auth;
 using QuranCircles.BS.Features.Notifications;
@@ -34,6 +35,7 @@ builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser
 builder.Services.AddAccountAuthentication();
 builder.Services.AddAccountLimits();
 builder.AddImages();
+builder.AddPrayerTimes();
 builder.Services.Configure<NotificationDispatchOptions>(builder.Configuration.GetSection("Notifications"));
 builder.Services.AddSingleton<IFcmSender, FirebaseFcmSender>();
 builder.Services.AddHostedService<NotificationWorker>();

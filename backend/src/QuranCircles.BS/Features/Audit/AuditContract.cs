@@ -91,6 +91,7 @@ internal static class AuditContract
         AuditAction.RecitationDeleted or AuditAction.RevisionDeleted or
             AuditAction.HomeworkDeleted or AuditAction.ExaminationDeleted => typeof(DeletionAudit),
         AuditAction.CircleSessionCreated => typeof(SessionAudit),
+        AuditAction.TeacherCheckInRecorded => typeof(SessionAudit),
         AuditAction.AttendanceCreated or AuditAction.AttendanceUpdated or
             AuditAction.AttendanceDeleted => typeof(AttendanceAudit),
         AuditAction.ExaminationCreated or AuditAction.ExaminationUpdated => typeof(ExamAudit),

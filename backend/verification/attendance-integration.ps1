@@ -3,7 +3,8 @@ param([Parameter(Mandatory)][string]$SchemaSql, [Parameter(Mandatory,ParameterSe
   [Parameter(Mandatory,ParameterSetName='Mobile')][switch]$MobileOnly,
   [Parameter(Mandatory,ParameterSetName='Reports')][switch]$ReportsOnly,
   [Parameter(Mandatory,ParameterSetName='Contract')][switch]$ApiContract,
-  [Parameter(Mandatory,ParameterSetName='Audit')][string]$AuditRollbackSql)
+  [Parameter(Mandatory,ParameterSetName='Audit')][string]$AuditRollbackSql,
+  [Parameter(Mandatory,ParameterSetName='TeacherAttendance')][string]$TeacherAttendanceRollbackSql, [ValidateSet('Debug','Release')][string]$BuildConfiguration = 'Debug')
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 $base=Join-Path $PSScriptRoot '../..'
@@ -43,7 +44,7 @@ function Send($client,[string]$method,[string]$route,[int]$status,$body=$null,[s
   if($csrf){$request.Headers.Add('X-CSRF-Token',$csrf)}
   if($null-ne $body){$request.Content=[Net.Http.StringContent]::new(($body|ConvertTo-Json -Compress),[Text.Encoding]::UTF8,'application/json')}
   $response=$client.SendAsync($request).GetAwaiter().GetResult()
-  if([int]$response.StatusCode-ne $status){throw "HTTP $method expected $status, got $([int]$response.StatusCode)"}
+  if([int]$response.StatusCode-ne $status){throw "HTTP $method $route expected $status, got $([int]$response.StatusCode)"}
   if($status-eq 204){return}
   return $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json
 }
@@ -65,8 +66,8 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   & "$pg/psql.exe" @sqlArgs > "$tempdir/schema.log" 2>&1
   Check ((Sql 'SELECT count(*) FROM "AspNetUsers"')-eq 0) 'isolated database starts empty'
   Push-Location $api
-  try{& dotnet bin/Debug/net11.0/QuranCircles.Api.dll bootstrap-superadmin > "$tempdir/bootstrap.log" 2>&1}finally{Pop-Location}
-  $apiProc=Start-Process -FilePath (Get-Command dotnet.exe).Source -WindowStyle Hidden -WorkingDirectory $api -ArgumentList @('bin/Debug/net11.0/QuranCircles.Api.dll') -RedirectStandardOutput "$tempdir/api.log" -RedirectStandardError "$tempdir/api.err" -PassThru
+  try{& dotnet bin/$BuildConfiguration/net11.0/QuranCircles.Api.dll bootstrap-superadmin > "$tempdir/bootstrap.log" 2>&1}finally{Pop-Location}
+  $apiProc=Start-Process -FilePath (Get-Command dotnet.exe).Source -WindowStyle Hidden -WorkingDirectory $api -ArgumentList @("bin/$BuildConfiguration/net11.0/QuranCircles.Api.dll") -RedirectStandardOutput "$tempdir/api.log" -RedirectStandardError "$tempdir/api.err" -PassThru
   for($i=0;$i-lt 100;$i++){if($apiProc.HasExited){throw 'API stopped'};if((Get-Content -Raw "$tempdir/api.log")-match 'Now listening'){break};Start-Sleep -Milliseconds 150}
   $sa=NewClient;$csrf=(Send $sa GET '/api/v1/auth/csrf-token' 200).token
   $token=(Send $sa POST '/api/v1/auth/login' 200 @{userName='admin';password=$adminPassword} '' $csrf).accessToken
@@ -147,6 +148,11 @@ CREATE ROLE probe_app LOGIN PASSWORD :'pw';"
   if ($AuditRollbackSql) {
     . "$PSScriptRoot/audit-checks.ps1"
     Write-Output "PASS: $checks assertions in audit workflow"
+    return
+  }
+  if ($TeacherAttendanceRollbackSql) {
+    . "$PSScriptRoot/teacher-attendance-checks.ps1"
+    Write-Output "PASS: $checks assertions in teacher attendance workflow"
     return
   }
   if ($ReportsOnly) {

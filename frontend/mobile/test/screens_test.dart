@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_circles/app.dart';
 import 'package:quran_circles/core/network/api_client.dart';
+import 'package:quran_circles/features/prayer_times/services/prayer_location.dart';
 import 'support/memory_store.dart';
 
 part 'support/learning_scenarios.dart';
@@ -200,6 +201,112 @@ void main() {
       expect(find.text('حلقات القرآن'), findsOneWidget);
     });
   }
+  testWidgets('guest can open local prayer times with a 12-hour clock', (
+    tester,
+  ) async {
+    const location = MethodChannel('quran_circles/prayer_location');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(location, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(location, null));
+    final f = Fixture()
+      ..respond = (request) => request.path == 'prayer-times/today'
+          ? {
+              'city': 'الرقة',
+              'date': '2027-01-02',
+              'fajr': '06:00:00',
+              'sunrise': '07:35:00',
+              'dhuhr': '12:28:00',
+              'asr': '15:03:00',
+              'maghrib': '17:21:00',
+              'isha': '18:51:00',
+            }
+          : null;
+    await f.open(tester, size: const Size(320, 660));
+    await tap(tester, 'تصفّح المكتبة كزائر');
+    expect(f.requests.map((r) => r.path), ['library/categories']);
+    await tap(tester, 'مواقيت الصلاة');
+    expect(find.text('الرقة'), findsWidgets);
+    expect(find.text('الفجر'), findsOneWidget);
+    final localizations = MaterialLocalizations.of(
+      tester.element(find.text('الفجر')),
+    );
+    expect(
+      find.text(
+        localizations.formatTimeOfDay(const TimeOfDay(hour: 15, minute: 3)),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('15:03'), findsNothing);
+    expect(f.requests.last.headers.containsKey('Authorization'), isFalse);
+    await snapshot(tester, 'prayer-times-320');
+  });
+
+  testWidgets(
+    'prayer location resolves on device and manual province changes the request',
+    (tester) async {
+      const location = MethodChannel('quran_circles/prayer_location');
+      String? selected;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(location, (call) async {
+        switch (call.method) {
+          case 'selected':
+            return selected;
+          case 'locate':
+            return {'latitude': 33.51381, 'longitude': 36.27653};
+          case 'select':
+            selected = (call.arguments as Map)['governorate'] as String?;
+            return null;
+          default:
+            return null;
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(location, null));
+      final boundaries = ByteData.sublistView(
+        File(prayerBoundariesAsset).readAsBytesSync(),
+      );
+      messenger.setMockMessageHandler('flutter/assets', (key) async {
+        if (const StringCodec().decodeMessage(key) == prayerBoundariesAsset) {
+          return boundaries;
+        }
+        return messenger.delegate.send('flutter/assets', key);
+      });
+      addTearDown(
+        () => messenger.setMockMessageHandler('flutter/assets', null),
+      );
+      final f = Fixture()
+        ..respond = (request) {
+          if (request.path != 'prayer-times/today') return null;
+          return {
+            'city': request.queryParameters['governorate'] == 'DI'
+                ? 'دمشق'
+                : 'حلب',
+            'date': '2027-01-02',
+            'fajr': '06:00:00',
+            'sunrise': '07:35:00',
+            'dhuhr': '12:28:00',
+            'asr': '15:03:00',
+            'maghrib': '17:21:00',
+            'isha': '18:51:00',
+          };
+        };
+      await f.open(tester, size: const Size(320, 680));
+      await tap(tester, 'تصفّح المكتبة كزائر');
+      expect(find.text('الجزء الرشيدي'), findsOneWidget);
+      await tap(tester, 'مواقيت الصلاة');
+      expect(f.requests.last.queryParameters, {'governorate': 'DI'});
+      expect(find.textContaining('AlAdhan'), findsNothing);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tap(tester, 'حلب');
+      expect(f.requests.last.queryParameters, {'governorate': 'HL'});
+      expect(selected, 'HL');
+      await snapshot(tester, 'prayer-governorate-320');
+    },
+  );
+
   testWidgets('guest retries a failed category request', (tester) async {
     final f = Fixture()..failLibrary = true;
     await f.open(tester);

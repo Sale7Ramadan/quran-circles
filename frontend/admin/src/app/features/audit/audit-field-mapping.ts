@@ -82,6 +82,7 @@ export const actions: Partial<Record<number, string>> = {
   78: 'رفع مرفق',
   79: 'حذف مرفق',
   80: 'ترتيب المرفقات',
+  81: 'تسجيل حضور المعلّم',
 };
 const fields: Record<string, string> = {
   name: 'الاسم',

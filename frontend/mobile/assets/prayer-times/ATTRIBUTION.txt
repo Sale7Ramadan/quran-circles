@@ -1,0 +1,7 @@
+Syria ADM1: governorate boundaries from geoBoundaries (SYR-ADM1-8384693, 2017),
+simplified snapshot 64c2d8ecd0fe8481558ab931dbeeb8a5f74353ee79406e3b10576d22fb4e03ed.
+Original source: United Nations Cartographic Section and UNOCHA (OCHA ROSC).
+Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO).
+https://creativecommons.org/licenses/by/3.0/igo/
+https://data.humdata.org/dataset/syrian-arab-republic-administrative-boundaries-populated-places
+https://www.geoboundaries.org/api/current/gbOpen/SYR/ADM1/

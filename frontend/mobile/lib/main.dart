@@ -12,6 +12,9 @@ void main() {
     yield LicenseEntryWithLineBreaks([
       'IBM Plex Sans Arabic',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'geoBoundaries — Syria ADM1',
+    ], await rootBundle.loadString('assets/prayer-times/ATTRIBUTION.txt'));
   });
   try {
     runApp(

@@ -3,6 +3,7 @@
     <p class="eyebrow">المتابعة اليومية</p>
     <h1>التقارير</h1>
     <p>{{ context.selected()?.name }}</p>
+    <p><a routerLink="/reports/teacher-attendance">حضور المعلّمين</a></p>
   </div>
   @if (read.value(); as report) {
     <div class="actions">

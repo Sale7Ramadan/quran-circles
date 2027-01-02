@@ -81,5 +81,6 @@ public enum AuditAction : short
     LibraryCoverChanged = 77,
     LibraryAttachmentCreated = 78,
     LibraryAttachmentDeleted = 79,
-    LibraryAttachmentsReordered = 80
+    LibraryAttachmentsReordered = 80,
+    TeacherCheckInRecorded = 81
 }

@@ -9,7 +9,9 @@ import '../../auth/models/account.dart';
 import '../../auth/viewmodels/auth_view_model.dart';
 import '../../attendance/views/attendance_screen.dart';
 import '../../inbox/views/inbox_screen.dart';
+import '../../prayer_times/views/prayer_times_screen.dart';
 import '../../reports/views/report_screen.dart';
+import '../../teacher_attendance/views/teacher_attendance_screen.dart';
 import '../models/scope.dart';
 import '../repositories/study_repository.dart';
 import '../viewmodels/roster_model.dart';
@@ -32,33 +34,45 @@ class StudyHome extends StatelessWidget {
         : 'سجلّي';
     return Frame(
       title,
-      switch (account.role) {
-        Role.teacher => const _Circles(),
-        Role.guardian => ScreenScope(
-          () => PageModel(repo.children)..load(),
-          (vm) => PagedBody(
-            vm,
-            'لا يوجد أبناء مرتبطون بحسابك.',
-            (l) => _StudentLink(l),
-            header: ListenableBuilder(
-              listenable: vm,
-              builder: (_, _) => Intro(
-                'متابعة الأبناء',
-                'اختر اسماً لمراجعة سجله وحضوره',
-                trailing: MosqueLogo(
-                  singleMosqueId(vm.value?.items.map((child) => child.mosque)),
-                  fallback: Icons.family_restroom_outlined,
+      Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: PrayerTimesButton(),
+          ),
+          Expanded(
+            child: switch (account.role) {
+              Role.teacher => const _Circles(),
+              Role.guardian => ScreenScope(
+                () => PageModel(repo.children)..load(),
+                (vm) => PagedBody(
+                  vm,
+                  'لا يوجد أبناء مرتبطون بحسابك.',
+                  (l) => _StudentLink(l),
+                  header: ListenableBuilder(
+                    listenable: vm,
+                    builder: (_, _) => Intro(
+                      'متابعة الأبناء',
+                      'اختر اسماً لمراجعة سجله وحضوره',
+                      trailing: MosqueLogo(
+                        singleMosqueId(
+                          vm.value?.items.map((child) => child.mosque),
+                        ),
+                        fallback: Icons.family_restroom_outlined,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Role.student => ScreenScope(
+                () => LoadModel(repo.own)..load(),
+                (vm) => LoadBody(vm, (l) => StudentBody(l)),
+              ),
+              _ => const SizedBox.shrink(),
+            },
           ),
-        ),
-        Role.student => ScreenScope(
-          () => LoadModel(repo.own)..load(),
-          (vm) => LoadBody(vm, (l) => StudentBody(l)),
-        ),
-        _ => const SizedBox.shrink(),
-      },
+        ],
+      ),
       actions: [
         if (family) const InboxButton(),
         if (teacher)
@@ -218,6 +232,18 @@ class _Roster extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (circle.active) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          showScreen(context, TeacherAttendanceScreen(circle)),
+                      icon: const Icon(Icons.how_to_reg_outlined),
+                      label: const Text('سجّل حضوري'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 TextField(
                   onChanged: vm.search,

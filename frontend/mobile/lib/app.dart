@@ -28,6 +28,8 @@ import 'features/library/repositories/library_repository.dart';
 import 'features/library/services/library_api.dart';
 import 'features/library/viewmodels/categories_view_model.dart';
 import 'features/library/views/categories_screen.dart';
+import 'features/prayer_times/repositories/prayer_times_repository.dart';
+import 'features/prayer_times/services/prayer_times_api.dart';
 import 'shared/theme/app_theme.dart';
 
 class QuranApp extends StatefulWidget {
@@ -133,6 +135,9 @@ class _AppState extends State<QuranApp> {
       ChangeNotifierProvider.value(value: auth),
       Provider.value(value: session),
       Provider.value(value: library),
+      Provider(
+        create: (_) => PrayerTimesRepository(PrayerTimesApi(widget.client)),
+      ),
       Provider<FirebaseDevices?>.value(
         value: widget.messaging is FirebaseDevices
             ? widget.messaging as FirebaseDevices

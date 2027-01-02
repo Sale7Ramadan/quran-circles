@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Attendance;
+using QuranCircles.Data.Features.TeacherAttendance;
 using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
 using QuranCircles.Data.Features.EducationLevels;
@@ -67,6 +68,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
     public DbSet<HomeworkRecord> HomeworkRecords => Set<HomeworkRecord>();
     public DbSet<CircleSession> CircleSessions => Set<CircleSession>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<TeacherCheckIn> TeacherCheckIns => Set<TeacherCheckIn>();
     public DbSet<Examination> Examinations => Set<Examination>();
     public DbSet<ExaminationQuestion> ExaminationQuestions => Set<ExaminationQuestion>();
 
@@ -127,6 +129,7 @@ public sealed class QuranCirclesDbContext : IdentityDbContext<ApplicationUser, I
         builder.ApplyConfiguration(new HomeworkRecordConfiguration());
         builder.ApplyConfiguration(new CircleSessionConfiguration());
         builder.ApplyConfiguration(new AttendanceRecordConfiguration());
+        builder.ApplyConfiguration(new TeacherCheckInConfiguration());
         builder.ApplyConfiguration(new ExaminationConfiguration());
         builder.ApplyConfiguration(new ExaminationQuestionConfiguration());
     }

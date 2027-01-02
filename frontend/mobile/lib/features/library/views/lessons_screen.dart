@@ -94,19 +94,50 @@ class PublicImage extends StatelessWidget {
               onPressed: vm.load,
               icon: const Icon(Icons.broken_image_outlined),
             )
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.memory(
-                vm.value!,
-                cacheWidth: thumbnail ? 144 : 1280,
-                fit: thumbnail ? BoxFit.cover : BoxFit.contain,
-                semanticLabel: thumbnail ? 'غلاف' : 'صورة الدرس',
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.broken_image_outlined),
-              ),
-            ),
+          : _loadedImage(context, vm.value!),
     ),
   );
+
+  Widget _loadedImage(BuildContext context, Uint8List bytes) {
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.memory(
+        bytes,
+        cacheWidth: thumbnail ? 144 : 1280,
+        fit: thumbnail ? BoxFit.cover : BoxFit.contain,
+        semanticLabel: thumbnail ? 'غلاف' : 'صورة الدرس',
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+      ),
+    );
+    if (thumbnail) return image;
+
+    return Tooltip(
+      message: 'تكبير الصورة',
+      child: InkWell(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => Dialog.fullscreen(
+            child: Scaffold(
+              appBar: AppBar(
+                leading: const CloseButton(),
+                title: const Text('صورة الدرس'),
+              ),
+              body: SafeArea(
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Center(child: Image.memory(bytes)),
+                ),
+              ),
+            ),
+          ),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: image,
+        ),
+      ),
+    );
+  }
 }
 
 class _LessonScreen extends StatefulWidget {
@@ -166,9 +197,11 @@ class _LessonState extends State<_LessonScreen> {
                   key: ValueKey(file.id),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: switch (file.type) {
-                    1 => PublicImage('attachments/${file.id}/file'),
-                    2 => _Audio(file, audio),
-                    _ => const Text('مرفق غير مدعوم'),
+                    LessonFileType.image => PublicImage(
+                      'attachments/${file.id}/file',
+                    ),
+                    LessonFileType.audio => _Audio(file, audio),
+                    LessonFileType.unsupported => const Text('مرفق غير مدعوم'),
                   },
                 ),
               const Divider(),

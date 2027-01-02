@@ -6,6 +6,7 @@ using Npgsql;
 using QuranCircles.Data.Features.Accounts;
 using QuranCircles.Data.Features.Audit;
 using QuranCircles.Data.Features.Attendance;
+using QuranCircles.Data.Features.TeacherAttendance;
 using QuranCircles.Data.Features.Library;
 using QuranCircles.Data.Features.CircleLevels;
 using QuranCircles.Data.Features.Circles;
@@ -85,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<EducationQueries>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+        services.AddScoped<ITeacherAttendanceRepository, TeacherAttendanceRepository>();
         services.AddScoped<IEducationContextRepository, EducationContextRepository>();
         services.AddScoped<IStudentEducationRepository, StudentEducationRepository>();
         services.AddScoped<IRecitationRepository, RecitationRepository>();

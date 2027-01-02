@@ -39,7 +39,7 @@ public sealed partial class LibraryService
             if (file.Content is not FileStream audio || !file.ContentType.Equals("audio/mpeg", StringComparison.OrdinalIgnoreCase))
                 throw new ImageException(ImageError.Unsupported);
             item.FileType = AttachmentType.Audio;
-            item.FileSizeBytes = AudioProcessor.Prepare(audio, limits.MaxAudioMinutes, ct);
+                item.FileSizeBytes = await AudioProcessor.PrepareAsync(audio, limits.MaxAudioMinutes, ct);
             item.FilePath = await storage.SaveAsync(AudioFolder, "mp3", audio, ct);
         }
         else

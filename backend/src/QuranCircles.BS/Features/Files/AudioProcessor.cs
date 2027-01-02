@@ -10,10 +10,10 @@ internal static class AudioProcessor
     private static ReadOnlySpan<int> SampleRates => [44100,48000,32000];
     private static LibraryException Invalid() => new(LibraryError.Invalid, "تعذّر التحقق من بنية تسجيل MP3 أو مدته.");
 
-    public static long Prepare(FileStream file, int maxMinutes, CancellationToken ct)
+    public static async Task<long> PrepareAsync(FileStream file, int maxMinutes, CancellationToken ct)
     {
         if (file.Length < 10) throw Invalid();
-        LocalMalwareScanner.CheckAudio(file);
+        await LocalMalwareScanner.CheckAudioAsync(file, ct);
         Span<byte> header = stackalloc byte[10];
         file.Position = 0;
         file.ReadExactly(header);

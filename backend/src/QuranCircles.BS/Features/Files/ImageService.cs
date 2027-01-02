@@ -32,7 +32,7 @@ public sealed class ImageService(IFileStorage storage, FileUploadOptions limits,
     {
         int max = folder == Educational ? limits.MaxEducationalImageBytes : limits.MaxImageBytes;
         var bytes = await FileValidator.ReadImageAsync(file, max, ct);
-        LocalMalwareScanner.Check(bytes);
+        await LocalMalwareScanner.CheckAsync(bytes, ct);
         ct.ThrowIfCancellationRequested();
         var options = folder switch
         {

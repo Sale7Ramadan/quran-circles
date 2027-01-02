@@ -322,9 +322,9 @@ void main() {
     expect(find.text('إشعارات الجهاز'), findsOneWidget);
     await snapshot(tester, 'account');
     expect(f.requests.take(2).map((e) => e.path), ['auth/login', 'auth/me']);
-    await tap(tester, 'الجلسات النشطة');
+    await tap(tester, 'الأجهزة المسجّل دخولها');
     await snapshot(tester, 'sessions');
-    await tap(tester, 'إنهاء');
+    await tap(tester, 'تسجيل الخروج');
     await tap(tester, 'تأكيد');
     expect(find.text('Chrome'), findsNothing);
     expect(
@@ -377,8 +377,8 @@ void main() {
     final f = Fixture();
     await f.open(tester, as: 'MosqueAdmin');
     await f.login(tester);
-    expect(find.text('الجلسات النشطة'), findsNothing);
-    expect(find.textContaining('لوحة الإدارة'), findsOneWidget);
+    expect(find.text('الأجهزة المسجّل دخولها'), findsNothing);
+    expect(find.textContaining('لوحة الإدارة على الموقع'), findsOneWidget);
     expect(f.requests.length, 2);
   });
 }

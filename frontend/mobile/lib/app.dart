@@ -89,9 +89,7 @@ class _AppState extends State<QuranApp> {
         path: '/loading',
         builder: (_, _) => const Scaffold(
           body: Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: 'جارٍ تحميل الجلسة',
-            ),
+            child: CircularProgressIndicator(semanticsLabel: 'جارٍ فتح حسابك'),
           ),
         ),
       ),

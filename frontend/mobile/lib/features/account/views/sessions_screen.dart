@@ -13,8 +13,8 @@ class SessionsScreen extends StatelessWidget {
   ) async {
     if (await confirm(
       context,
-      id == null ? 'إنهاء الجلسات الأخرى؟' : 'إنهاء هذه الجلسة؟',
-      'ستبقى جلستك الحالية مفتوحة.',
+      id == null ? 'الخروج من باقي الأجهزة؟' : 'الخروج من هذا الجهاز الآخر؟',
+      'سيبقى حسابك مفتوحاً على الجهاز اللي عم تستخدمه هلّق.',
     )) {
       await vm.revoke(id);
     }
@@ -26,10 +26,10 @@ class SessionsScreen extends StatelessWidget {
     final busy = vm.busy || vm.loading;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الجلسات النشطة'),
+        title: const Text('الأجهزة المسجّل دخولها'),
         actions: [
           IconButton(
-            tooltip: 'تحديث الجلسات',
+            tooltip: 'تحديث قائمة الأجهزة',
             onPressed: busy ? null : vm.load,
             icon: const Icon(Icons.refresh),
           ),
@@ -44,7 +44,7 @@ class SessionsScreen extends StatelessWidget {
                 : vm.message != null
                 ? MessagePanel(vm.message!, retry: vm.load)
                 : vm.items.isEmpty
-                ? MessagePanel('لا توجد جلسات لعرضها.', retry: vm.load)
+                ? MessagePanel('ما في أجهزة لعرضها.', retry: vm.load)
                 : ListView.builder(
                     padding: const EdgeInsets.all(20),
                     itemCount: vm.items.length + 1,
@@ -59,7 +59,7 @@ class SessionsScreen extends StatelessWidget {
                             onPressed: busy
                                 ? null
                                 : () => _end(context, vm, null),
-                            child: const Text('إنهاء الجلسات الأخرى'),
+                            child: const Text('الخروج من باقي الأجهزة'),
                           ),
                         );
                       }
@@ -82,7 +82,10 @@ class SessionsScreen extends StatelessWidget {
                               color: pine,
                             ),
                             title: Text(
-                              item.device ?? item.platform,
+                              item.device ??
+                                  (item.platform == 'Web'
+                                      ? 'الموقع'
+                                      : item.platform),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -96,7 +99,7 @@ class SessionsScreen extends StatelessWidget {
                                     onPressed: busy
                                         ? null
                                         : () => _end(context, vm, item.id),
-                                    child: const Text('إنهاء'),
+                                    child: const Text('تسجيل الخروج'),
                                   ),
                           ),
                           const Divider(),

@@ -189,6 +189,13 @@ void main() {
     expect(readOnly.counts.unmarked, 1);
     expect(readOnly.changes, isEmpty);
   });
+  test('dates use a 12-hour clock at midnight, noon and in the afternoon', () {
+    String at(int hour) =>
+        dateLabel(DateTime(2026, 12, 1, hour, 5).toIso8601String());
+    expect(at(0), '1 كانون الأول 2026 · 12:05 صباحاً');
+    expect(at(12), '1 كانون الأول 2026 · 12:05 مساءً');
+    expect(at(17), '1 كانون الأول 2026 · 5:05 مساءً');
+  });
   test(
     'exam requires whole scores, supports zero and rejects duplicate question numbers',
     () {

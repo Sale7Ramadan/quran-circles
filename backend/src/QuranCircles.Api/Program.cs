@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using QuranCircles.Api.Features.Files;
 using QuranCircles.Data.FileStorage;
@@ -54,6 +55,14 @@ if (args is [DevelopmentAdmin.Command])
 }
 
 app.UseExceptionHandler();
+if (app.Configuration.GetValue<bool>("ReverseProxy:UseLoopbackForwarding"))
+{
+    app.UseForwardedHeaders(new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+        RequireHeaderSymmetry = true
+    });
+}
 app.UseStatusCodePages(context => ApiProblemDetails.WriteAsync(context.HttpContext));
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 
